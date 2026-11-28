@@ -6272,7 +6272,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.0 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.1 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -7958,7 +7958,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   </div>
 
     <div class="bly-toolbar">
-      <div class="bly-toolbar-left"><span class="bly-toolbar-title" id="qz-invoices-count">Fakturaer</span></div>
+      <div class="bly-toolbar-left"><span class="bly-toolbar-title" id="qz-invoices-count">Fakturaer</span><button type="button" class="btn small" id="qz-dun-bulk-btn" style="display:none;margin-left:12px;background:#111827;color:#fff;border-color:#111827">✉️ Send rykker 1 til valgte</button></div>
       <div class="bly-toolbar-right">
         <!-- RUNDE H #316 (Martins ønske: "fjern rykker moduellet fra Økonomi.
              Det burde være under selve faktura modullet i tilbud og faktura")
@@ -44179,6 +44179,54 @@ function qeOpenTemplateMenu(e){
 }
 
 // ── FAKTURAER + DELBETALINGER ────────────────────────────────
+var qzDunInfo=null,qzDunSel=[];
+function qzDunUpdateBtn(show){var b=document.getElementById('qz-dun-bulk-btn');if(!b)return;b.style.display=show?'':'none';b.textContent='✉️ Send rykker 1 til valgte'+(qzDunSel.length?' ('+qzDunSel.length+')':'');b.disabled=!qzDunSel.length;b.style.opacity=qzDunSel.length?'1':'.45';}
+document.addEventListener('change',function(e){var c=e.target.closest&&e.target.closest('[data-qz-dun]');if(!c)return;var id=+c.getAttribute('data-qz-dun');qzDunSel=qzDunSel.filter(function(x){return x!==id;});if(c.checked)qzDunSel.push(id);qzDunUpdateBtn(true);});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#qz-dun-bulk-btn'))qzDunOpen();});
+function qzDunOpen(){
+  if(!qzDunSel.length)return;
+  var inv=qzDunSel.map(function(id){return qzInvoices.find(function(x){return +x.id===id;});}).filter(Boolean);
+  var sent=(qzDunInfo&&qzDunInfo.sent)||[];
+  var m=document.getElementById('qz-dun-modal');if(!m){m=document.createElement('div');m.className='mo';m.id='qz-dun-modal';document.body.appendChild(m);m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('open');});}
+  m.innerHTML='<div class="modal" style="width:min(780px,94vw);max-width:none"><h3 style="margin:0 0 4px">✉️ Send rykker 1</h3><p class="sub" style="margin:0 0 12px">Uden rykkergebyr. Vælg tone pr. kunde — <b>Venlig</b> eller <b>Bestemt</b>. Begge beder om betaling, nævner at 2. rykker kommer om 10 dage, og beder dem sende et screenshot hvis de allerede har betalt.</p>'
+    +'<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><span class="sub">Sæt alle til:</span><button type="button" class="btn small" data-dun-all="soft">Venlig</button><button type="button" class="btn small" data-dun-all="firm">Bestemt</button><span style="flex:1"></span><button type="button" class="btn small" data-dun-prev>👁 Se mails</button></div>'
+    +'<div style="max-height:52vh;overflow:auto;border:1px solid #EEF0F3;border-radius:12px">'+inv.map(function(x){
+      var dl=sent.filter(function(l){return String(l.document_id)===String(x.id);});
+      var rest=Number(x.remaining!=null?x.remaining:x.total)||0;
+      return '<div class="qz-dun-row" data-id="'+x.id+'" style="display:grid;grid-template-columns:1fr 210px 150px;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #F1F3F5">'
+        +'<div><b>'+esc(x.job_name||'')+'</b><div class="sub" style="font-size:12px">'+esc(x.invoice_number||'')+' · '+krFmt(rest)+' · '+qzDaysOver(x)+' dage over'+(dl.length?' · <span style="color:#B45309;font-weight:700">allerede rykket ('+dl.map(function(l){return 'R'+l.level;}).join(', ')+')</span>':'')+'</div></div>'
+        +'<input class="input" data-dun-to value="'+esc(x.customer_email||'')+'" placeholder="kunde@mail.dk" style="font-size:12.5px">'
+        +'<select class="select" data-dun-tone style="font-size:12.5px"><option value="soft">🙂 Venlig</option><option value="firm">⚠️ Bestemt</option></select></div>';
+    }).join('')+'</div>'
+    +'<div id="qz-dun-status" class="sub" style="margin-top:10px"></div>'
+    +'<div class="modal-actions"><button type="button" class="btn" data-dun-x>Annuller</button><button type="button" class="btn primary" data-dun-go>Send '+inv.length+' rykker'+(inv.length===1?'':'e')+'</button></div></div>';
+  m.classList.add('open');
+  m.querySelector('[data-dun-x]').onclick=function(){m.classList.remove('open');};
+  m.querySelectorAll('[data-dun-all]').forEach(function(b){b.onclick=function(){m.querySelectorAll('[data-dun-tone]').forEach(function(s){s.value=b.dataset.dunAll;});};});
+  m.querySelector('[data-dun-prev]').onclick=async function(){
+    if(!docMailTemplatesCache.length)await loadDocMailTemplates();
+    var t=function(id){return docMailTemplatesCache.find(function(x){return +x.id===+id;});},so=t(qzDunInfo&&qzDunInfo.soft),fi=t(qzDunInfo&&qzDunInfo.firm);
+    var w=window.open('','_blank');if(!w)return;
+    w.document.write('<title>Rykker 1 – forhåndsvisning</title><body style="font-family:sans-serif;background:#f5f6f8;padding:20px"><div style="display:flex;gap:20px;flex-wrap:wrap">'+[['🙂 Venlig',so],['⚠️ Bestemt',fi]].map(function(p){return '<div style="flex:1;min-width:360px;background:#fff;border-radius:12px;padding:18px"><h3>'+p[0]+'</h3><p style="color:#666;font-size:13px">Emne: '+(p[1]?esc(p[1].subject):'(mangler)')+'</p><hr>'+(p[1]?p[1].body_html:'')+'</div>';}).join('')+'</div></body>');
+  };
+  m.querySelector('[data-dun-go]').onclick=async function(){
+    var rows=[].slice.call(m.querySelectorAll('.qz-dun-row'));
+    var bad=rows.filter(function(r){return !/@/.test(r.querySelector('[data-dun-to]').value);});
+    if(bad.length){document.getElementById('qz-dun-status').innerHTML='<span style="color:#DC2626">Udfyld en gyldig e-mail på alle linjer.</span>';return;}
+    var go=this;go.disabled=true;var ok=0,fail=[];
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i],id=r.dataset.id,tone=r.querySelector('[data-dun-tone]').value;
+      document.getElementById('qz-dun-status').textContent='Sender '+(i+1)+' af '+rows.length+'…';
+      var tpl=tone==='firm'?(qzDunInfo&&qzDunInfo.firm):(qzDunInfo&&qzDunInfo.soft);
+      var res=await api('/api/finance/dunning-send/'+id,{method:'POST',body:JSON.stringify({level:1,charge_fee:false,template_id:tpl||null,to:r.querySelector('[data-dun-to]').value.trim()})});
+      if(res&&res.ok){ok++;r.style.background='#F0FDF4';}else{fail.push((r.querySelector('b')||{}).textContent+': '+((res&&res.error)||'fejl'));r.style.background='#FEF2F2';}
+    }
+    document.getElementById('qz-dun-status').innerHTML='<b style="color:#15803D">'+ok+' rykker'+(ok===1?'':'e')+' sendt.</b>'+(fail.length?'<div style="color:#DC2626;margin-top:4px">'+fail.map(esc).join('<br>')+'</div>':'');
+    go.textContent='Færdig';go.disabled=false;go.onclick=function(){m.classList.remove('open');};
+    qzDunSel=[];qzDunInfo=null;renderQzInvoices();
+    toast(ok+' rykker'+(ok===1?'':'e')+' sendt','✉️');
+  };
+}
 function qzInvIsOverdue(x){
   if(x.status!=='unpaid'&&x.status!=='partial')return false;
   var rest=Number(x.remaining!=null?x.remaining:x.total)||0;
@@ -44242,6 +44290,11 @@ function renderQzInvoices(){
   });
   if(qzInvoiceStatusFilter==='overdue')list.sort(function(a,b){return String(a.due_date).localeCompare(String(b.due_date));});
   document.getElementById('qz-invoices-count').textContent='Fakturaer ('+list.length+')';
+  // v2.96.1 — i "Forfaldne" kan man vælge fakturaer og sende rykker 1 (venlig/bestemt) til dem alle på én gang.
+  var odMode=qzInvoiceStatusFilter==='overdue';
+  if(odMode&&!qzDunInfo){qzDunInfo={loading:true};api('/api/finance/dunning-tones').then(function(r){qzDunInfo=r||{sent:[]};if(qzInvoiceStatusFilter==='overdue')renderQzInvoices();});}
+  qzDunSel=qzDunSel.filter(function(id){return list.some(function(x){return +x.id===+id;});});
+  qzDunUpdateBtn(odMode);
   var body=document.getElementById('qz-invoices-body');
   if(!list.length){body.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--bly-sub);padding:24px">'+(q?'Ingen fakturaer fundet':'Ingen fakturaer endnu')+'</td></tr>';return;}
   body.innerHTML=list.map(function(x){
@@ -44253,8 +44306,9 @@ function renderQzInvoices(){
     // Lille rød undertekst gør det tydeligt her i den samlede fakturaliste også,
     // ikke kun når man åbner selve fakturaen.
     var creditedNote=Number(x.credited_total)>0?'<div style="font-size:11px;color:#DC2626">↩️ krediteret '+krFmt(x.credited_total)+'</div>':'';
+    var dunTag='';if(odMode&&qzDunInfo&&qzDunInfo.sent){var dl=qzDunInfo.sent.filter(function(l){return String(l.document_id)===String(x.id);});if(dl.length){var mx=dl.reduce(function(m,l){return +l.level>+m.level?l:m;},dl[0]);dunTag='<div style="font-size:11px;color:#B45309;font-weight:700">Rykker '+mx.level+' sendt '+esc(String(mx.sent_at).slice(8,10)+'/'+String(mx.sent_at).slice(5,7))+'</div>';}}
     return '<tr oncontextmenu="qzInvoiceCtxMenu(event,'+x.id+')">'
-      +'<td>'+a(esc(x.invoice_number||'–'))+'</td>'
+      +'<td>'+(odMode?'<label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer" onclick="event.stopPropagation()"><input type="checkbox" data-qz-dun="'+x.id+'"'+(qzDunSel.indexOf(+x.id)>-1?' checked':'')+' style="width:16px;height:16px;cursor:pointer"></label> ':'')+a(esc(x.invoice_number||'–'))+dunTag+'</td>'
       +'<td>'+a(esc(x.job_name||'–')+(x.job_number?' <span class="tag" title="Sagsnummer">#'+esc(x.job_number)+'</span>':''))+'</td>'
       +'<td>'+a(esc(String(x.created_at||'').slice(0,10)))+'</td>'
       +'<td>'+a(qzInvIsOverdue(x)?'<span style="color:#DC2626;font-weight:700">'+esc(x.due_date)+'</span><div style="font-size:11px;color:#DC2626;font-weight:600">'+qzDaysOver(x)+' dag'+(qzDaysOver(x)===1?'':'e')+' over</div>':esc(x.due_date||'–'))+'</td>'

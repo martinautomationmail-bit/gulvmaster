@@ -5771,6 +5771,62 @@ async function fillQuoteCustomerFromContact(quoteId) {
 }
 // v2.95.5 — Martin: "opdele vvs og eletriker da vi begynder at have flere ude". Fagene er fri tekst
 // på brugeren, og Testplan/Kapacitet grupperer efter teksten — så de deles op her.
+// v2.96.1 — Martin: rykker 1 i to toner ("den søde og en der mere hård"), uden gebyr første gang,
+// med opfordring til at sende screenshot af indbetalingen. Den eksisterende rykker 1-skabelon bliver
+// "Rykker 1 – venlig" (stadig standard), og "Rykker 1 – bestemt" oprettes ved siden af.
+function dunningTplHtml(badgeLabel, badgeBg, badgeColor, paras) {
+  const body = paras.map(p => `<p style="margin:0 0 14px">${p}</p>`).join('');
+  return `<div style="font-family:'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto">
+<div style="margin-bottom:18px"><img src="{{logo}}" alt="{{firma}}" style="max-height:40px;max-width:200px;display:block;border:0"></div>
+<div style="display:inline-block;background:${badgeBg};color:${badgeColor};border-radius:999px;padding:4px 13px;font-size:12px;font-weight:800;letter-spacing:.02em;margin-bottom:16px">${badgeLabel}</div>
+<div style="font-size:14px;color:#0a0a0a;line-height:1.65">${body}</div>
+<div style="margin:18px 0;padding:14px 16px;background:#eef5f0;border-radius:12px"><div style="font-size:11.5px;color:#6f7785;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Skal betales</div><div style="font-size:19px;font-weight:800;color:#003509">{{restbeloeb}}</div></div>
+<p style="margin:0 0 20px;font-size:13px;color:#374151">{{rykkergebyr_note}}</p>
+<p style="margin:0;font-size:14px">Mange hilsner<br><b>{{firma}}</b></p>
+<div style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(0,53,9,.12);font-size:12px;color:#6f7785">{{telefon}} · {{firma_email}}</div>
+</div>`;
+}
+async function migrateDunning1Tones20261128() {
+  try {
+    const name = 'dunning1_tones_20261128';
+    if (await pgOne('SELECT 1 FROM app_migrations WHERE name=$1', [name])) return;
+    const soft = dunningTplHtml('1. RYKKER · PÅMINDELSE', '#eef5f0', '#003509', [
+      'Hej {{kunde}},',
+      'Vi kan se, at fakturaen <b>{{dokument_nr}}</b> endnu ikke er betalt, og at betalingsfristen er overskredet. Det er sikkert bare gledet i glemmebogen – det sker for de fleste af os.',
+      'Vil du være sød at indbetale beløbet hurtigst muligt? Dette er 1. rykker. Har vi ikke modtaget betalingen inden for 10 dage, sender vi 2. rykker.',
+      'Har du allerede betalt, kan du blot se bort fra denne mail – tak for det. Send os meget gerne et screenshot af indbetalingen som svar på denne mail, så vi hurtigt kan finde den.',
+      'Har du spørgsmål til fakturaen, er du velkommen til at svare på mailen eller ringe til os.'
+    ]);
+    const firm = dunningTplHtml('1. RYKKER', '#FEF3C7', '#92400E', [
+      'Hej {{kunde}},',
+      'Fakturaen <b>{{dokument_nr}}</b> er forfalden og endnu ikke betalt, selvom betalingsfristen er overskredet.',
+      'Vi skal bede dig om at indbetale beløbet <b>straks</b>.',
+      'Dette er 1. rykker. Modtager vi ikke betalingen inden for 10 dage, sender vi 2. rykker, og der vil blive pålagt et rykkergebyr på 100 kr.',
+      'Har du allerede betalt, kan du se bort fra denne mail. Send os i så fald et screenshot af indbetalingen som svar på denne mail, så vi kan finde den.',
+      'Har du spørgsmål til fakturaen, skal du svare på denne mail eller ringe til os.'
+    ]);
+    const asg = await pgOne("SELECT value FROM app_settings WHERE key='email_tpl_event_dunning_1'");
+    let softId = asg && Number(asg.value) ? Number(asg.value) : null;
+    if (softId && await pgOne('SELECT 1 FROM document_email_templates WHERE id=$1', [softId])) {
+      await pool.query(`UPDATE document_email_templates SET name=$1, subject=$2, body_html=$3, updated_at=${nowTextSQL()} WHERE id=$4`,
+        ['Rykker 1 – venlig', 'Påmindelse: faktura {{dokument_nr}} er forfalden – {{firma}}', soft, softId]);
+    } else {
+      softId = (await pgOne(`INSERT INTO document_email_templates (name,subject,body_html,updated_at) VALUES ($1,$2,$3,${nowTextSQL()}) RETURNING id`,
+        ['Rykker 1 – venlig', 'Påmindelse: faktura {{dokument_nr}} er forfalden – {{firma}}', soft])).id;
+      await pool.query("INSERT INTO app_settings (key,value) VALUES ('email_tpl_event_dunning_1',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [String(softId)]);
+    }
+    const firmId = (await pgOne(`INSERT INTO document_email_templates (name,subject,body_html,updated_at) VALUES ($1,$2,$3,${nowTextSQL()}) RETURNING id`,
+      ['Rykker 1 – bestemt', '1. rykker: faktura {{dokument_nr}} er forfalden – {{firma}}', firm])).id;
+    await pool.query("INSERT INTO app_settings (key,value) VALUES ('email_tpl_dunning_1_firm',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [String(firmId)]);
+    await pool.query('INSERT INTO app_migrations (name, details) VALUES ($1, $2)', [name, JSON.stringify({ softId, firmId })]);
+  } catch (e) { console.error('migrateDunning1Tones20261128 fejlede:', e.message); }
+}
+app.get('/api/finance/dunning-tones', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const a = await pgOne("SELECT value FROM app_settings WHERE key='email_tpl_event_dunning_1'");
+  const b = await pgOne("SELECT value FROM app_settings WHERE key='email_tpl_dunning_1_firm'");
+  const log = (await pool.query("SELECT document_id, level, status, sent_at FROM finance_dunning_log WHERE status='sent' ORDER BY sent_at DESC")).rows;
+  res.json({ soft: a ? Number(a.value) : null, firm: b ? Number(b.value) : null, sent: log });
+}));
 async function migrateSplitVvsEl20261127() {
   try {
     const name = 'split_vvs_el_20261127';
@@ -31511,6 +31567,7 @@ async function start() {
   migrateInvoiceFixedDiscount20261123();
   migrateQuoteMissingAddress20261125();
   migrateSplitVvsEl20261127().then(migrateJannickEl20261127);
+  migrateDunning1Tones20261128();
   migrateCapacityToTestplan20261125().then(convertCapacityRowsToTestplan);
   migrateProfitSnapshotFormula2();
   await backfillBankUploadHistory();
