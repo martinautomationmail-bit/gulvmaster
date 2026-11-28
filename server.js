@@ -23479,6 +23479,7 @@ function matchTransactionsToInvoices(transactions, invoices) {
     const txnNorm = normalizeForMatch(txn.text);
     const sagsMatch = txn.text.match(/GM[-\s]?(\d{2,4})[-\s]?(\d+)/i);
     const sagsNorm = sagsMatch ? sagsMatch[0].toUpperCase().replace(/\s/g, '') : null;
+    const txnAlnum = String(txn.text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const scored = candidates.map(inv => {
       let score = 0; const reasons = [];
       const invAmount = inv.remaining !== null && inv.remaining !== undefined ? inv.remaining : inv.priceWithTax;
@@ -23513,8 +23514,11 @@ function matchTransactionsToInvoices(transactions, invoices) {
       if (sagsNorm && inv.jobNumber && sagsNorm.replace('GM-', '').includes(String(inv.jobNumber).replace(/^GM-?/i, ''))) {
         score += 30; reasons.push('Sagsnummer fundet i teksten');
       }
+      // v2.95.9 — fakturanummeret i teksten (fx "FAK- 2026 - 0068") er det stærkeste signal der findes.
+      const invNoNorm = String(inv.invoiceNumber || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (invNoNorm.length >= 6 && txnAlnum.includes(invNoNorm)) { score += 60; reasons.unshift('Fakturanummer fundet i teksten'); }
       if (inv.overrideStatus === 'paid') { score -= 10; reasons.push('Fakturaen er allerede registreret betalt'); }
-      return { documentId: inv.id, customer: inv.customer, fullName: inv.fullName, jobId: inv.jobId, jobNumber: inv.jobNumber, priceWithTax: inv.priceWithTax, remaining: inv.remaining, overrideStatus: inv.overrideStatus, accountId: inv.accountId, score, reasons };
+      return { documentId: inv.id, invoiceNumber: inv.invoiceNumber, customer: inv.customer, fullName: inv.fullName, jobId: inv.jobId, jobNumber: inv.jobNumber, priceWithTax: inv.priceWithTax, remaining: inv.remaining, overrideStatus: inv.overrideStatus, accountId: inv.accountId, score, reasons };
     }).filter(m => m.score >= 22).sort((a, b) => b.score - a.score).slice(0, 3);
     return { ...txn, matches: scored };
   });

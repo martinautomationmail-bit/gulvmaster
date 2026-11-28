@@ -6266,7 +6266,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.95.8 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.95.9 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -23117,7 +23117,7 @@ function renderFinBankRightList(){
   var candidates=finInvoices.filter(function(inv){return inv.overrideStatus!=='paid';});
   if(q){
     candidates=candidates.filter(function(inv){
-      var hay=((inv.customer||'')+' '+(inv.fullName||'')+' '+(inv.jobNumber||'')+' '+(inv.priceWithTax||'')+' '+(inv.remaining||'')).toLowerCase();
+      var hay=((inv.customer||'')+' '+(inv.fullName||'')+' '+(inv.invoiceNumber||'')+' '+(inv.jobNumber||'')+' '+(inv.priceWithTax||'')+' '+(inv.remaining||'')).toLowerCase();
       return hay.indexOf(q)>-1;
     });
   }
@@ -23132,7 +23132,7 @@ function renderFinBankRightList(){
       '<div class="bly-right-card-top"><div><div class="name">'+esc(inv.customer)+
       (inv.jobId?'<a href="javascript:void(0)" onclick="event.stopPropagation();openProjectDetail('+inv.jobId+')" class="jt-link" title="Åbn sagen">🔗</a>':'')+
       '</div>'+
-      (inv.fullName?'<div class="sub">'+esc(inv.fullName)+'</div>':'')+'</div>'+
+      '<div class="sub">'+(inv.invoiceNumber?'<b style="color:#111827;font-weight:700">'+esc(inv.invoiceNumber)+'</b>'+(inv.createdAt?' · '+esc(String(inv.createdAt).slice(0,10)):''):'')+(inv.fullName&&inv.fullName!==inv.customer&&inv.fullName!==inv.invoiceNumber?(inv.invoiceNumber?' · ':'')+esc(inv.fullName):'')+'</div></div>'+
       '<div class="amt '+(amt<0?'neg':'pos')+'" style="color:'+(inv.overrideStatus==='unclear'?'var(--bly-dot-overdue)':inv.overrideStatus==='partial'?'var(--bly-dot-draft)':'var(--bly-dot-unpaid)')+'">'+krFmt(amt)+'</div></div>'+
       (inv.overrideStatus==='unclear'?'<span class="bly-tag" style="margin-top:6px">'+statusLbl+'</span>':'')+
       '</button>';
@@ -23259,13 +23259,14 @@ function renderFinBankResults(){
       var quickCandidates=finInvoices.filter(function(inv){return inv.overrideStatus!=='paid';});
       if(quickQ){
         quickCandidates=quickCandidates.filter(function(inv){
-          var hay=((inv.customer||'')+' '+(inv.fullName||'')+' '+(inv.jobNumber||'')+' '+(inv.priceWithTax||'')+' '+(inv.remaining||'')).toLowerCase();
+          var hay=((inv.customer||'')+' '+(inv.fullName||'')+' '+(inv.invoiceNumber||'')+' '+(inv.jobNumber||'')+' '+(inv.priceWithTax||'')+' '+(inv.remaining||'')).toLowerCase();
           return hay.indexOf(quickQ)>-1;
         });
       }else{
         quickCandidates=quickCandidates.slice().sort(function(a,b){
           var aAmt=a.remaining!=null?a.remaining:a.priceWithTax,bAmt=b.remaining!=null?b.remaining:b.priceWithTax;
-          return Math.abs((aAmt||0)-t.amount)-Math.abs((bAmt||0)-t.amount);
+          var tx=String(t.text||'').toUpperCase().replace(/[^A-Z0-9]/g,''),hit=function(inv){var n=String(inv.invoiceNumber||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return n.length>=6&&tx.indexOf(n)>-1?1:0;};
+          return (hit(b)-hit(a))||(Math.abs((aAmt||0)-t.amount)-Math.abs((bAmt||0)-t.amount));
         });
       }
       quickCandidates=quickCandidates.slice(0,4);
@@ -23274,7 +23275,7 @@ function renderFinBankResults(){
         '<input type="text" class="bly-quicksearch" data-bank-quicksearch="'+t._localId+'" placeholder="Søg kunde, fakturanr eller beløb..." value="'+esc(t._quickSearch||'')+'" onclick="event.stopPropagation()">'+
         (quickCandidates.length?quickCandidates.map(function(inv){
           return '<button class="bly-quickpick-item" data-bank-quickpick="'+t._localId+'" data-inv-id="'+esc(inv.id)+'" onclick="event.stopPropagation()">'+
-            '<span>'+esc(inv.customer)+(inv.fullName?' · '+esc(inv.fullName):'')+'</span>'+
+            '<span>'+(inv.invoiceNumber?'<b>'+esc(inv.invoiceNumber)+'</b> · ':'')+esc(inv.customer)+(inv.fullName&&inv.fullName!==inv.customer&&inv.fullName!==inv.invoiceNumber?' · '+esc(inv.fullName):'')+'</span>'+
             '<b>'+krFmt(inv.remaining!=null?inv.remaining:inv.priceWithTax)+'</b></button>';
         }).join(''):'<div class="fin-muted" style="padding:4px 2px">Ingen fakturaer matcher søgningen.</div>')+'</div>';
     }
