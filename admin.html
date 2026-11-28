@@ -604,6 +604,7 @@ select.bly-select{appearance:none;border:1px solid var(--bly-border);border-radi
 .bly-btn.outline:hover{border-color:#C7CBD1}
 /* KPI overblik-kort */
 .bly-kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.bly-kpi-card.qz-od-card .bly-kpi-value{color:#DC2626}.bly-kpi-card.qz-od-card.active{border-color:#DC2626;box-shadow:0 0 0 1px #DC2626}
 .bly-kpi-card{background:#fff;border:1.5px solid var(--bly-border);border-radius:var(--bly-r-lg);padding:16px 18px;cursor:pointer;text-align:left;transition:border-color .12s,box-shadow .12s}
 .bly-kpi-card:hover{border-color:#C7CBD1}
 .bly-kpi-card.active{border-color:var(--bly-accent);box-shadow:0 0 0 3px var(--bly-accent-soft)}
@@ -6266,7 +6267,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.95.10 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.95.11 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -44171,6 +44172,12 @@ function qeOpenTemplateMenu(e){
 }
 
 // ── FAKTURAER + DELBETALINGER ────────────────────────────────
+function qzInvIsOverdue(x){
+  if(x.status!=='unpaid'&&x.status!=='partial')return false;
+  var rest=Number(x.remaining!=null?x.remaining:x.total)||0;
+  return rest>0.5&&!!x.due_date&&String(x.due_date).slice(0,10)<iso(new Date());
+}
+function qzDaysOver(x){return Math.max(0,Math.round((date(iso(new Date()))-date(String(x.due_date).slice(0,10)))/864e5));}
 function renderQzInvoiceStatusFilter(){
   var box=document.getElementById('qz-invoices-status-filter');
   // RUNDE H #306 — 'draft' (kladde) tilføjet forrest, samme mønster som tilbuds-
@@ -44182,7 +44189,7 @@ function renderQzInvoiceStatusFilter(){
   // faktisk stadig mangler (x.remaining, som allerede nettes korrekt for betalinger og
   // kreditnotaer af GET /api/invoices). De andre statusser beholder bevidst deres
   // fulde beløb — "Betalt" skal fx stadig vise hvad der ER betalt, ikke 0 kr rest.
-  function amtFor(status,x){return status==='partial'?Number(x.remaining!=null?x.remaining:x.total):(Number(x.total)||0);}
+  function amtFor(status,x){return status==='partial'||status==='overdue'?Number(x.remaining!=null?x.remaining:x.total):(Number(x.total)||0);}
   function sum(status,list){return list.reduce(function(s,x){return s+amtFor(status,x);},0);}
   function card(status,dot,label,list){
     var active=qzInvoiceStatusFilter===status;
@@ -44194,6 +44201,8 @@ function renderQzInvoiceStatusFilter(){
   html+=order.map(function(s){
     return card(s,QZ_INVOICE_STATUS[s].dot,QZ_INVOICE_STATUS[s].label,qzInvoices.filter(function(x){return x.status===s;}));
   }).join('');
+  // v2.95.11 — "Forfaldne": ikke (fuldt) betalt og forfaldsdatoen er passeret. Beløbet er det der mangler.
+  html=html.replace('</button>','</button>'+card('overdue','#DC2626','Forfaldne',qzInvoices.filter(qzInvIsOverdue)).replace('bly-kpi-card','bly-kpi-card qz-od-card'));
   box.innerHTML=html;
   box.querySelectorAll('[data-qz-invoice-status]').forEach(function(b){
     b.onclick=function(){qzInvoiceStatusFilter=b.dataset.qzInvoiceStatus;renderQzInvoices();};
@@ -44219,10 +44228,12 @@ function renderQzInvoices(){
         ||(qDigits&&(x.customer_phone||'').replace(/\s+/g,'').indexOf(qDigits)>-1);
       if(!hit)return false;
     }
-    if(qzInvoiceStatusFilter!=='all'&&x.status!==qzInvoiceStatusFilter)return false;
+    if(qzInvoiceStatusFilter==='overdue'){if(!qzInvIsOverdue(x))return false;}
+    else if(qzInvoiceStatusFilter!=='all'&&x.status!==qzInvoiceStatusFilter)return false;
     if(qzInvoicePeriodFilter&&!qzInvoicePeriodFilter.matches(x.created_at))return false;
     return true;
   });
+  if(qzInvoiceStatusFilter==='overdue')list.sort(function(a,b){return String(a.due_date).localeCompare(String(b.due_date));});
   document.getElementById('qz-invoices-count').textContent='Fakturaer ('+list.length+')';
   var body=document.getElementById('qz-invoices-body');
   if(!list.length){body.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--bly-sub);padding:24px">'+(q?'Ingen fakturaer fundet':'Ingen fakturaer endnu')+'</td></tr>';return;}
@@ -44239,7 +44250,7 @@ function renderQzInvoices(){
       +'<td>'+a(esc(x.invoice_number||'–'))+'</td>'
       +'<td>'+a(esc(x.job_name||'–')+(x.job_number?' <span class="tag" title="Sagsnummer">#'+esc(x.job_number)+'</span>':''))+'</td>'
       +'<td>'+a(esc(String(x.created_at||'').slice(0,10)))+'</td>'
-      +'<td>'+a(esc(x.due_date||'–'))+'</td>'
+      +'<td>'+a(qzInvIsOverdue(x)?'<span style="color:#DC2626;font-weight:700">'+esc(x.due_date)+'</span><div style="font-size:11px;color:#DC2626;font-weight:600">'+qzDaysOver(x)+' dag'+(qzDaysOver(x)===1?'':'e')+' over</div>':esc(x.due_date||'–'))+'</td>'
       +'<td>'+a(qzStatusDot(QZ_INVOICE_STATUS,x.status))+'</td>'
       +'<td class="num">'+a(krFmt(Number(x.total)))+'</td>'
       +'<td class="num">'+a(krFmt(Number(x.paid_total)))+'</td>'
