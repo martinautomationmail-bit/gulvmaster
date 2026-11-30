@@ -27605,9 +27605,32 @@ function drawPdfTrustBlock(doc, y, ctx, record) {
   doc.font('DMSans');
   return y + boxH + 14;
 }
+// v2.97.3 — Martins fakturadesign A: lysegrøn "Sådan betaler du"-boks (beløb, forfald, reg./konto, tekst på overførsel)
+function drawInvoicePayBlock(doc, y, ctx, record, company) {
+  const x = 40, w = 515, h = 108;
+  const amount = (record.paid_total > 0 || record.credited_total > 0) && record.remaining != null ? record.remaining : record.total;
+  const due = String(record.due_date || '').slice(0, 10).split('-').reverse().join('.');
+  const acct = [company.bankReg, company.bankAccount].filter(Boolean).join('  ');
+  const rows = [['Beløb', Math.round(Number(amount) || 0).toLocaleString('da-DK') + ' kr'], ['Betales senest', due || '–'], ['Reg. nr. / konto', acct || '–'], ['Husk at skrive', record.invoice_number || '–']];
+  y += 22; y = ensurePdfSpace(doc, y, h + 20, ctx);
+  doc.roundedRect(x, y, w, h, 14).fill('#F4F8F5');
+  const settled = record.status === 'paid' || (record.remaining != null && Number(record.remaining) <= 0 && (record.paid_total > 0 || record.credited_total > 0));
+  doc.font('DMSans-Bold').fontSize(14).fillColor(PDF_GREEN).text(settled ? 'Fakturaen er betalt – tak!' : 'Sådan betaler du', x + 24, y + 20);
+  const cw = (w - 48) / 4;
+  rows.forEach((r, i) => {
+    const cx = x + 24 + i * cw;
+    if (i) doc.moveTo(cx - 10, y + 50).lineTo(cx - 10, y + 80).lineWidth(0.6).strokeColor('#D5E2D8').stroke();
+    doc.font('DMSans').fontSize(7.5).fillColor('#5E7D64').text(r[0].toUpperCase(), cx, y + 50, { width: cw - 16, characterSpacing: 0.8 });
+    doc.font('DMSans-Bold').fontSize(11).fillColor('#111318').text(r[1], cx, y + 63, { width: cw - 16, lineBreak: false });
+  });
+  const intl = [company.iban ? 'IBAN ' + String(company.iban).replace(/\.$/, '') : '', company.swift ? 'SWIFT ' + company.swift : ''].filter(Boolean).join('  ·  ');
+  if (intl) doc.font('DMSans').fontSize(7.5).fillColor('#8A958C').text('Fra udlandet: ' + intl, x + 24, y + h - 18, { width: w - 48 });
+  doc.font('DMSans');
+  return y + h + 14;
+}
 function drawDocumentPdf(doc, kind, record, company, attachments) {
   const isInvoice = kind === 'invoice';
-  const accent = isInvoice ? '#4F46E5' : PDF_GREEN; // v2.97.2 — nyt grønt design kun på tilbud indtil videre
+  const accent = PDF_GREEN; // v2.97.3 — tilbud og faktura i samme grønne design
   const docNumber = isInvoice ? record.invoice_number : record.quote_number;
   const ctx = { isInvoice, docNumber, accent };
   const metaLines = [`Dato: ${String(record.created_at || '').slice(0, 10)}`];
@@ -27616,7 +27639,7 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   // Sagsnummer (se skema-kommentaren ved quotes.job_number) — vises på selve
   // dokumentet, så kunden/medarbejderen kan referere til det uden at åbne appen.
   if (record.job_number) metaLines.push(`Sag: ${record.job_number}`);
-  let y = drawDocHeader(doc, isInvoice ? 'FAKTURA' : 'Tilbud', docNumber, metaLines, accent, company);
+  let y = drawDocHeader(doc, isInvoice ? 'Faktura' : 'Tilbud', docNumber, metaLines, accent, company);
 
   y = drawFraTilBlock(doc, y, company, record);
 
@@ -27778,8 +27801,8 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   doc.fillColor('#6B7280').text(`Moms (${record.tax_rate}%)`, totalsX, y, { width: 80, align: 'right' });
   doc.fillColor('#111318').text(Math.round(Number(record.tax_amount)).toLocaleString('da-DK') + ' kr', 457, y, { width: 80, align: 'right' });
   y += 20;
-  if (isInvoice) { doc.roundedRect(totalsX, y - 4, 165, 24, 6).fill(accent); doc.fillColor('#fff').fontSize(11).text('Total', totalsX + 10, y + 3); }
-  else { doc.roundedRect(totalsX, y - 4, 165, 24, 6).lineWidth(1.4).strokeColor(accent).stroke(); doc.font('DMSans-Bold').fillColor(accent).fontSize(11).text('Total', totalsX + 10, y + 3); }
+  doc.roundedRect(totalsX, y - 4, 165, 24, 6).lineWidth(1.4).strokeColor(accent).stroke();
+  doc.font('DMSans-Bold').fillColor(accent).fontSize(11).text('Total', totalsX + 10, y + 3);
   doc.text(Math.round(Number(record.total)).toLocaleString('da-DK') + ' kr', 457, y + 3, { width: 80, align: 'right' });
   doc.font('DMSans');
   y += 32;
@@ -27813,6 +27836,7 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
     y += 20;
   }
 
+  if (isInvoice) y = drawInvoicePayBlock(doc, y, ctx, record, company);
   // v2.92.3 — betalingsplanen tegnes nu på sin egen side til sidst (se drawQuotePlanPage)
   const pdfPlan = !isInvoice ? quotePlanForCustomer(record) : null;
 

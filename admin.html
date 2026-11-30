@@ -3794,6 +3794,11 @@ tr.tt-detail-wrap td{padding:0;background:#FAFAFA}
 .qe-tr-card b{display:block;font-size:8px;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qe-tr-card span{display:block;font-size:7px;color:#5B6470;margin-top:3px;line-height:1.3}
 .qe-tr-note{font-size:6.5px;color:#8A958C;margin-top:6px}
+.qe-pay{background:#F4F8F5;border-radius:10px;padding:14px 16px;margin:16px 0 10px}
+.qe-pay-h{font-size:12px;font-weight:700;color:#003509;margin-bottom:8px}
+.qe-pay-g{display:grid;grid-template-columns:repeat(4,1fr)}.qe-pay-g>div{padding:0 8px;border-left:1px solid #D5E2D8}.qe-pay-g>div:first-child{padding-left:0;border-left:0}
+.qe-pay-g small{display:block;font-size:6.5px;letter-spacing:.6px;text-transform:uppercase;color:#5E7D64}.qe-pay-g b{display:block;font-size:9.5px;color:#111318;margin-top:2px;white-space:nowrap}
+.qe-pay-i{font-size:6.5px;color:#8A958C;margin-top:8px}
 .qe-pdf-notes{margin-top:20px;font-size:9px;color:#6B7280;white-space:pre-wrap}
 /* RUNDE J (sep. 2026, Martins ønske) — FAKTURALÅS-badge på fakturadetaljen, og
    DELBETALINGER-status-panel i tilbudseditoren. */
@@ -6292,7 +6297,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.97.2 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.97.3 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -42945,7 +42950,7 @@ function qeRenderPreview(){
   var validUntil=document.getElementById('qe-valid-until').value;
   var notes=document.getElementById('qe-notes').value.trim();
   var topNote=document.getElementById('qe-top-note').value.trim();
-  var docTypeLabel=qeState.directInvoice?'FAKTURA':'Tilbud';
+  var docTypeLabel=qeState.directInvoice?'Faktura':'Tilbud';
 
   var headHtml='<div class="qe-pdf-head">'
     +'<div style="display:flex;align-items:center;gap:8px">'+(settings.logo_url?'<img src="'+settings.logo_url+'" style="max-width:200px;max-height:82px;object-fit:contain;flex-shrink:0">':'')+'<div><div class="qe-pdf-company">'+esc(settings.company_name||'Gulv Master Enterprise ApS')+'</div><div class="qe-pdf-company-sub">'+addrLines.map(function(l){return esc(l);}).join('<br>')+'</div></div></div>'
@@ -42961,11 +42966,14 @@ function qeRenderPreview(){
     +'<div class="qe-pdf-totals-row grand"><span>Total</span><span>'+krFmt(t.total)+'</span></div>'
     +'</div>';
   if(!qeState.directInvoice)totalsHtml+=qeTrustPreviewHtml(t.total);
+  else totalsHtml+='<div class="qe-pay"><div class="qe-pay-h">Sådan betaler du</div><div class="qe-pay-g">'
+    +[['Beløb',krFmt(t.total)],['Betales senest','—'],['Reg. nr. / konto',[settings.company_bank_reg,settings.company_bank_account].filter(Boolean).join('  ')||'—'],['Husk at skrive','Fakturanr.']].map(function(r){return '<div><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></div>';}).join('')+'</div>'
+    +(settings.company_iban?'<div class="qe-pay-i">Fra udlandet: IBAN '+esc(String(settings.company_iban).replace(/\.$/,''))+(settings.company_swift?' · SWIFT '+esc(settings.company_swift):'')+'</div>':'')+'</div>';
   var notesHtml=qePreviewOptionsHtml()+(notes?'<div class="qe-pdf-notes">'+notes+'</div>':'');
 
   // Ingen linjer endnu — ét enkelt tomt sideskitse, ingen grund til at måle/paginere.
   var box=document.getElementById('qe-preview');
-  box.classList.toggle('qe-green',!qeState.directInvoice);
+  box.classList.add('qe-green');
   if(!qeState.lines.length){
     box.innerHTML='<div class="qe-pdf-page" style="padding:'+QE_PAGE_PAD+'">'+headHtml+'<table class="qe-pdf-table">'+qeTableHeadHtml()+'<tbody><tr><td colspan="5" style="text-align:center;color:#9CA3AF;padding:14px">Ingen linjer endnu</td></tr></tbody></table>'+totalsHtml+notesHtml+'</div>';
     return;
