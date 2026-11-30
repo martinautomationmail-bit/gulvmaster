@@ -2259,6 +2259,12 @@ async function initSchema() {
     ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS converted_opportunity_id INTEGER REFERENCES crm_opportunities(id) ON DELETE SET NULL;
     -- Se tilsvarende kommentar ved crm_leads.stage_changed_at ovenfor.
     ALTER TABLE crm_opportunities ADD COLUMN IF NOT EXISTS stage_changed_at TEXT;
+    ALTER TABLE crm_opportunities ADD COLUMN IF NOT EXISTS lost_reason TEXT;
+    ALTER TABLE crm_opportunities ADD COLUMN IF NOT EXISTS lost_note TEXT;
+    ALTER TABLE crm_opportunities ADD COLUMN IF NOT EXISTS lost_at TEXT;
+    ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS lost_reason TEXT;
+    ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS lost_note TEXT;
+    ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS lost_at TEXT;
     UPDATE crm_opportunities SET stage_changed_at=created_at WHERE stage_changed_at IS NULL;
     -- Close CRM-historikimport (POST /api/admin/import/close): close_id er Close's
     -- EGET lead-/opportunity-id fra CSV-eksporten, brugt som idempotens-nøgle så
@@ -14574,6 +14580,18 @@ const CRM_BULK_CORE_FIELDS = {
 };
 const CRM_BULK_MAX_IDS = 500;
 
+// v2.96.3 — Tabsårsag (Martin: "når vi smider dem i tabt skal der gives en grund så vi kan analysere").
+const CRM_LOST_REASONS = ['For dyrt', 'Valgte en konkurrent', 'Kunden svarer ikke', 'Udsat / ikke nu', 'Gør det selv', 'Projektet droppet',
+  'Ikke tilfreds med løsning/materialer', 'Ejerforening/udlejer/forsikring sagde nej', 'Vi sagde nej', 'Uden for område', 'Opgaven for lille', 'Andet'];
+function crmIsLostStage(st) { return !!st && (Number(st.is_lost) === 1 || /^tabt$/i.test(String(st.name || '').trim())); }
+async function crmApplyLostReason(entityType, id, stage, b, userId, client) {
+  if (!crmIsLostStage(stage) || !b || !b.lost_reason) return;
+  const reason = String(b.lost_reason).trim().slice(0, 120);
+  const note = b.lost_note ? String(b.lost_note).trim().slice(0, 1000) : null;
+  const q = client || pool;
+  await q.query(`UPDATE ${entityType === 'lead' ? 'crm_leads' : 'crm_opportunities'} SET lost_reason=$1, lost_note=$2, lost_at=${nowTextSQL()} WHERE id=$3`, [reason, note, id]);
+  await crmLogActivity(entityType, id, 'lost_reason', 'Tabsårsag: ' + reason + (note ? ' — ' + note : ''), userId, client);
+}
 async function crmBulkAction(entityType, req, res) {
   const b = req.body || {};
   const table = entityType === 'lead' ? 'crm_leads' : 'crm_opportunities';
@@ -14604,10 +14622,12 @@ async function crmBulkAction(entityType, req, res) {
       return res.status(400).json({ error: 'Stagen hører til en anden pipeline end de valgte kort' });
     }
     const changed = rows.filter(r => Number(r.stage_id) !== stageId);
+    if (changed.length && !b.lost_reason && crmIsLostStage(stage)) return res.status(409).json({ error: 'Vælg en tabsårsag', need_lost_reason: true, count: changed.length, reasons: CRM_LOST_REASONS });
     await crmWithTransaction(async client => {
       for (const row of changed) {
         await client.query(`UPDATE ${table} SET stage_id=$1, updated_at=${nowTextSQL()}, stage_changed_at=${nowTextSQL()} WHERE id=$2`, [stageId, row.id]);
         await crmLogActivity(entityType, row.id, 'stage_change', 'Status ændret til "' + stage.name + '"', req.user.id, client);
+        await crmApplyLostReason(entityType, row.id, stage, b, req.user.id, client);
       }
     });
     // SMS/email-automatik EFTER commit — nøjagtig samme kald som ved en enkelt
@@ -15647,6 +15667,7 @@ app.put('/api/crm/leads/:id', auth, panelAccess('crmp_leads'), asyncRoute(async 
   const current = await pgOne('SELECT * FROM crm_leads WHERE id=$1', [req.params.id]);
   if (!current) return res.status(404).json({ error: 'Lead ikke fundet' });
   const stageChanged = b.stage_id !== undefined && Number(b.stage_id) !== current.stage_id;
+  if (stageChanged && !b.lost_reason && crmIsLostStage(await pgOne('SELECT name, is_lost FROM crm_stages WHERE id=$1', [b.stage_id]))) return res.status(409).json({ error: 'Vælg en tabsårsag', need_lost_reason: true, name: current.name, reasons: CRM_LOST_REASONS });
   await pool.query(`
     UPDATE crm_leads SET name=$1,email=$2,phone=$3,address=$4,source=$5,note=$6,stage_id=$7,pipeline_id=$8,owner_id=$9,position=$10,updated_at=${nowTextSQL()}${stageChanged ? ',stage_changed_at=' + nowTextSQL() : ''} WHERE id=$11
   `, [
@@ -15680,8 +15701,9 @@ app.put('/api/crm/leads/:id', auth, panelAccess('crmp_leads'), asyncRoute(async 
   if (b.address !== undefined) await upsertPrimaryContactChannel('lead', req.params.id, 'address', b.address);
   if (b.custom_fields) await crmSetCustomFieldValues('lead', req.params.id, b.custom_fields);
   if (stageChanged) {
-    const newStage = await pgOne('SELECT name FROM crm_stages WHERE id=$1', [b.stage_id]);
+    const newStage = await pgOne('SELECT name, is_lost FROM crm_stages WHERE id=$1', [b.stage_id]);
     await crmLogActivity('lead', req.params.id, 'stage_change', 'Status ændret til "' + (newStage ? newStage.name : '?') + '"', req.user.id);
+    await crmApplyLostReason('lead', req.params.id, newStage, b, req.user.id);
     crmFireStageAutomation('lead', req.params.id, b.stage_id, {
       name: b.name !== undefined ? String(b.name).trim() : current.name,
       email: b.email !== undefined ? b.email : current.email,
@@ -15966,6 +15988,7 @@ app.put('/api/crm/opportunities/:id', auth, panelAccess('crmp_sales'), asyncRout
   const current = await pgOne('SELECT * FROM crm_opportunities WHERE id=$1', [req.params.id]);
   if (!current) return res.status(404).json({ error: 'Opportunity ikke fundet' });
   const stageChanged = b.stage_id !== undefined && Number(b.stage_id) !== current.stage_id;
+  if (stageChanged && !b.lost_reason && crmIsLostStage(await pgOne('SELECT name, is_lost FROM crm_stages WHERE id=$1', [b.stage_id]))) return res.status(409).json({ error: 'Vælg en tabsårsag', need_lost_reason: true, name: current.name, reasons: CRM_LOST_REASONS });
   await pool.query(`
     UPDATE crm_opportunities SET name=$1,value=$2,probability=$3,stage_id=$4,pipeline_id=$5,owner_id=$6,position=$7,note=$8,updated_at=${nowTextSQL()}${stageChanged ? ',stage_changed_at=' + nowTextSQL() : ''} WHERE id=$9
   `, [
@@ -15984,8 +16007,9 @@ app.put('/api/crm/opportunities/:id', auth, panelAccess('crmp_sales'), asyncRout
   ]);
   if (b.custom_fields) await crmSetCustomFieldValues('opportunity', req.params.id, b.custom_fields);
   if (stageChanged) {
-    const newStage = await pgOne('SELECT name FROM crm_stages WHERE id=$1', [b.stage_id]);
+    const newStage = await pgOne('SELECT name, is_lost FROM crm_stages WHERE id=$1', [b.stage_id]);
     await crmLogActivity('opportunity', req.params.id, 'stage_change', 'Status ændret til "' + (newStage ? newStage.name : '?') + '"', req.user.id);
+    await crmApplyLostReason('opportunity', req.params.id, newStage, b, req.user.id);
     // Opportunities ejer ikke selv email/telefon (bor på crm_contacts) — slå
     // kontakten op til SMS/email-automatikken.
     const oppContact = current.contact_id ? await pgOne('SELECT name, email, phone FROM crm_contacts WHERE id=$1', [current.contact_id]) : null;
@@ -16082,6 +16106,18 @@ app.post('/api/crm/opportunities/:id/move-to-lead', auth, panelAccessAny(['crmp_
 }));
 // Masse-handlinger på flere opportunities ad gangen — se crmBulkAction ovenfor.
 app.post('/api/crm/opportunities/bulk', auth, panelAccess('crmp_sales'), asyncRoute((req, res) => crmBulkAction('opportunity', req, res)));
+app.get('/api/crm/lost-reasons', auth, panelAccessAny(['crmp_sales', 'crmp_leads']), asyncRoute(async (req, res) => {
+  const months = Math.min(36, Math.max(1, Number(req.query.months) || 12));
+  const since = new Date(Date.now() - months * 31 * 864e5).toISOString().slice(0, 10);
+  const rows = (await pool.query(`
+    SELECT 'opportunity' AS kind, o.id, o.name, o.value, o.lost_reason, o.lost_note, o.lost_at, u.name AS owner
+      FROM crm_opportunities o LEFT JOIN users u ON u.id=o.owner_id WHERE o.lost_reason IS NOT NULL AND o.lost_at >= $1
+    UNION ALL
+    SELECT 'lead', l.id, l.name, NULL, l.lost_reason, l.lost_note, l.lost_at, u.name
+      FROM crm_leads l LEFT JOIN users u ON u.id=l.owner_id WHERE l.lost_reason IS NOT NULL AND l.lost_at >= $1
+    ORDER BY lost_at DESC`, [since])).rows;
+  res.json({ reasons: CRM_LOST_REASONS, months, rows });
+}));
 app.post('/api/crm/opportunities/:id/notes', auth, panelAccess('crmp_sales'), asyncRoute(async (req, res) => {
   const b = req.body || {};
   if (!b.body) return res.status(400).json({ error: 'Note mangler' });

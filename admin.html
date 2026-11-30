@@ -604,6 +604,8 @@ select.bly-select{appearance:none;border:1px solid var(--bly-border);border-radi
 .bly-btn.outline:hover{border-color:#C7CBD1}
 /* KPI overblik-kort */
 .bly-kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.crm-lost-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:1px solid #E5E7EB;border-radius:10px;background:#fff;font:600 13.5px Inter,system-ui,sans-serif;color:#111827;cursor:pointer}
+.crm-lost-opt:hover,.crm-lost-opt:focus{border-color:#6366F1;background:#F5F7FF;outline:none}
 .qz-cn-table td{vertical-align:middle}.qz-cn-table tbody tr:hover td{background:#F9FAFB}
 .qz-cn-mono{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .qz-cn-cust{font-weight:600}.qz-cn-reason{font-size:12px;color:#6B7280;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
@@ -6272,7 +6274,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.2 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.3 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9071,6 +9073,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         </div>
       </div>
       <select id="crmp-pipeline-select" class="select" style="width:auto"></select>
+      <button class="bly-btn outline" type="button" onclick="crmLostStatsOpen()" title="Analyse af hvorfor sager bliver tabt">📉 Tabsårsager</button>
       <button class="bly-btn outline" id="crmp-settings-btn" type="button">⚙️ Indstillinger</button>
       <button class="bly-btn" id="crmp-new-btn" type="button">+ Ny</button>
     </div>
@@ -14468,13 +14471,57 @@ function gmCheckVersion(v){
   d.innerHTML='<span>Der er kommet en ny version af programmet ('+v+'). Genindlæs, så du ikke arbejder i den gamle.</span><button type="button" onclick="location.reload()">Genindlæs nu</button>';
   document.body.appendChild(d);
 }
+// v2.96.3 — Tabsårsag (model B: liste med ikoner, ét klik). Serveren svarer 409 need_lost_reason når en
+// sag flyttes til "Tabt" uden årsag — api() viser så vælgeren og prøver igen med årsagen.
+var CRM_LOST_ICONS={'For dyrt':'💰','Valgte en konkurrent':'🤝','Kunden svarer ikke':'📵','Udsat / ikke nu':'⏳','Gør det selv':'🛠️','Projektet droppet':'🗑️','Ikke tilfreds med løsning/materialer':'🤔','Ejerforening/udlejer/forsikring sagde nej':'🏢','Vi sagde nej':'✋','Uden for område':'📍','Opgaven for lille':'🔎','Andet':'✏️'};
+function crmLostCancelled(){toast('Ikke flyttet — vælg en tabsårsag for at flytte til Tabt','ℹ️');try{if(typeof crmpLoadBoard==='function'&&document.getElementById('crmp-board'))crmpLoadBoard();}catch(_){}try{var mm=String(location.hash).match(/crmp-detail\/(lead|opportunity)\/(\d+)/);if(mm&&typeof openCrmpDetail==='function')openCrmpDetail(mm[1],+mm[2]);}catch(_){}}
+function crmLostPick(info){
+  return new Promise(function(resolve){
+    var reasons=(info&&info.reasons)||Object.keys(CRM_LOST_ICONS);
+    var m=document.getElementById('crm-lost-modal');if(!m){m=document.createElement('div');m.className='mo';m.id='crm-lost-modal';document.body.appendChild(m);}
+    var title=info&&info.count>1?'Hvorfor blev de '+info.count+' tabt?':'Hvorfor blev '+esc((info&&info.name)||'sagen')+' tabt?';
+    m.innerHTML='<div class="modal" style="width:min(440px,94vw);max-width:none"><h3 style="margin:0 0 4px">'+title+'</h3><p class="sub" style="margin:0 0 12px">Klik en årsag — så er den gemt. Note er valgfri.</p>'
+      +'<input class="input" id="crm-lost-note" placeholder="Note (valgfri) — fx konkurrentens pris" style="margin-bottom:10px">'
+      +'<div style="display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto">'+reasons.map(function(r){return '<button type="button" class="crm-lost-opt" data-r="'+esc(r)+'"><span style="font-size:17px;width:24px;text-align:center">'+(CRM_LOST_ICONS[r]||'•')+'</span><span>'+esc(r)+'</span></button>';}).join('')+'</div>'
+      +'<div class="modal-actions"><button type="button" class="btn" data-x>Annuller</button></div></div>';
+    m.classList.add('open');
+    var done=function(v){m.classList.remove('open');resolve(v);};
+    m.onclick=function(e){if(e.target===m)done(null);};
+    m.querySelector('[data-x]').onclick=function(){done(null);};
+    m.querySelectorAll('.crm-lost-opt').forEach(function(b){b.onclick=function(){
+      var note=document.getElementById('crm-lost-note').value.trim(),r=b.dataset.r;
+      if(r==='Andet'&&!note){var n=document.getElementById('crm-lost-note');n.placeholder='Skriv kort hvad årsagen var';n.style.borderColor='#DC2626';n.focus();return;}
+      done({reason:r,note:note});
+    };});
+    setTimeout(function(){var f=m.querySelector('.crm-lost-opt');if(f)f.focus();},30);
+  });
+}
+window.crmLostStatsOpen=function(m){return crmLostStatsOpen(m);};
+async function crmLostStatsOpen(months){
+  months=months||12;
+  var d=await api('/api/crm/lost-reasons?months='+months);if(!d||d.ok===false)return;
+  var rows=d.rows||[],tot=rows.length,totVal=rows.reduce(function(n,r){return n+(Number(r.value)||0);},0);
+  var by={};rows.forEach(function(r){var k=r.lost_reason;(by[k]=by[k]||{n:0,v:0,list:[]});by[k].n++;by[k].v+=Number(r.value)||0;by[k].list.push(r);});
+  var keys=Object.keys(by).sort(function(a,b){return by[b].n-by[a].n;});
+  var m=document.getElementById('crm-lost-stats');if(!m){m=document.createElement('div');m.className='mo';m.id='crm-lost-stats';document.body.appendChild(m);m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('open');});}
+  var mx=keys.length?by[keys[0]].n:1;
+  m.innerHTML='<div class="modal" style="width:min(760px,95vw);max-width:none"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">📉 Tabsårsager</h3><select class="select" id="crm-lost-months" style="width:auto">'+[3,6,12,24].map(function(x){return '<option value="'+x+'"'+(x===months?' selected':'')+'>Seneste '+x+' mdr.</option>';}).join('')+'</select></div>'
+    +'<p class="sub" style="margin:4px 0 14px">'+tot+' tabte sager med årsag · '+krFmt(totVal)+' i tabt tilbudsværdi</p>'
+    +(keys.length?keys.map(function(k){var g=by[k],pct=Math.round(g.n/tot*100);return '<details style="border:1px solid #EEF0F3;border-radius:10px;padding:8px 12px;margin-bottom:6px"><summary style="cursor:pointer;list-style:none;display:grid;grid-template-columns:24px 1fr 60px 110px;gap:8px;align-items:center"><span>'+(CRM_LOST_ICONS[k]||'•')+'</span><span><b>'+esc(k)+'</b><span style="display:block;height:6px;border-radius:4px;background:#EEF2FF;margin-top:5px"><span style="display:block;height:6px;border-radius:4px;background:#6366F1;width:'+Math.round(g.n/mx*100)+'%"></span></span></span><span style="text-align:right;font-weight:700">'+g.n+' <small style="color:#9CA3AF">('+pct+'%)</small></span><span style="text-align:right;color:#6B7280">'+krFmt(g.v)+'</span></summary>'
+      +'<div style="margin-top:8px;font-size:12.5px">'+g.list.slice(0,50).map(function(r){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid #F3F4F6"><a href="#crmp-detail/'+(r.kind==='lead'?'lead':'opportunity')+'/'+r.id+'" onclick="document.getElementById(\'crm-lost-stats\').classList.remove(\'open\')">'+esc(r.name||'?')+'</a><span style="color:#6B7280;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.lost_note||'')+'</span><span style="color:#9CA3AF">'+esc(String(r.lost_at||'').slice(0,10))+'</span></div>';}).join('')+'</div></details>';}).join('')
+      :'<div class="sub">Ingen tabte sager med årsag endnu. Årsagen registreres fremover, hver gang en sag flyttes til Tabt.</div>')
+    +'<div class="modal-actions"><button type="button" class="btn" onclick="document.getElementById(\'crm-lost-stats\').classList.remove(\'open\')">Luk</button></div></div>';
+  m.classList.add('open');
+  document.getElementById('crm-lost-months').onchange=function(){crmLostStatsOpen(+this.value);};
+}
 async function api(path,opts){
   opts=opts||{};
   if(pdDraft&&!opts._raw){var _dx=pdDraftIntercept(path,opts);if(_dx!==undefined)return _dx;}
   var h=Object.assign({'Authorization':'Bearer '+token},opts.headers||{});
   var isFormData=typeof FormData!=='undefined'&&opts.body instanceof FormData;
   if(opts.body&&!h['Content-Type']&&!isFormData)h['Content-Type']='application/json';
-  try{var r=await fetch(API+path,Object.assign({},opts,{headers:h}));gmCheckVersion(r.headers.get('X-App-Version'));var d=await r.json().catch(function(){return{error:'Ugyldigt svar'};});if(r.status===401){logout();return null;}return r.ok?d:Object.assign({ok:false},d);}
+  try{var r=await fetch(API+path,Object.assign({},opts,{headers:h}));gmCheckVersion(r.headers.get('X-App-Version'));var d=await r.json().catch(function(){return{error:'Ugyldigt svar'};});if(r.status===401){logout();return null;}
+    if(r.status===409&&d&&d.need_lost_reason){var pick=await crmLostPick(d);if(!pick){crmLostCancelled();return null;}var bd={};try{bd=JSON.parse(opts.body||'{}');}catch(_){}bd.lost_reason=pick.reason;bd.lost_note=pick.note||null;return api(path,Object.assign({},opts,{body:JSON.stringify(bd)}));}return r.ok?d:Object.assign({ok:false},d);}
   catch(e){toast('Netværksfejl','❌');return null;}
 }
 
