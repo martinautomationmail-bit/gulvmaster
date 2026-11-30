@@ -25645,7 +25645,7 @@ async function getCrmEntityCombinedNote(entityType, entityId) {
 }
 // v2.91.7 — betalingsplanen vist i selve tilbuddet (PDF + kundesiden), design A: farvebjælke + trin.
 // Beløb regnes altid ud fra tilbuddets AKTUELLE total, så de passer selvom linjerne er rettet siden.
-const QP_STEP_COLORS = ['#003509', '#1F5A2E', '#3F7D4E', '#7FA98A', '#BFD6C5'];
+const QP_STEP_COLORS = ['#4F46E5', '#6366F1', '#818CF8', '#A5B4FC', '#C7D2FE'];
 function quotePlanForCustomer(q) {
   if (!q || q.payment_plan_show === false) return null;
   const phases = (q.payment_plan && Array.isArray(q.payment_plan.phases)) ? q.payment_plan.phases : [];
@@ -27132,8 +27132,7 @@ function drawDocHeader(doc, docLabel, docNumber, metaLines, accent, company) {
   // "overskrift", så den får samme Barlow Condensed Black som hjemmesidens
   // H1-H3 (se drawing-tokens.md). Størrelsen er sat lidt op (23→26) fordi et
   // kondenseret font virker en anelse mindre ved samme pointstørrelse.
-  // v2.97.0 — enkel skrift (DM Sans Bold) i stedet for den kraftige Barlow Condensed.
-  doc.font('DMSans-Bold').fontSize(24).fillColor(accent).text(docLabel, 340, 40, { width: 215, align: 'right' });
+  doc.font('BarlowCond-Black').fontSize(26).fillColor(accent).text(docLabel, 340, 40, { width: 215, align: 'right' });
   doc.font('DMSans');
   doc.fontSize(10).fillColor('#111318').text(docNumber, 340, 71, { width: 215, align: 'right' });
   doc.fontSize(9).fillColor('#9CA3AF');
@@ -27424,8 +27423,8 @@ function pdfStartContinuationPage(doc, isInvoice, docNumber, accent) {
   return y;
 }
 function drawPdfLineTableHeader(doc, y) {
-  doc.roundedRect(40, y, 515, 24, 6).fill('#EEF5F0');
-  doc.font('DMSans').fontSize(9).fillColor(PDF_GREEN);
+  doc.roundedRect(40, y, 515, 24, 6).fill('#F4F6FB');
+  doc.font('DMSans').fontSize(9).fillColor('#374151');
   doc.text('Beskrivelse', 52, y + 8);
   doc.text('Antal', 268, y + 8, { width: 52, align: 'right' });
   doc.text('Rabat', 325, y + 8, { width: 60, align: 'right' });
@@ -27503,88 +27502,9 @@ function drawQuotePlanPage(doc, record, company, accent, plan, ctx) {
   doc.font('DMSans').fontSize(9).fillColor('#4B5563').text('Hver rate faktureres, når milepælen er nået. Beløbene er inkl. moms og følger tilbuddets samlede pris.' + (bank ? '\nBetaling til: ' + bank : ''), 40, y, { width: 515, lineGap: 2 });
   return doc.y + 10;
 }
-// v2.97.0 — Martins tilbudsdesign "nr. 4 + bund B": "Din tryghed"-boks med 4 punkter (ikon + titel + tekst)
-// og Håndværker.dk-prismærket til højre. Tidsgarantien vises kun når tilbuddet er over 150.000 kr. inkl. moms.
-const PDF_GREEN = '#003509';
-const AWARD_BADGE_SRC = 'https://www.gulvmaster.dk/wp-content/uploads/2024/11/prisen2024-1-1-scaled-e1741888063986.webp';
-let AWARD_BADGE_PNG = null;
-async function loadAwardBadgePng() {
-  try {
-    const cached = await pgOne("SELECT value FROM app_settings WHERE key='pdf_award_badge_png_b64'");
-    if (cached && cached.value) { AWARD_BADGE_PNG = Buffer.from(cached.value, 'base64'); return; }
-    if (!cloudinaryConfigured()) return;
-    // pdfkit kan ikke læse webp → lad Cloudinary hente billedet og levere det som PNG (én gang, så gemmes det).
-    const url = await uploadPhotoToCloudinary(AWARD_BADGE_SRC, 'gulvmaster/pdf');
-    const pngUrl = String(url).replace(/\.[a-z0-9]+$/i, '.png');
-    const r = await fetch(pngUrl);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (buf.slice(1, 4).toString() !== 'PNG') throw new Error('ikke PNG');
-    AWARD_BADGE_PNG = buf;
-    await pool.query("INSERT INTO app_settings (key,value) VALUES ('pdf_award_badge_png_b64',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [buf.toString('base64')]);
-  } catch (e) { console.warn('Prismærke til PDF kunne ikke hentes:', e.message); }
-}
-const PDF_TRUST_ICONS = {
-  pay: ['M3.5 6.5h17v11h-17z', 'M3.5 10h17', 'M7 14.5h4'],
-  shield: ['M12 3 5 5.8v5.4c0 4.6 3 8.7 7 9.8 4-1.1 7-5.2 7-9.8V5.8L12 3Z', 'm9.2 12 1.9 1.9 3.7-3.8'],
-  eye: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z', 'M14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z'],
-  clock: ['M20.25 12a8.25 8.25 0 1 1-16.5 0 8.25 8.25 0 0 1 16.5 0Z', 'M12 7.5V12l3 2'],
-  star: ['M12 3.5 14.2 9l5.8.5-4.4 3.8L17 19l-5-3-5 3 1.4-5.7L4 9.5l5.8-.5Z']
-};
-function drawPdfTrustIcon(doc, key, cx, cy) {
-  doc.circle(cx, cy, 10.5).fill('#EEF5F0');
-  doc.save();
-  doc.translate(cx - 6.6, cy - 6.6).scale(0.55);
-  (PDF_TRUST_ICONS[key] || []).forEach(d => { doc.path(d).lineWidth(1.9).lineCap('round').lineJoin('round').strokeColor(PDF_GREEN).stroke(); });
-  doc.restore();
-}
-function drawPdfAwardSeal(doc, cx, cy) {
-  const r = 40;
-  doc.save();
-  doc.rotate(5, { origin: [cx, cy] });
-  doc.circle(cx, cy, r + 2.5).fill('#F2EFE7');
-  doc.circle(cx, cy, r).fill('#FFFFFF');
-  let ty = cy - 27;
-  if (AWARD_BADGE_PNG) { try { doc.image(AWARD_BADGE_PNG, cx - 24, ty, { fit: [48, 22], align: 'center', valign: 'center' }); } catch (e) { /* ignore */ } }
-  else { doc.font('DMSans-Bold').fontSize(6).fillColor('#2B8A8A').text('Håndværker.dk', cx - 32, ty + 4, { width: 64, align: 'center', lineBreak: false }); doc.text('Prisen 2024', cx - 32, ty + 12, { width: 64, align: 'center', lineBreak: false }); }
-  ty += 25;
-  doc.font('DMSans-Bold').fontSize(4.9).fillColor(PDF_GREEN).text('HOVEDSTADENS BEDSTE', cx - 36, ty, { width: 72, align: 'center', characterSpacing: 0.25, lineBreak: false });
-  doc.font('DMSans-Bold').fontSize(9.5).fillColor('#0B0C0B').text('Gulvsliber', cx - 32, ty + 7, { width: 64, align: 'center' });
-  doc.moveTo(cx - 18, ty + 21).lineTo(cx + 18, ty + 21).lineWidth(0.6).strokeColor('#C9D6CC').stroke();
-  doc.font('DMSans-Bold').fontSize(6.4).fillColor(PDF_GREEN).text('2024 · 2025', cx - 32, ty + 24, { width: 64, align: 'center' });
-  doc.restore();
-  doc.font('DMSans');
-}
-function drawPdfTrustBlock(doc, y, ctx, record) {
-  const timeGuarantee = Number(record.total) >= 150000;
-  const items = [
-    ['pay', 'Betal efter arbejde', 'Betal i faser – du betaler først, når arbejdet er udført.'],
-    ['shield', '3 års håndværksgaranti', 'Vi står inde for kvaliteten af vores arbejde.'],
-    ['eye', 'Fuld gennemsigtighed', 'Følg sagen, aftaler og tidsplan i kundeportalen.'],
-    timeGuarantee ? ['clock', 'Tidsgaranti*', '500 kr. pr. arbejdsdag ved forsinkelse, vi er ansvarlige for.']
-      : ['star', '1.000+ tilfredse kunder', 'Hovedstadens bedste gulvsliber 2024 og 2025.']
-  ];
-  const boxH = 112 + (timeGuarantee ? 22 : 0);
-  y += 6;
-  y = ensurePdfSpace(doc, y, boxH + 10, ctx);
-  const x = 40, w = 515;
-  doc.roundedRect(x, y, w, boxH, 10).lineWidth(0.8).strokeColor('#E5E7EB').stroke();
-  doc.font('DMSans-Bold').fontSize(11).fillColor('#111318').text('Din tryghed', x + 16, y + 13);
-  const colW = 188, gx = x + 16, gy = y + 34;
-  items.forEach((it, i) => {
-    const cx = gx + (i % 2) * (colW + 12), cy = gy + Math.floor(i / 2) * 36;
-    drawPdfTrustIcon(doc, it[0], cx + 10.5, cy + 10.5);
-    doc.font('DMSans-Bold').fontSize(9.2).fillColor('#111318').text(it[1], cx + 28, cy + 1, { width: colW - 30 });
-    doc.font('DMSans').fontSize(8).fillColor('#6B7280').text(it[2], cx + 28, cy + 13, { width: colW - 30, lineGap: 0 });
-  });
-  drawPdfAwardSeal(doc, x + w - 62, y + boxH / 2 + 2);
-  if (timeGuarantee) doc.font('DMSans').fontSize(7).fillColor('#9CA3AF').text('*Tidsgarantien gælder projekter over 150.000 kr. inkl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.', x + 16, y + boxH - 26, { width: w - 130 });
-  doc.font('DMSans');
-  return y + boxH + 12;
-}
 function drawDocumentPdf(doc, kind, record, company, attachments) {
   const isInvoice = kind === 'invoice';
-  const accent = PDF_GREEN; // v2.97.0 — Martin: fjern blå, brug en moderne mørkegrøn
+  const accent = '#4F46E5';
   const docNumber = isInvoice ? record.invoice_number : record.quote_number;
   const ctx = { isInvoice, docNumber, accent };
   const metaLines = [`Dato: ${String(record.created_at || '').slice(0, 10)}`];
@@ -27593,7 +27513,7 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   // Sagsnummer (se skema-kommentaren ved quotes.job_number) — vises på selve
   // dokumentet, så kunden/medarbejderen kan referere til det uden at åbne appen.
   if (record.job_number) metaLines.push(`Sag: ${record.job_number}`);
-  let y = drawDocHeader(doc, isInvoice ? 'Faktura' : 'Tilbud', docNumber, metaLines, accent, company);
+  let y = drawDocHeader(doc, isInvoice ? 'FAKTURA' : 'TILBUD', docNumber, metaLines, accent, company);
 
   y = drawFraTilBlock(doc, y, company, record);
 
@@ -27755,12 +27675,10 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   doc.fillColor('#6B7280').text(`Moms (${record.tax_rate}%)`, totalsX, y, { width: 80, align: 'right' });
   doc.fillColor('#111318').text(Math.round(Number(record.tax_amount)).toLocaleString('da-DK') + ' kr', 457, y, { width: 80, align: 'right' });
   y += 20;
-  doc.roundedRect(totalsX, y - 4, 165, 24, 6).lineWidth(1.4).strokeColor(accent).stroke();
-  doc.font('DMSans-Bold').fillColor(accent).fontSize(11).text('Total', totalsX + 10, y + 3);
+  doc.roundedRect(totalsX, y - 4, 165, 24, 6).fill(accent);
+  doc.fillColor('#fff').fontSize(11).text('Total', totalsX + 10, y + 3);
   doc.text(Math.round(Number(record.total)).toLocaleString('da-DK') + ' kr', 457, y + 3, { width: 80, align: 'right' });
-  doc.font('DMSans');
   y += 32;
-  if (!isInvoice) y = drawPdfTrustBlock(doc, y, ctx, record);
 
   // RUNDE R RETTELSE (Martins ønske: kunden skal tydeligt kunne se på selve
   // faktura-PDF'en at et krediteret beløb ikke skyldes mere) — BUG: denne blok
@@ -28127,7 +28045,7 @@ function ppEnsureSpace(doc, y, needed, docNumber, accent) {
   return ppPdfStartContinuationPage(doc, docNumber, accent);
 }
 function drawPaymentPlanPdf(doc, quote, company) {
-  const accent = PDF_GREEN;
+  const accent = '#4F46E5';
   const metaLines = [`Dato: ${new Date().toISOString().slice(0, 10)}`, `Vedr. tilbud: ${quote.quote_number}`];
   let y = drawDocHeader(doc, 'BETALINGSPLAN', quote.quote_number, metaLines, accent, company);
   y = drawFraTilBlock(doc, y, company, quote);
@@ -31794,7 +31712,6 @@ async function start() {
   migrateQuoteMissingAddress20261125();
   migrateSplitVvsEl20261127().then(migrateJannickEl20261127);
   migrateDunning1Tones20261128();
-  loadAwardBadgePng();
   migrateCapacityToTestplan20261125().then(convertCapacityRowsToTestplan);
   migrateProfitSnapshotFormula2();
   await backfillBankUploadHistory();
