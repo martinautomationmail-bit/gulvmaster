@@ -27917,72 +27917,81 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
 // fetchAttachmentImages, se kaldsstederne) og 'creditNote.lines' er de
 // eventuelt valgte kreditnota-poster (credit_note_lines). Begge er valgfrie —
 // en ældre/simpel kreditnota uden poster/billeder tegnes helt som før.
+// v2.97.4 — Martins kreditnotadesign A: grønt som faktura/tilbud, beløbsboks, poster, begrundelse og ny saldo
+function cnKr(n) { return Math.round(Number(n) || 0).toLocaleString('da-DK') + ' kr'; }
 function drawCreditNotePdf(doc, creditNote, invoice, company, attachments) {
-  const accent = '#DC2626';
+  const accent = PDF_GREEN;
   const ctx = { isInvoice: false, docNumber: creditNote.credit_note_number, accent };
-  const metaLines = [`Dato: ${String(creditNote.created_at || '').slice(0, 10)}`, `Vedr. faktura: ${invoice ? invoice.invoice_number : ''}`];
-  let y = drawDocHeader(doc, 'KREDITNOTA', creditNote.credit_note_number, metaLines, accent, company);
-
-  doc.font('DMSans').fontSize(8).fillColor('#9CA3AF').text('TIL', 40, y);
-  y += 14;
-  if (invoice && invoice.job_name) { doc.font('DMSans-Bold').fontSize(10.5).fillColor('#111318').text(invoice.job_name, 40, y); y += 14; }
-  doc.font('DMSans').fontSize(9).fillColor('#6B7280');
-  if (invoice && invoice.customer_address) { doc.text(invoice.customer_address, 40, y); y += 12; }
-
-  y = Math.max(y + 20, 210);
-  doc.roundedRect(40, y, 515, 64, 10).fill('#FEF2F2');
-  doc.fontSize(9.5).fillColor('#6B7280').text('Krediteret beløb', 56, y + 14);
-  // RUNDE H #310 — det store kreditbeløb er en "hero-figur" ligesom
-  // hjemmesidens egne store Barlow Condensed-tal (fx "1.000+ tilfredse kunder").
-  doc.font('BarlowCond-Black').fontSize(24).fillColor(accent).text(Math.round(Number(creditNote.amount)).toLocaleString('da-DK') + ' kr', 56, y + 30);
-  doc.font('DMSans');
-  y += 84;
-
-  // RUNDE AA — itemiseret opstilling af HVILKE poster beløbet dækker, når
-  // kreditnotaen er oprettet via postevælgeren. Ingen linjer (rent
-  // beløbsbaseret kreditnota) → springes helt over, uændret fra før.
+  const invNo = invoice ? invoice.invoice_number : '';
+  const metaLines = [`Dato: ${String(creditNote.created_at || '').slice(0, 10)}`, `Vedr. faktura: ${invNo}`];
+  let y = drawDocHeader(doc, 'Kreditnota', creditNote.credit_note_number, metaLines, accent, company);
+  y = drawFraTilBlock(doc, y, company, invoice || {});
+  y = Math.max(y + 6, 222);
+  const x = 40, w = 515;
   const lines = creditNote.lines || [];
-  if (lines.length) {
-    y = ensurePdfSpace(doc, y, 24, ctx);
-    doc.font('DMSans-Bold').fontSize(9).fillColor('#374151').text('KREDITEREDE POSTER', 40, y);
-    y += 16;
-    lines.forEach(function (l) {
-      doc.font('DMSans').fontSize(9.5);
-      const descH = doc.heightOfString(l.description, { width: 400 });
-      const rowH = Math.max(descH, 12) + 8;
-      y = ensurePdfSpace(doc, y, rowH, ctx);
-      doc.fillColor('#111318').text(l.description, 40, y, { width: 400 });
-      doc.fillColor('#DC2626').text('-' + Math.round(Number(l.amount)).toLocaleString('da-DK') + ' kr', 455, y, { width: 100, align: 'right' });
-      y += rowH;
-      doc.moveTo(40, y - 4).lineTo(555, y - 4).strokeColor('#EEF0F3').stroke();
+  const invTotal = invoice ? Number(invoice.total) || 0 : 0;
+  const credited = invoice && invoice.credited_total != null ? Number(invoice.credited_total) : Number(creditNote.amount);
+  const paid = invoice ? Number(invoice.paid_total) || 0 : 0;
+  const rest = invoice && invoice.remaining != null ? Number(invoice.remaining) : invTotal - credited - paid;
+
+  const drawLines = () => {
+    if (!lines.length) return;
+    y = ensurePdfSpace(doc, y, 60, ctx);
+    doc.roundedRect(x, y, w, 24, 6).fill('#EEF5F0');
+    doc.font('DMSans').fontSize(9).fillColor(PDF_GREEN).text('Krediterede poster', x + 12, y + 8);
+    doc.text('Beløb', x + w - 112, y + 8, { width: 100, align: 'right' });
+    y += 32;
+    lines.forEach(l => {
+      doc.font('DMSans-Bold').fontSize(9.5);
+      const h = Math.max(doc.heightOfString(l.description, { width: 380 }), 12) + 12;
+      y = ensurePdfSpace(doc, y, h, ctx);
+      doc.fillColor('#111318').text(l.description, x + 12, y, { width: 380 });
+      doc.font('DMSans').fillColor('#111318').text('−' + cnKr(l.amount), x + w - 112, y, { width: 100, align: 'right' });
+      y += h;
+      doc.moveTo(x, y - 6).lineTo(x + w, y - 6).lineWidth(0.6).strokeColor('#EEF0F3').stroke();
     });
-    y += 10;
-  }
+    y += 6;
+  };
+  const drawReason = (title) => {
+    if (!creditNote.reason) return;
+    doc.font('DMSans').fontSize(9.5);
+    const h = doc.heightOfString(creditNote.reason, { width: w - 40 });
+    y = ensurePdfSpace(doc, y, h + 50, ctx);
+    doc.font('DMSans-Bold').fontSize(10.5).fillColor('#111318').text(title, x, y);
+    y += 18;
+    doc.roundedRect(x, y, 3, h + 4, 1.5).fill('#7FA98A');
+    doc.font('DMSans').fontSize(9.5).fillColor('#374151').text(creditNote.reason, x + 14, y + 1, { width: w - 40, lineGap: 1.5 });
+    y += h + 20;
+  };
 
-  if (creditNote.reason) {
-    y = ensurePdfSpace(doc, y, 40, ctx);
-    doc.font('DMSans').fontSize(9).fillColor('#374151').text('Begrundelse:', 40, y);
-    y += 14;
-    doc.fontSize(9.5).fillColor('#111318').text(creditNote.reason, 40, y, { width: 515 });
-    y += doc.heightOfString(creditNote.reason, { width: 515 }) + 10;
+  // A — lysegrøn beløbsboks øverst, poster i tabel, begrundelse, og "Ny saldo" nederst
+  doc.roundedRect(x, y, w, 76, 14).fill('#F4F8F5');
+  doc.font('DMSans').fontSize(8).fillColor('#5E7D64').text('KREDITERET BELØB', x + 24, y + 18, { characterSpacing: 0.8 });
+  doc.font('DMSans-Bold').fontSize(24).fillColor(PDF_GREEN).text(cnKr(creditNote.amount), x + 24, y + 32);
+  doc.font('DMSans').fontSize(8).fillColor('#5E7D64').text('VEDRØRER FAKTURA', x + w - 204, y + 18, { width: 180, align: 'right', characterSpacing: 0.8 });
+  doc.font('DMSans-Bold').fontSize(14).fillColor('#111318').text(invNo, x + w - 204, y + 34, { width: 180, align: 'right' });
+  y += 96;
+  drawLines();
+  y += 6;
+  drawReason('Begrundelse');
+  if (invoice) {
+    y = ensurePdfSpace(doc, y, 90, ctx);
+    const tx = 390;
+    const row = (l, v, c) => { doc.font('DMSans').fontSize(9.5).fillColor('#6B7280').text(l, tx - 100, y, { width: 165, align: 'right' }); doc.fillColor(c || '#111318').text(v, 457, y, { width: 80, align: 'right' }); y += 18; };
+    row('Faktura ' + invNo, cnKr(invTotal));
+    row('Krediteret i alt', '−' + cnKr(credited));
+    if (paid > 0) row('Betalt', '−' + cnKr(paid));
+    y += 4;
+    doc.roundedRect(tx, y - 4, 165, 24, 6).lineWidth(1.4).strokeColor(PDF_GREEN).stroke();
+    doc.font('DMSans-Bold').fontSize(11).fillColor(PDF_GREEN).text(rest > 0 ? 'Rest at betale' : 'Saldo', tx + 10, y + 3);
+    doc.text(cnKr(Math.max(rest, 0)), 457, y + 3, { width: 80, align: 'right' });
+    y += 34;
   }
-
-  // RUNDE AA (Martins ønske: billeder af fejl/mangler, eller fx en email hvor
-  // kreditering er aftalt — printet DIREKTE ind i PDF'en, som Martin selv
-  // valgte frem for separate vedhæftede filer) — se drawPdfAttachmentsAppendix
-  // nedenfor (RUNDE AC — udtrukket til en fælles funktion, da tilbud/fakturaer
-  // nu bruger PRÆCIS samme "BILAG"-afsnit, se drawDocumentPdf).
+  doc.font('DMSans');
   y = drawPdfAttachmentsAppendix(doc, y, ctx, attachments);
-
   drawDocFooter(doc, company);
 }
-// RUNDE AC — udtrukket fra drawCreditNotePdf (RUNDE AA byggede den oprindeligt
-// KUN til kreditnotaer) til en fælles funktion, fordi tilbud/fakturaer nu har
-// PRÆCIS samme behov: vedhæftede billeder printet direkte ind i PDF'en
-// (Martins valg — se svaret på spørgsmålet "indlejret i PDF'en eller som
-// separate filer?" ved RUNDE AA). To billeder pr. række, med billedtekst hvis
-// der er skrevet en. Et enkelt billede der ikke kan åbnes (doc.openImage
-// kaster) springes bare over i stedet for at vælte hele PDF'en.
+
 function drawPdfAttachmentsAppendix(doc, y, ctx, attachments) {
   const files = (attachments && attachments.files) || [];
   if (!attachments || (!attachments.length && !files.length)) return y;
