@@ -6090,6 +6090,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
      klient-side, ingen server-ændring nødvendig. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="/mailbox-ui.js?v=1" defer></script>
 </head>
 <body>
 <div id="app" style="display:none">
@@ -6233,10 +6234,14 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
          ulæste, samme mønster som #requests-badge. -->
     <div class="navdrop tab-navdrop hidden" id="mail-subdrop">
       <div class="stab-row">
-        <a class="tab" href="#mail" data-page="mail" id="mail-main-tab-btn"><span class="stab-icon">✉️</span><span class="stab-label">Mails</span><span class="tab-badge hidden" id="mail-unread-badge">0</span></a>
-        
+        <a class="tab" href="#mail-inbox" data-page="mail-inbox" id="mail-main-tab-btn"><span class="stab-icon">✉️</span><span class="stab-label">Mails</span><span class="tab-badge hidden" id="mail-unread-badge">0</span></a>
+        <button class="nb navdrop-btn navdrop-caret" data-action="tab-caret-toggle" type="button">▾</button>
       </div>
-      <!-- v2.67.1 — undermenu fjernet (fanerne findes inde på siden) -->
+      <!-- v3.0.0 — Samtaler (tråde pr. kunde, som i Arkitekt-portalen) er nu standard; den gamle mailvisning ligger under "Alle mails" -->
+      <div class="navdrop-menu">
+        <a class="navdrop-item" href="#mail-inbox" data-page="mail-inbox">💬 Samtaler</a>
+        <a class="navdrop-item" href="#mail" data-page="mail">📥 Alle mails, mapper og skabeloner</a>
+      </div>
     </div>
 
     <!-- VIDENSCENTER (RUNDE AU, Martin: "kan du bygge en ny side/overskrift i
@@ -6305,7 +6310,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.99.0 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.0.0 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -6786,6 +6791,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
      overlejrings-modal (#mail-compose-modal nedenfor), åbnet herfra, fra
      Leads/Sales-detaljen, fra kundekortet, og fra bulk-vælg-barerne på CRM-
      boardet og Kundeliste-siden (se mailOpenCompose()). -->
+<section class="page" id="page-mail-inbox"></section>
 <section class="page" id="page-mail">
   <div class="bly-pagehead">
     <div><h2>✉️ Mails</h2><div class="sub">Skriv, send og se alle mails til leads, handler og kunder — ét sted. Modtaget/Ulæste hentes direkte fra jeres forbundne Gmail-postkasse.</div></div>
@@ -13178,7 +13184,7 @@ function meHasSettingsPage(){return meHasPanelPage('notif-settings')||meHasPanel
 // sin egen fane (se applyTlTabsVisibility/applyTplTabsVisibility).
 function meHasTasklistPage(){return meHasPanelPage('tasklist')||meHasPanelPage('completed');}
 function meHasTemplatesPage(){return meHasPanelPage('templates')||meHasPanelPage('email-templates');}
-function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes')k='knowledge';if(k==='testplan')k='plan';return k;}
+function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='mail-inbox')k='mail';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes')k='knowledge';if(k==='testplan')k='plan';return k;}
 // Skjuler/viser hver enkelt sidebar-genvej efter den indloggede brugers samlede
 // panel_pages (rolle + evt. is_finance_admin-bundt + personlige undtagelser,
 // beregnet server-side i /api/auth/me). role==='admin' ser som altid alt.
@@ -28427,7 +28433,7 @@ if(window.ResizeObserver){
 // ('qz-invoices','qz-pending-invoicing','qz-products','qz-templates',
 // 'qz-timetrack') er nu ÆGTE selvstændige sider i stedet for interne faner
 // under 'quotes' — se HEADER_COMMENT-noten ved #page-quotes i HTML'en.
-var VALID_PAGES=['dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','mail'];
+var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','mail'];
 // RUNDE P — de 6 sider Tilbud & Faktura-gruppen nu består af, brugt af
 // switchPage() nedenfor til at dispatche til initQuotesModule() m.fl. for alle
 // seks uden en lang if-kæde.
@@ -28630,6 +28636,8 @@ function switchPage(page,skipHash){
   if(page==='kb-notes'){if(guardPage('knowledge','Videnscenter'))return;if(window.NOTES)window.NOTES.init();}
   // RUNDE CU — "Mails"-siden.
   if(page==='mail'){if(guardPage('mail','Mails'))return;mailInit();}
+  // v3.0.0 — Samtaler: fælles indbakke i tråde pr. kunde (mailbox.js / mailbox-ui.js, porteret fra Arkitekt-portalen)
+  if(page==='mail-inbox'){if(guardPage('mail','Mails'))return;var mbRoot=document.getElementById('page-mail-inbox'),mbGo=function(){if(window.MAILBOX)window.MAILBOX.open(mbRoot);else setTimeout(mbGo,150);};mbGo();}
   if(page==='availability')renderAvailability();
   if(page==='timeline')renderTimeline();
   if(page==='requests')renderRequests();

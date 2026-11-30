@@ -31129,6 +31129,9 @@ const sprog = require('./sprog')(app, { pool, pgOne, auth, asyncRoute, rootDir: 
 // også læse medarbejdernes private sider.
 // ══════════════════════════════════════════════════════════════
 const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_APP_URL, callAnthropicJSONMulti, sendPushToUser });
+// v3.0.0 — Samtaler: fælles indbakke (IMAP/SMTP) samlet i tråde pr. kunde — porteret fra Arkitekt & Boligrenovering-portalen
+const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl });
+app.get('/mailbox-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'mailbox-ui.js')); });
 // ── Noter som hurtig mobil-app (/noter) ── se kommentaren i noter.html
 const NOTES_VER = (() => { try { return require('crypto').createHash('md5').update(require('fs').readFileSync(path.join(__dirname, 'notes-ui.js'))).digest('hex').slice(0, 10); } catch (e) { return String(Date.now()); } })();
 const _noterCache = {};
@@ -32081,6 +32084,8 @@ async function start() {
   await sprog.initSchema();
   await notes.initSchema();
   notes.startJobs(cron);
+  await mailbox.initSchema();
+  mailbox.startJobs();
   cron.schedule('* * * * *', () => runScheduledDocSends().catch(e => console.error('Planlagt afsendelse:', e.message)));
   setTimeout(() => autoTagTaskTrades().catch(e => console.error('AI-fag-tagging:', e.message)), 30000);
   cron.schedule('*/15 * * * *', () => autoTagTaskTrades().catch(() => {}));
