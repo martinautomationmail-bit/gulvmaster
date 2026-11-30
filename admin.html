@@ -6276,7 +6276,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.4 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.5 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -34227,9 +34227,21 @@ function crmpxInitOnce(){
     try{await navigator.clipboard.writeText(val);toast('Kopieret: '+val,'📋');}
     catch(err){toast('Kunne ikke kopiere — markér og kopiér manuelt','⚠');}
   });
-  ['crmpx-owner','crmpx-stage'].forEach(function(id){
-    var el=document.getElementById(id);
-    if(el)el.addEventListener('change',crmpxAutoSave);
+  // v2.96.5 — Martin: kunden fik "Vundet"-mailen fordi et LEAD blev sat til "Konventeret" i dropdownen.
+  // Vælger man nu "Konventeret" (vundet-stadie) på et lead, køres den rigtige "Konvertér til salg" i stedet.
+  document.getElementById('crmpx-owner').addEventListener('change',crmpxAutoSave);
+  document.getElementById('crmpx-stage').addEventListener('change',async function(){
+    var ent=crmpDetailEntity,sel=this;
+    if(ent&&ent.type==='lead'){
+      var st=null;(crmpState.pipelines||[]).forEach(function(p){(p.stages||[]).forEach(function(x){if(+x.id===+sel.value)st=x;});});
+      if(st&&+st.is_won===1){
+        var prev=ent.data&&ent.data.stage_id;
+        if(prev)sel.value=prev;crmpxUpdateStagePillColor();
+        await crmpxConvert();
+        return;
+      }
+    }
+    crmpxAutoSave();
   });
   // RUNDE Æ — pillen skal skifte farve med det samme man vælger et nyt stadie,
   // ikke først næste gang siden genindlæses.

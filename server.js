@@ -14770,7 +14770,8 @@ async function crmFireStageAutomation(entityType, entityId, stageId, contactFiel
   // kobling endnu (rent CRM-kort uden nogensinde at være blevet en "kunde"),
   // er der reelt ingen customers-række at sende/dedupliceres på, og
   // sendWonProjectEmail no-op'er stille (se dens egen !customerId-check).
-  if (stage.is_won) {
+  // v2.96.5 — kun en HANDEL der vindes sender "Vundet"-mailen. Et lead i "Konventeret" er ikke en vundet opgave.
+  if (stage.is_won && entityType !== 'lead') {
     try {
       const table = entityType === 'lead' ? 'crm_leads' : 'crm_opportunities';
       const row = await pgOne(`SELECT contact_id FROM ${table} WHERE id=$1`, [entityId]);
