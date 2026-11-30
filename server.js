@@ -25646,6 +25646,7 @@ async function getCrmEntityCombinedNote(entityType, entityId) {
 // v2.91.7 — betalingsplanen vist i selve tilbuddet (PDF + kundesiden), design A: farvebjælke + trin.
 // Beløb regnes altid ud fra tilbuddets AKTUELLE total, så de passer selvom linjerne er rettet siden.
 const QP_STEP_COLORS = ['#003509', '#1F5A2E', '#3F7D4E', '#7FA98A', '#BFD6C5'];
+const QP_STEP_COLORS_OLD = ['#4F46E5', '#6366F1', '#818CF8', '#A5B4FC', '#C7D2FE'];
 function quotePlanForCustomer(q) {
   if (!q || q.payment_plan_show === false) return null;
   const phases = (q.payment_plan && Array.isArray(q.payment_plan.phases)) ? q.payment_plan.phases : [];
@@ -25657,7 +25658,7 @@ function quotePlanForCustomer(q) {
     pct: Number(p.pct) || 0,
     amount: Math.round(total * (Number(p.pct) || 0)) / 100,
     when: String(p.milestone || '').split('\n')[0].trim(),
-    color: QP_STEP_COLORS[Math.min(i, QP_STEP_COLORS.length - 1)]
+    color: (pdfIsLegacy(q) ? QP_STEP_COLORS_OLD : QP_STEP_COLORS)[Math.min(i, QP_STEP_COLORS.length - 1)]
   }));
 }
 function qpPctTxt(v) { return (Math.round(v * 10) / 10).toLocaleString('da-DK') + ' %'; }
@@ -27391,8 +27392,14 @@ function drawPdfLineDesc(doc, l, x, y, width) {
     const noteBoxH = NOTE_LABEL_H + noteH + 12;
     cy += 8;
     if (doc._gmBreak) cy = doc._gmBreak(cy, noteBoxH);
-    doc.rect(x - 2, cy + 2, 1.2, noteBoxH - 4).fill('#7FA98A'); // v2.97.5 — design B: kun tynd grøn linje
-    doc.font('DMSans-Bold').fontSize(6.5).fillColor('#5E7D64').text('NOTE', x + 6, cy + 5, { characterSpacing: 0.4 });
+    if (doc._gmLegacy) {
+      doc.roundedRect(x - 2, cy, width + 4, noteBoxH, 4).fill('#F9FAFB');
+      doc.rect(x - 2, cy, 2, noteBoxH).fill('#9CA3AF');
+      doc.font('DMSans-Bold').fontSize(6.5).fillColor('#9CA3AF').text('NOTE', x + 6, cy + 5, { characterSpacing: 0.4 });
+    } else {
+      doc.rect(x - 2, cy + 2, 1.2, noteBoxH - 4).fill('#7FA98A'); // v2.97.5 — design B: kun tynd grøn linje
+      doc.font('DMSans-Bold').fontSize(6.5).fillColor('#5E7D64').text('NOTE', x + 6, cy + 5, { characterSpacing: 0.4 });
+    }
     drawRtBlocks(doc, noteBlocks, x + 6, cy + 5 + NOTE_LABEL_H, noteInnerWidth, 'DMSans-Italic', 'DMSans-BoldItalic', 8.5, '#4B5563');
     cy += noteBoxH;
   }
@@ -27559,7 +27566,7 @@ function drawPdfAwardSeal(doc, cx, cy) {
 }
 // v2.97.2 — Martin valgte variant B: fire kort side om side, overskrift + prismærke øverst
 function trustItems(record) {
-  const tg = Number(record.total) >= 150000;
+  const tg = Number(record.subtotal) >= 150000; // v2.97.6 — 150.000 kr. EKSKL. moms
   return { tg, items: [
     ['pay', 'Betal efter arbejde', 'Betal i faser – du betaler først, når arbejdet er udført.'],
     ['shield', '3 års håndværksgaranti', 'Vi står inde for kvaliteten af vores arbejde.'],
@@ -27568,7 +27575,7 @@ function trustItems(record) {
        : ['star', '1.000+ tilfredse kunder', 'Hovedstadens bedste gulvsliber 2024 og 2025.']
   ] };
 }
-const TG_NOTE = '*Tidsgarantien gælder projekter over 150.000 kr. inkl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.';
+const TG_NOTE = '*Tidsgarantien gælder projekter over 150.000 kr. ekskl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.';
 function trustIconR(doc, key, cx, cy, r, bg, fg) {
   doc.circle(cx, cy, r).fill(bg);
   const s = (r * 1.25) / 24;
@@ -27652,7 +27659,9 @@ function pdfDrawPlainNote(doc, y, html, ctx, isBottom) {
 }
 function drawDocumentPdf(doc, kind, record, company, attachments) {
   const isInvoice = kind === 'invoice';
-  const accent = PDF_GREEN; // v2.97.3 — tilbud og faktura i samme grønne design
+  const legacy = pdfIsLegacy(record); // v2.97.6 — udstedt før designskiftet → gammelt design
+  const accent = legacy ? '#4F46E5' : PDF_GREEN;
+  doc._gmLegacy = legacy;
   const docNumber = isInvoice ? record.invoice_number : record.quote_number;
   const ctx = { isInvoice, docNumber, accent };
   const metaLines = [`Dato: ${String(record.created_at || '').slice(0, 10)}`];
@@ -27661,11 +27670,17 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   // Sagsnummer (se skema-kommentaren ved quotes.job_number) — vises på selve
   // dokumentet, så kunden/medarbejderen kan referere til det uden at åbne appen.
   if (record.job_number) metaLines.push(`Sag: ${record.job_number}`);
-  let y = drawDocHeader(doc, isInvoice ? 'Faktura' : 'Tilbud', docNumber, metaLines, accent, company);
+  let y = drawDocHeader(doc, legacy ? (isInvoice ? 'FAKTURA' : 'TILBUD') : (isInvoice ? 'Faktura' : 'Tilbud'), docNumber, metaLines, accent, company);
 
   y = drawFraTilBlock(doc, y, company, record);
 
-  if (record.top_note) y = pdfDrawPlainNote(doc, y, record.top_note, ctx, false);
+  if (record.top_note && legacy) {
+    const noteH = doc.heightOfString(richTextToPlain(record.top_note), { width: 495 });
+    y = ensurePdfSpace(doc, y, noteH + 32, ctx);
+    doc.roundedRect(40, y, 515, noteH + 20, 8).fill('#F7F8FC');
+    renderRichText(doc, record.top_note, 50, y + 10, 495, { color: '#374151' });
+    y += noteH + 32;
+  } else if (record.top_note) y = pdfDrawPlainNote(doc, y, record.top_note, ctx, false);
 
   y = Math.max(y + 6, 222);
   // RUNDE T (Martins ønske: "Når der gives rabat i et tilbud, så står der bare
@@ -27720,7 +27735,21 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
       // nu med stort/spatieret ligesom i forhåndsvisningen, så de to steder
       // ser ens ud.
       const sectionSum = sectionSumByIdx[lineIdx];
-      y = pdfDrawSectionRow(doc, y, l, sectionSum !== undefined ? Math.round(sectionSum).toLocaleString('da-DK') + ' kr' : '', ctx);
+      if (legacy) {
+        const divText = String(l.description || '').toUpperCase();
+        const hasSum = sectionSum !== undefined;
+        const headingWidth = hasSum ? 381 : 491;
+        doc.font('DMSans-Bold').fontSize(10);
+        const h = doc.heightOfString(divText, { width: headingWidth, characterSpacing: 0.4 });
+        const boxH = h + 20;
+        y = ensurePdfSpace(doc, y, boxH + 12, { ...ctx, redrawTableHeader: true });
+        doc.roundedRect(40, y, 515, boxH, 4).fill('#F3F4F6');
+        doc.rect(40, y, 3, boxH).fill('#111318');
+        doc.fillColor('#111318').text(divText, 56, y + 10, { width: headingWidth, characterSpacing: 0.4 });
+        if (hasSum) doc.font('DMSans-Bold').fontSize(10).fillColor('#111318').text(Math.round(sectionSum).toLocaleString('da-DK') + ' kr', 445, y + 10, { width: 100, align: 'right' });
+        doc.font('DMSans');
+        y += boxH + 12;
+      } else y = pdfDrawSectionRow(doc, y, l, sectionSum !== undefined ? Math.round(sectionSum).toLocaleString('da-DK') + ' kr' : '', ctx);
       return;
     }
     const lineDiscType = l.discount_type === 'fixed' ? 'fixed' : 'pct';
@@ -27798,12 +27827,12 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   doc.fillColor('#6B7280').text(`Moms (${record.tax_rate}%)`, totalsX, y, { width: 80, align: 'right' });
   doc.fillColor('#111318').text(Math.round(Number(record.tax_amount)).toLocaleString('da-DK') + ' kr', 457, y, { width: 80, align: 'right' });
   y += 20;
-  doc.roundedRect(totalsX, y - 4, 165, 24, 6).lineWidth(1.4).strokeColor(accent).stroke();
-  doc.font('DMSans-Bold').fillColor(accent).fontSize(11).text('Total', totalsX + 10, y + 3);
+  if (legacy) { doc.roundedRect(totalsX, y - 4, 165, 24, 6).fill(accent); doc.fillColor('#fff').fontSize(11).text('Total', totalsX + 10, y + 3); }
+  else { doc.roundedRect(totalsX, y - 4, 165, 24, 6).lineWidth(1.4).strokeColor(accent).stroke(); doc.font('DMSans-Bold').fillColor(accent).fontSize(11).text('Total', totalsX + 10, y + 3); }
   doc.text(Math.round(Number(record.total)).toLocaleString('da-DK') + ' kr', 457, y + 3, { width: 80, align: 'right' });
   doc.font('DMSans');
   y += 32;
-  if (!isInvoice) y = drawPdfTrustBlock(doc, y, ctx, record);
+  if (!isInvoice && !legacy) y = drawPdfTrustBlock(doc, y, ctx, record);
 
   // RUNDE R RETTELSE (Martins ønske: kunden skal tydeligt kunne se på selve
   // faktura-PDF'en at et krediteret beløb ikke skyldes mere) — BUG: denne blok
@@ -27833,7 +27862,7 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
     y += 20;
   }
 
-  if (isInvoice) y = drawInvoicePayBlock(doc, y, ctx, record, company);
+  if (isInvoice && !legacy) y = drawInvoicePayBlock(doc, y, ctx, record, company);
   // v2.92.3 — betalingsplanen tegnes nu på sin egen side til sidst (se drawQuotePlanPage)
   const pdfPlan = !isInvoice ? quotePlanForCustomer(record) : null;
 
@@ -27869,7 +27898,14 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
     }
   }
 
-  if (record.notes) y = pdfDrawPlainNote(doc, y + 12, record.notes, ctx, true);
+  if (record.notes && legacy) {
+    y += 12;
+    const noteH = doc.heightOfString(richTextToPlain(record.notes), { width: 495 });
+    y = ensurePdfSpace(doc, y, noteH + 30, ctx);
+    doc.roundedRect(40, y, 515, noteH + 20, 8).fill('#F7F8FC');
+    renderRichText(doc, record.notes, 50, y + 10, 495, { color: '#374151' });
+    y += noteH + 30;
+  } else if (record.notes) y = pdfDrawPlainNote(doc, y + 12, record.notes, ctx, true);
 
   if (!isInvoice && record.status === 'accepted' && record.signed_name) {
     y = ensurePdfSpace(doc, y, 78, ctx);
@@ -27909,7 +27945,83 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
 // en ældre/simpel kreditnota uden poster/billeder tegnes helt som før.
 // v2.97.4 — Martins kreditnotadesign A: grønt som faktura/tilbud, beløbsboks, poster, begrundelse og ny saldo
 function cnKr(n) { return Math.round(Number(n) || 0).toLocaleString('da-DK') + ' kr'; }
+// v2.97.6 — Martin: kun NYE dokumenter får det nye grønne design; alt der allerede er udstedt/sendt før
+// skiftet beholder det gamle udseende, så kunder ikke undrer sig. Kladder fra før skiftet får det nye design.
+const PDF_DESIGN_CUTOFF = '2026-11-30 18:15:00'; // UTC (= 19:15 dansk tid, lige før det nye design gik live)
+function pdfIsLegacy(record) {
+  if (!record || !record.created_at) return false;
+  const created = String(record.created_at).replace('T', ' ').slice(0, 19);
+  if (created >= PDF_DESIGN_CUTOFF) return false;
+  return record.status !== 'draft';
+}
+function drawCreditNotePdfLegacy(doc, creditNote, invoice, company, attachments) {
+  const accent = '#DC2626';
+  const ctx = { isInvoice: false, docNumber: creditNote.credit_note_number, accent };
+  const metaLines = [`Dato: ${String(creditNote.created_at || '').slice(0, 10)}`, `Vedr. faktura: ${invoice ? invoice.invoice_number : ''}`];
+  let y = drawDocHeader(doc, 'KREDITNOTA', creditNote.credit_note_number, metaLines, accent, company);
+
+  doc.font('DMSans').fontSize(8).fillColor('#9CA3AF').text('TIL', 40, y);
+  y += 14;
+  if (invoice && invoice.job_name) { doc.font('DMSans-Bold').fontSize(10.5).fillColor('#111318').text(invoice.job_name, 40, y); y += 14; }
+  doc.font('DMSans').fontSize(9).fillColor('#6B7280');
+  if (invoice && invoice.customer_address) { doc.text(invoice.customer_address, 40, y); y += 12; }
+
+  y = Math.max(y + 20, 210);
+  doc.roundedRect(40, y, 515, 64, 10).fill('#FEF2F2');
+  doc.fontSize(9.5).fillColor('#6B7280').text('Krediteret beløb', 56, y + 14);
+  // RUNDE H #310 — det store kreditbeløb er en "hero-figur" ligesom
+  // hjemmesidens egne store Barlow Condensed-tal (fx "1.000+ tilfredse kunder").
+  doc.font('BarlowCond-Black').fontSize(24).fillColor(accent).text(Math.round(Number(creditNote.amount)).toLocaleString('da-DK') + ' kr', 56, y + 30);
+  doc.font('DMSans');
+  y += 84;
+
+  // RUNDE AA — itemiseret opstilling af HVILKE poster beløbet dækker, når
+  // kreditnotaen er oprettet via postevælgeren. Ingen linjer (rent
+  // beløbsbaseret kreditnota) → springes helt over, uændret fra før.
+  const lines = creditNote.lines || [];
+  if (lines.length) {
+    y = ensurePdfSpace(doc, y, 24, ctx);
+    doc.font('DMSans-Bold').fontSize(9).fillColor('#374151').text('KREDITEREDE POSTER', 40, y);
+    y += 16;
+    lines.forEach(function (l) {
+      doc.font('DMSans').fontSize(9.5);
+      const descH = doc.heightOfString(l.description, { width: 400 });
+      const rowH = Math.max(descH, 12) + 8;
+      y = ensurePdfSpace(doc, y, rowH, ctx);
+      doc.fillColor('#111318').text(l.description, 40, y, { width: 400 });
+      doc.fillColor('#DC2626').text('-' + Math.round(Number(l.amount)).toLocaleString('da-DK') + ' kr', 455, y, { width: 100, align: 'right' });
+      y += rowH;
+      doc.moveTo(40, y - 4).lineTo(555, y - 4).strokeColor('#EEF0F3').stroke();
+    });
+    y += 10;
+  }
+
+  if (creditNote.reason) {
+    y = ensurePdfSpace(doc, y, 40, ctx);
+    doc.font('DMSans').fontSize(9).fillColor('#374151').text('Begrundelse:', 40, y);
+    y += 14;
+    doc.fontSize(9.5).fillColor('#111318').text(creditNote.reason, 40, y, { width: 515 });
+    y += doc.heightOfString(creditNote.reason, { width: 515 }) + 10;
+  }
+
+  // RUNDE AA (Martins ønske: billeder af fejl/mangler, eller fx en email hvor
+  // kreditering er aftalt — printet DIREKTE ind i PDF'en, som Martin selv
+  // valgte frem for separate vedhæftede filer) — se drawPdfAttachmentsAppendix
+  // nedenfor (RUNDE AC — udtrukket til en fælles funktion, da tilbud/fakturaer
+  // nu bruger PRÆCIS samme "BILAG"-afsnit, se drawDocumentPdf).
+  y = drawPdfAttachmentsAppendix(doc, y, ctx, attachments);
+
+  drawDocFooter(doc, company);
+}
+// RUNDE AC — udtrukket fra drawCreditNotePdf (RUNDE AA byggede den oprindeligt
+// KUN til kreditnotaer) til en fælles funktion, fordi tilbud/fakturaer nu har
+// PRÆCIS samme behov: vedhæftede billeder printet direkte ind i PDF'en
+// (Martins valg — se svaret på spørgsmålet "indlejret i PDF'en eller som
+// separate filer?" ved RUNDE AA). To billeder pr. række, med billedtekst hvis
+// der er skrevet en. Et enkelt billede der ikke kan åbnes (doc.openImage
+// kaster) springes bare over i stedet for at vælte hele PDF'en.
 function drawCreditNotePdf(doc, creditNote, invoice, company, attachments) {
+  if (pdfIsLegacy({ created_at: creditNote.created_at, status: 'issued' })) return drawCreditNotePdfLegacy(doc, creditNote, invoice, company, attachments);
   const accent = PDF_GREEN;
   const ctx = { isInvoice: false, docNumber: creditNote.credit_note_number, accent };
   const invNo = invoice ? invoice.invoice_number : '';

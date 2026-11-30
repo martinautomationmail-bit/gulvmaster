@@ -6302,7 +6302,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.97.5 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.97.6 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -42075,6 +42075,8 @@ async function openQuoteEditor(id,prefillCustomer){
     qeState.taxRate=Number(qd.tax_rate)||25;
     qeState.jobName=qd.job_name||'';
     qeState.lastStatus=qd.status;
+    // v2.97.6 — tilbud udstedt før designskiftet vises (og PDF'es) i det gamle design
+    qeState.legacyDesign=!!(qd.created_at&&String(qd.created_at).replace('T',' ').slice(0,19)<'2026-11-30 18:15:00'&&qd.status!=='draft');
     qeState.customerId=qd.customer_id||null;
     // RUNDE S — se kommentaren ved qeState herover.
     qeState.crmEntityType=qd.crm_lead_id?'lead':(qd.crm_opportunity_id?'opportunity':null);
@@ -42934,13 +42936,13 @@ function qePreviewOptionsHtml(){
 }
 // v2.97.2 — "Din tryghed" (variant B) i forhåndsvisningen; samme indhold som i tilbuds-PDF'en.
 function qeTrustPreviewHtml(total){
-  var tg=Number(total)>=150000;
+  var tg=Number(total)>=150000; // total = subtotal ekskl. moms
   var ic={pay:'<path d="M3.5 6.5h17v11h-17z"/><path d="M3.5 10h17"/><path d="M7 14.5h4"/>',shield:'<path d="M12 3 5 5.8v5.4c0 4.6 3 8.7 7 9.8 4-1.1 7-5.2 7-9.8V5.8L12 3Z"/><path d="m9.2 12 1.9 1.9 3.7-3.8"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',clock:'<circle cx="12" cy="12" r="8.25"/><path d="M12 7.5V12l3 2"/>',star:'<path d="M12 3.5 14.2 9l5.8.5-4.4 3.8L17 19l-5-3-5 3 1.4-5.7L4 9.5l5.8-.5Z"/>'};
   var items=[['pay','Betal efter arbejde','Betal i faser – du betaler først, når arbejdet er udført.'],['shield','3 års håndværksgaranti','Vi står inde for kvaliteten af vores arbejde.'],['eye','Fuld gennemsigtighed','Følg sagen, aftaler og tidsplan i kundeportalen.'],tg?['clock','Tidsgaranti*','500 kr. pr. arbejdsdag ved forsinkelse, vi er ansvarlige for.']:['star','1.000+ tilfredse kunder','Hovedstadens bedste gulvsliber 2024 og 2025.']];
   return '<div class="qe-tr"><div class="qe-tr-top"><div><div class="qe-tr-h">Din tryghed</div><div class="qe-tr-sub">Fire løfter, du altid får, når du vælger Gulv Master.</div></div>'
     +'<div class="qe-tr-seal"><div><em>Håndværker.dk<br>Prisen 2024</em><small>HOVEDSTADENS BEDSTE</small><b>Gulvsliber</b><i>2024 · 2025</i></div></div></div>'
     +'<div class="qe-tr-grid">'+items.map(function(it){return '<div class="qe-tr-card"><div class="qe-tr-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ic[it[0]]+'</svg></div><b>'+it[1]+'</b><span>'+it[2]+'</span></div>';}).join('')+'</div>'
-    +(tg?'<div class="qe-tr-note">*Tidsgarantien gælder projekter over 150.000 kr. inkl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.</div>':'')+'</div>';
+    +(tg?'<div class="qe-tr-note">*Tidsgarantien gælder projekter over 150.000 kr. ekskl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.</div>':'')+'</div>';
 }
 function qeRenderPreview(){
   qeAdjustPreviewHeight();
@@ -42970,7 +42972,8 @@ function qeRenderPreview(){
     +'<div class="qe-pdf-totals-row"><span>Moms ('+t.taxRate+'%)</span><span>'+krFmt(t.taxAmount)+'</span></div>'
     +'<div class="qe-pdf-totals-row grand"><span>Total</span><span>'+krFmt(t.total)+'</span></div>'
     +'</div>';
-  if(!qeState.directInvoice)totalsHtml+=qeTrustPreviewHtml(t.total);
+  if(qeState.legacyDesign){}
+  else if(!qeState.directInvoice)totalsHtml+=qeTrustPreviewHtml(t.subtotal);
   else totalsHtml+='<div class="qe-pay"><div class="qe-pay-h">Sådan betaler du</div><div class="qe-pay-g">'
     +[['Beløb',krFmt(t.total)],['Betales senest','—'],['Reg. nr. / konto',[settings.company_bank_reg,settings.company_bank_account].filter(Boolean).join('  ')||'—'],['Husk at skrive','Fakturanr.']].map(function(r){return '<div><small>'+esc(r[0])+'</small><b>'+esc(r[1])+'</b></div>';}).join('')+'</div>'
     +(settings.company_iban?'<div class="qe-pay-i">Fra udlandet: IBAN '+esc(String(settings.company_iban).replace(/\.$/,''))+(settings.company_swift?' · SWIFT '+esc(settings.company_swift):'')+'</div>':'')+'</div>';
@@ -42978,7 +42981,7 @@ function qeRenderPreview(){
 
   // Ingen linjer endnu — ét enkelt tomt sideskitse, ingen grund til at måle/paginere.
   var box=document.getElementById('qe-preview');
-  box.classList.add('qe-green');
+  box.classList.toggle('qe-green',!qeState.legacyDesign);
   if(!qeState.lines.length){
     box.innerHTML='<div class="qe-pdf-page" style="padding:'+QE_PAGE_PAD+'">'+headHtml+'<table class="qe-pdf-table">'+qeTableHeadHtml()+'<tbody><tr><td colspan="5" style="text-align:center;color:#9CA3AF;padding:14px">Ingen linjer endnu</td></tr></tbody></table>'+totalsHtml+notesHtml+'</div>';
     return;
