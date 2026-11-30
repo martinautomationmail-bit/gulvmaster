@@ -27663,6 +27663,26 @@ function pdfDrawPlainNote(doc, y, html, ctx, isBottom) {
   renderRichText(doc, html, 40, y + 4, 515, { color: isBottom ? '#5B6470' : '#374151' });
   return Math.max(y + noteH + 22, (doc.y || 0) + 12);
 }
+function pdfLongDate(d) { const m = String(d || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return String(d || ''); return (+m[3]) + '. ' + ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'][+m[2] - 1] + ' ' + m[1]; }
+// v2.98.1 — tidsplan-bjælke (design A): Varighed · Aftalt slutdato · Tilbuddet gælder til
+function drawPdfPlanBar(doc, y, record) {
+  const cells = [];
+  if (record.duration_days) cells.push(['Varighed', 'ca. ' + record.duration_days + ' hverdage']);
+  if (record.end_date) cells.push(['Aftalt slutdato', pdfLongDate(record.end_date)]);
+  if (record.valid_until) cells.push(['Tilbuddet gælder til', pdfLongDate(record.valid_until)]);
+  if (!cells.length) return y;
+  y += 4;
+  doc.roundedRect(40, y, 515, 50, 10).fill('#F4F8F5');
+  const cw = 515 / cells.length;
+  cells.forEach((c, i) => {
+    const cx = 40 + i * cw + 18;
+    if (i) doc.moveTo(40 + i * cw, y + 12).lineTo(40 + i * cw, y + 38).lineWidth(0.6).strokeColor('#D5E2D8').stroke();
+    doc.font('DMSans').fontSize(7.5).fillColor('#5E7D64').text(c[0].toUpperCase(), cx, y + 11, { characterSpacing: 0.8, lineBreak: false });
+    doc.font('DMSans-Bold').fontSize(11.5).fillColor('#111318').text(c[1], cx, y + 24, { width: cw - 30, lineBreak: false });
+  });
+  doc.font('DMSans');
+  return y + 66;
+}
 function drawDocumentPdf(doc, kind, record, company, attachments) {
   const isInvoice = kind === 'invoice';
   const legacy = pdfIsLegacy(record); // v2.97.6 — udstedt før designskiftet → gammelt design
@@ -27672,15 +27692,16 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   const ctx = { isInvoice, docNumber, accent };
   const metaLines = [`Dato: ${String(record.created_at || '').slice(0, 10)}`];
   if (isInvoice && record.due_date) metaLines.push(`Forfaldsdato: ${record.due_date}`);
-  if (!isInvoice && record.valid_until) metaLines.push(`Gyldig til: ${record.valid_until}`);
-  if (!isInvoice && record.duration_days) metaLines.push(`Varighed: ca. ${record.duration_days} hverdage`);
-  if (!isInvoice && record.end_date) metaLines.push(`Aftalt slutdato: ${record.end_date}`);
+  // v2.98.1 — varighed/slutdato står nu i en tydelig tidsplan-bjælke under Fra/Til (Martins design A)
+  const planBar = !isInvoice && !pdfIsLegacy(record) && (record.duration_days || record.end_date);
+  if (!isInvoice && record.valid_until && !planBar) metaLines.push(`Gyldig til: ${record.valid_until}`);
   // Sagsnummer (se skema-kommentaren ved quotes.job_number) — vises på selve
   // dokumentet, så kunden/medarbejderen kan referere til det uden at åbne appen.
   if (record.job_number) metaLines.push(`Sag: ${record.job_number}`);
   let y = drawDocHeader(doc, legacy ? (isInvoice ? 'FAKTURA' : 'TILBUD') : (isInvoice ? 'Faktura' : 'Tilbud'), docNumber, metaLines, accent, company);
 
   y = drawFraTilBlock(doc, y, company, record);
+  if (planBar) y = drawPdfPlanBar(doc, y, record);
 
   if (record.top_note && legacy) {
     const noteH = doc.heightOfString(richTextToPlain(record.top_note), { width: 495 });
@@ -27836,8 +27857,14 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   doc.fillColor('#111318').text(Math.round(Number(record.tax_amount)).toLocaleString('da-DK') + ' kr', 457, y, { width: 80, align: 'right' });
   y += 20;
   if (legacy) { doc.roundedRect(totalsX, y - 4, 165, 24, 6).fill(accent); doc.fillColor('#fff').fontSize(11).text('Total', totalsX + 10, y + 3); }
-  else { doc.roundedRect(totalsX, y - 4, 165, 24, 6).lineWidth(1.4).strokeColor(accent).stroke(); doc.font('DMSans-Bold').fillColor(accent).fontSize(11).text('Total', totalsX + 10, y + 3); }
-  doc.text(Math.round(Number(record.total)).toLocaleString('da-DK') + ' kr', 457, y + 3, { width: 80, align: 'right' });
+  else {
+    // v2.98.1 — design A: tynd streg over og grøn streg under totalen (i stedet for ramme)
+    doc.moveTo(totalsX + 10, y - 4).lineTo(545, y - 4).lineWidth(0.6).strokeColor('#C9D6CC').stroke();
+    doc.font('DMSans-Bold').fillColor(accent).fontSize(12).text('Total', totalsX, y + 2, { width: 80, align: 'right' });
+    doc.moveTo(totalsX + 10, y + 21).lineTo(545, y + 21).lineWidth(1.6).strokeColor(accent).stroke();
+  }
+  if (legacy) doc.text(Math.round(Number(record.total)).toLocaleString('da-DK') + ' kr', 457, y + 3, { width: 80, align: 'right' });
+  else doc.text(Math.round(Number(record.total)).toLocaleString('da-DK') + ' kr', 437, y + 2, { width: 100, align: 'right' });
   doc.font('DMSans');
   y += 32;
   if (!isInvoice && !legacy) y = drawPdfTrustBlock(doc, y, ctx, record);
