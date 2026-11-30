@@ -1412,6 +1412,8 @@ async function initSchema() {
     -- Indstillinger (quote_top_note_default/quote_bottom_note_default), men redigeres frit
     -- pr. tilbud herfra.
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS top_note TEXT;
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS end_date TEXT; -- v2.98.0 aftalt slutdato (tidsgaranti)
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS duration_days TEXT; -- v2.98.0 forventet varighed i hverdage, fx '5-7'
     -- RUNDE S (Martins ønske: "sæt den til at Rykke kunden til Won når tilbuddet
     -- accepteres automatisk") — hvilket CRM-lead/opportunity dette tilbud stammer
     -- fra, sat når tilbuddet oprettes via "📝 Lav tilbud" på et lead/en
@@ -26029,6 +26031,7 @@ app.post('/api/quotes', auth, panelAccess('quotes'), asyncRoute(async (req, res)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'draft',$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING id
   `, [quoteNumber, jobNumber, b.job_name || null, b.job_id || null, resolvedCustomerId, b.customer_address || null, b.customer_phone || null, b.customer_email || null, totals.subtotal, taxRate, totals.taxAmount, totals.total, b.notes ? sanitizeRichText(b.notes) : null, b.top_note ? sanitizeRichText(b.top_note) : null, b.internal_note || null, b.valid_until || null, req.user.id, discountPct, discountType, acceptToken, crmLeadId, crmOpportunityId, createdVia, aiChatTranscript]);
   await saveQuoteLines(r.rows[0].id, b.lines);
+  if (b.end_date || b.duration_days) await pool.query('UPDATE quotes SET end_date=$1, duration_days=$2 WHERE id=$3', [b.end_date || null, b.duration_days ? String(b.duration_days).slice(0, 40) : null, r.rows[0].id]);
   if (Array.isArray(b.options) && b.options.length) {
     const ids = (await pool.query('SELECT id FROM quote_lines WHERE quote_id=$1 ORDER BY position ASC', [r.rows[0].id])).rows.map(x => x.id);
     const byIdx = {}; let k = 0; (b.lines || []).forEach((l, i) => { if (l && l.description) byIdx[i] = ids[k++]; });
@@ -26134,6 +26137,9 @@ app.put('/api/quotes/:id', auth, panelAccess('quotes'), asyncRoute(async (req, r
     crmOpportunityId,
     req.params.id
   ]);
+  // v2.98.0 — aftalt slutdato + forventet varighed
+  if (b.end_date !== undefined) await pool.query('UPDATE quotes SET end_date=$1 WHERE id=$2', [b.end_date || null, req.params.id]);
+  if (b.duration_days !== undefined) await pool.query('UPDATE quotes SET duration_days=$1 WHERE id=$2', [b.duration_days ? String(b.duration_days).slice(0, 40) : null, req.params.id]);
   let lineIds = null;
   if (b.lines !== undefined) {
     lineIds = await upsertQuoteLines(req.params.id, b.lines);
@@ -27141,7 +27147,7 @@ function drawDocHeader(doc, docLabel, docNumber, metaLines, accent, company) {
   doc.fontSize(10).fillColor('#111318').text(docNumber, 340, 71, { width: 215, align: 'right' });
   doc.fontSize(9).fillColor('#9CA3AF');
   metaLines.forEach((l, i) => doc.text(l, 340, 87 + i * 13, { width: 215, align: 'right' }));
-  const y = 150;
+  const y = Math.max(150, 87 + metaLines.length * 13 + 8); // v2.98.0 — plads til flere meta-linjer (varighed/slutdato)
   doc.moveTo(40, y).lineTo(555, y).strokeColor('#EEF0F3').lineWidth(1).stroke();
   return y + 24;
 }
@@ -27667,6 +27673,8 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
   const metaLines = [`Dato: ${String(record.created_at || '').slice(0, 10)}`];
   if (isInvoice && record.due_date) metaLines.push(`Forfaldsdato: ${record.due_date}`);
   if (!isInvoice && record.valid_until) metaLines.push(`Gyldig til: ${record.valid_until}`);
+  if (!isInvoice && record.duration_days) metaLines.push(`Varighed: ca. ${record.duration_days} hverdage`);
+  if (!isInvoice && record.end_date) metaLines.push(`Aftalt slutdato: ${record.end_date}`);
   // Sagsnummer (se skema-kommentaren ved quotes.job_number) — vises på selve
   // dokumentet, så kunden/medarbejderen kan referere til det uden at åbne appen.
   if (record.job_number) metaLines.push(`Sag: ${record.job_number}`);
@@ -29360,7 +29368,7 @@ ${acceptBannerHtml}
 <div class="card">
   <div class="doc-top">
     ${company.logoUrl ? `<img class="company-logo-lg" src="${esc(company.logoUrl)}" alt="${esc(company.name)}">` : `<div class="company-name-fallback">${esc(company.name)}</div>`}
-    <div><div class="doctype">TILBUD</div><div class="docmeta">${esc(quote.quote_number)}<br>Dato: ${esc(String(quote.created_at || '').slice(0, 10))}${quote.valid_until ? `<br>Gyldig til: ${esc(quote.valid_until)}` : ''}</div></div>
+    <div><div class="doctype">TILBUD</div><div class="docmeta">${esc(quote.quote_number)}<br>Dato: ${esc(String(quote.created_at || '').slice(0, 10))}${quote.valid_until ? `<br>Gyldig til: ${esc(quote.valid_until)}` : ''}${quote.duration_days ? `<br>Varighed: ca. ${esc(quote.duration_days)} hverdage` : ''}${quote.end_date ? `<br>Aftalt slutdato: ${esc(quote.end_date)}` : ''}</div></div>
   </div>
   <div class="fratil">
     <div><div class="fratil-label">FRA</div><div class="fratil-name">${esc(company.name)}</div>${[company.address, company.cvr ? 'CVR ' + company.cvr : '', company.phone, company.email].filter(Boolean).map(l => `<div class="fratil-line">${esc(l)}</div>`).join('')}</div>

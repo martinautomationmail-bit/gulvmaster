@@ -6302,7 +6302,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.97.6 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.98.0 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8452,6 +8452,11 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         <div class="qe-field-row">
           <div><label class="qe-label">E-mail</label><input id="qe-customer-email" class="qe-input"><div id="qe-customer-email-switch" style="display:none;margin-top:4px"></div></div>
           <div><label class="qe-label">Gyldig til</label><input id="qe-valid-until" type="date" class="qe-input"></div>
+        </div>
+        <!-- v2.98.0 — forventet varighed + aftalt slutdato (bruges af tidsgarantien på projekter over 150.000 kr. ekskl. moms) -->
+        <div class="qe-field-row" id="qe-plan-row">
+          <div><label class="qe-label">Varighed (hverdage)</label><input id="qe-duration" class="qe-input" placeholder="fx 5–7"></div>
+          <div><label class="qe-label">Aftalt slutdato</label><input id="qe-end-date" type="date" class="qe-input"><div id="qe-end-hint" style="display:none;margin-top:4px;font-size:11.5px;color:#B45309">Tilbuddet er over 150.000 kr. ekskl. moms – sæt en slutdato, så tidsgarantien har en dato at gælde fra.</div></div>
         </div>
         <!-- RUNDE T (Martins ønske: "Vælg opportunity/lead ved manuel
              tilbudsoprettelse ... jeg tænker det fint alle dele af programmet
@@ -42031,6 +42036,7 @@ async function openQuoteEditor(id,prefillCustomer){
   qeSetLineButtonsLocked(false);
   document.getElementById('qe-status-select').style.display='';
   document.getElementById('qe-valid-until').parentElement.style.display='';
+  document.getElementById('qe-plan-row').style.display='';
   document.getElementById('qe-ai-mode-toggle-btn').style.display='';
   // RUNDE H #306 — skjules igen her hver gang editoren åbnes/nulstilles;
   // openDirectInvoiceEditor() slår den til bagefter, kun for en NY direkte faktura.
@@ -42041,6 +42047,7 @@ async function openQuoteEditor(id,prefillCustomer){
   document.getElementById('qe-customer-phone').value='';
   document.getElementById('qe-customer-email').value='';
   document.getElementById('qe-valid-until').value='';
+  document.getElementById('qe-duration').value='';document.getElementById('qe-end-date').value='';
   document.getElementById('qe-doc-discount').value=0;
   document.getElementById('qe-doc-discount-type').value='pct';
   qeSetNotesValue('');
@@ -42102,6 +42109,7 @@ async function openQuoteEditor(id,prefillCustomer){
     document.getElementById('qe-customer-phone').value=qd.customer_phone||'';
     document.getElementById('qe-customer-email').value=qd.customer_email||'';
     document.getElementById('qe-valid-until').value=qd.valid_until||'';
+    document.getElementById('qe-duration').value=qd.duration_days||'';document.getElementById('qe-end-date').value=qd.end_date||'';
     document.getElementById('qe-doc-discount').value=Number(qd.discount_pct)||0;
     document.getElementById('qe-doc-discount-type').value=qd.discount_type==='fixed'?'fixed':'pct';
     qeSetNotesValue(qd.notes||'');
@@ -42229,6 +42237,7 @@ async function openDirectInvoiceEditor(prefillCustomer){
   document.getElementById('qe-subtitle').textContent='Uden forudgående tilbud — forfalder 4 dage efter oprettelse';
   document.getElementById('qe-status-select').style.display='none';
   document.getElementById('qe-valid-until').parentElement.style.display='none';
+  document.getElementById('qe-plan-row').style.display='none';
   // RUNDE (okt. 2026) — en direkte faktura har intet AI/manuelt-valg (den
   // bruges altid uden om qeStartNewQuote/#qe-mode-modal), så knappen giver
   // ingen mening her.
@@ -42955,13 +42964,15 @@ function qeRenderPreview(){
   var custPhone=document.getElementById('qe-customer-phone').value.trim();
   var custEmail=document.getElementById('qe-customer-email').value.trim();
   var validUntil=document.getElementById('qe-valid-until').value;
+  var qeDur=document.getElementById('qe-duration').value.trim(),qeEnd=document.getElementById('qe-end-date').value;
+  var qeHint=document.getElementById('qe-end-hint');if(qeHint)qeHint.style.display=(!qeState.directInvoice&&!qeEnd&&Number(t.subtotal)>=150000)?'':'none';
   var notes=document.getElementById('qe-notes').value.trim();
   var topNote=document.getElementById('qe-top-note').value.trim();
   var docTypeLabel=qeState.directInvoice?'Faktura':'Tilbud';
 
   var headHtml='<div class="qe-pdf-head">'
     +'<div style="display:flex;align-items:center;gap:8px">'+(settings.logo_url?'<img src="'+settings.logo_url+'" style="max-width:200px;max-height:82px;object-fit:contain;flex-shrink:0">':'')+'<div><div class="qe-pdf-company">'+esc(settings.company_name||'Gulv Master Enterprise ApS')+'</div><div class="qe-pdf-company-sub">'+addrLines.map(function(l){return esc(l);}).join('<br>')+'</div></div></div>'
-    +'<div><div class="qe-pdf-doctype">'+docTypeLabel+'</div><div class="qe-pdf-docnum">'+(qeState.directInvoice?'Udkast':esc(docNum))+'</div><div class="qe-pdf-meta">Dato: '+todayStr+(validUntil?'<br>Gyldig til: '+esc(validUntil):'')+'</div></div>'
+    +'<div><div class="qe-pdf-doctype">'+docTypeLabel+'</div><div class="qe-pdf-docnum">'+(qeState.directInvoice?'Udkast':esc(docNum))+'</div><div class="qe-pdf-meta">Dato: '+todayStr+(validUntil?'<br>Gyldig til: '+esc(validUntil):'')+(qeDur&&!qeState.directInvoice?'<br>Varighed: ca. '+esc(qeDur)+' hverdage':'')+(qeEnd&&!qeState.directInvoice?'<br>Aftalt slutdato: '+esc(qeEnd):'')+'</div></div>'
     +'</div>'
     +'<div class="qe-pdf-to"><b>Til:</b><br>'+(custName?esc(custName)+'<br>':'')+(custAddr?esc(custAddr)+'<br>':'')+(custPhone?'Tlf. '+esc(custPhone)+'<br>':'')+(custEmail?esc(custEmail):'')+'</div>'
     +(topNote?'<div class="qe-pdf-notes" style="margin:6px 0 10px">'+topNote+'</div>':'');
@@ -43319,6 +43330,8 @@ function qeBuildSaveBody(){
     customer_phone:document.getElementById('qe-customer-phone').value.trim()||null,
     customer_email:document.getElementById('qe-customer-email').value.trim()||null,
     valid_until:document.getElementById('qe-valid-until').value||null,
+    end_date:document.getElementById('qe-end-date').value||null,
+    duration_days:document.getElementById('qe-duration').value.trim()||null,
     notes:document.getElementById('qe-notes').value.trim()||null,
     top_note:document.getElementById('qe-top-note').value.trim()||null,
     quote_title:(document.getElementById('qe-quote-title').value||'').trim(),
@@ -45653,7 +45666,7 @@ function bindQuotesModuleEvents(){
   // udløste hverken genberegning eller, nu, autogem ved redigering, kun ved
   // manuelt klik på "💾 Gem"). Påvirker ikke totaler (samme som notes/top-note),
   // men skal stadig trigge autogem, se qeRecalc → qeAutoSaveDebounced nedenfor.
-  ['qe-customer-address','qe-customer-phone','qe-customer-email','qe-valid-until','qe-notes','qe-top-note','qe-internal-note'].forEach(function(id){
+  ['qe-customer-address','qe-customer-phone','qe-customer-email','qe-valid-until','qe-duration','qe-end-date','qe-notes','qe-top-note','qe-internal-note'].forEach(function(id){
     document.getElementById(id).addEventListener('input',qeRecalc);
   });
   document.getElementById('qe-crm-link-search').addEventListener('input',function(e){
