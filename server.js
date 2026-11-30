@@ -1623,6 +1623,16 @@ async function initSchema() {
       created_at TEXT DEFAULT ${nowTextSQL()}
     );
     CREATE INDEX IF NOT EXISTS idx_document_attachments_doc ON document_attachments(doc_type, doc_id);
+    -- v2.96.4 — PDF-bilag (fx en Gmail-samtale) gemmes i databasen (Cloudinary leverer ikke PDF'er på alle konti).
+    CREATE TABLE IF NOT EXISTS stored_files (
+      id SERIAL PRIMARY KEY,
+      filename TEXT,
+      mime TEXT,
+      data BYTEA NOT NULL,
+      size INTEGER,
+      created_by INTEGER,
+      created_at TEXT DEFAULT ${nowTextSQL()}
+    );
 
     -- RUNDE BK (Martin: "billeder under handler kommer næsten aldrig ind ...
     -- kan vi ikke bygge et link hvor de kan tilføje deres svar/note på
@@ -24656,6 +24666,31 @@ app.post('/api/photos/upload', auth, asyncRoute(async (req, res) => {
   }
 }));
 
+// v2.96.4 — upload af PDF-bilag (fx en Gmail-samtale gemt som PDF) til kreditnotaer m.m.
+app.post('/api/files/upload', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
+  const b = req.body || {};
+  const m = String(b.data || '').match(/^data:([^;,]+);base64,(.+)$/);
+  if (!m) return res.status(400).json({ error: 'Ingen fil modtaget' });
+  const mime = m[1].toLowerCase();
+  if (mime !== 'application/pdf') return res.status(400).json({ error: 'Kun PDF-filer kan uploades her' });
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 15 * 1024 * 1024) return res.status(400).json({ error: 'PDF-filen er for stor (max 15 MB)' });
+  if (buf.slice(0, 5).toString() !== '%PDF-') return res.status(400).json({ error: 'Filen ligner ikke en gyldig PDF' });
+  const filename = String(b.filename || 'bilag.pdf').slice(0, 150);
+  const r = await pgOne('INSERT INTO stored_files (filename, mime, data, size, created_by) VALUES ($1,$2,$3,$4,$5) RETURNING id', [filename, mime, buf, buf.length, req.user.id]);
+  res.json({ ok: true, id: r.id, url: storedFileUrl(r.id, filename), filename });
+}));
+app.get('/f/:id/:sig/:name', asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!id || storedFileSig(id) !== req.params.sig) return res.status(404).send('Ikke fundet');
+  const f = await pgOne('SELECT filename, mime, data FROM stored_files WHERE id=$1', [id]);
+  if (!f) return res.status(404).send('Ikke fundet');
+  res.set('Content-Type', f.mime || 'application/octet-stream');
+  res.set('Content-Disposition', `inline; filename="${String(f.filename || 'fil').replace(/"/g, '')}"`);
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.send(f.data);
+}));
+
 // ── PRODUKTER ────────────────────────────────────────────────
 app.get('/api/products', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
   const rows = await pool.query('SELECT * FROM products WHERE active=1 ORDER BY category NULLS LAST, name');
@@ -26862,13 +26897,11 @@ app.get('/api/credit-notes/:id/pdf', auth, panelAccess('quotes'), asyncRoute(asy
   cn.lines = (await pool.query('SELECT * FROM credit_note_lines WHERE credit_note_id=$1 ORDER BY position ASC, id ASC', [cn.id])).rows;
   const attachmentRows = (await pool.query('SELECT * FROM document_attachments WHERE doc_type=$1 AND doc_id=$2 ORDER BY created_at ASC, id ASC', ['credit_note', cn.id])).rows;
   const attachments = await fetchAttachmentImages(attachmentRows);
+  let buf = await renderCreditNotePdfBuffer(cn, invoice, company, attachments);
+  buf = await appendPdfAttachments(buf, await fetchAttachmentPdfs(attachmentRows));
   res.set('Content-Type', 'application/pdf');
   res.set('Content-Disposition', `inline; filename="${cn.credit_note_number}.pdf"`);
-  const doc = new PDFDocument({ size: 'A4', margin: 40 });
-  registerBrandFonts(doc); // RUNDE H #310 — se registerBrandFonts ovenfor.
-  doc.pipe(res);
-  drawCreditNotePdf(doc, cn, invoice, company, attachments);
-  doc.end();
+  res.send(buf);
 }));
 app.post('/api/credit-notes/:id/send', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
   const cn = await pgOne('SELECT * FROM credit_notes WHERE id=$1', [req.params.id]);
@@ -26912,7 +26945,7 @@ app.post('/api/credit-notes/:id/send', auth, panelAccess('quotes'), asyncRoute(a
   const cnAttachmentRows = (await pool.query('SELECT * FROM document_attachments WHERE doc_type=$1 AND doc_id=$2 ORDER BY created_at ASC, id ASC', ['credit_note', cn.id])).rows;
   const cnAttachments = await fetchAttachmentImages(cnAttachmentRows);
   let pdfBuffer;
-  try { pdfBuffer = await renderCreditNotePdfBuffer(cn, invoice, company, cnAttachments); }
+  try { pdfBuffer = await renderCreditNotePdfBuffer(cn, invoice, company, cnAttachments); pdfBuffer = await appendPdfAttachments(pdfBuffer, await fetchAttachmentPdfs(cnAttachmentRows)); }
   catch (e) { return res.status(500).json({ error: 'Kunne ikke generere PDF: ' + e.message }); }
   try {
     // RUNDE BJ — en kreditnota hører til samme "Bogholderiet"-korrespondance
@@ -27821,11 +27854,16 @@ function drawCreditNotePdf(doc, creditNote, invoice, company, attachments) {
 // der er skrevet en. Et enkelt billede der ikke kan åbnes (doc.openImage
 // kaster) springes bare over i stedet for at vælte hele PDF'en.
 function drawPdfAttachmentsAppendix(doc, y, ctx, attachments) {
-  if (!attachments || !attachments.length) return y;
+  const files = (attachments && attachments.files) || [];
+  if (!attachments || (!attachments.length && !files.length)) return y;
   y += 6;
   y = ensurePdfSpace(doc, y, 30, ctx);
   doc.font('DMSans-Bold').fontSize(9).fillColor('#374151').text('BILAG', 40, y);
   y += 16;
+  if (files.length) {
+    files.forEach(function (fn) { y = ensurePdfSpace(doc, y, 14, ctx); doc.font('DMSans').fontSize(9).fillColor('#374151').text('• ' + fn + ' (vedlagt bagerst i denne PDF)', 40, y); y += 14; });
+    y += 6;
+  }
   const imgW = 240, gap = 15;
   let col = 0, rowTop = y, rowMaxH = 0;
   attachments.forEach(function (a) {
@@ -27854,9 +27892,39 @@ function drawPdfAttachmentsAppendix(doc, y, ctx, attachments) {
 // URL'er) FØR selve PDF-tegningen, fordi PDFKit tegner synkront og ikke kan
 // vente på et netværkskald midt i doc.image(...). Fejler ét billede (fx en
 // død URL), springes det bare over i stedet for at vælte hele PDF'en.
+function storedFileSig(id) { return crypto.createHmac('sha256', JWT_SECRET).update('stored-file:' + id).digest('hex').slice(0, 24); }
+function storedFileUrl(id, filename) { return `${PUBLIC_APP_URL}/f/${id}/${storedFileSig(id)}/${encodeURIComponent(String(filename || 'fil.pdf').replace(/[\/\\]/g, '_'))}`; }
+function storedFileIdFromUrl(url) { const m = String(url || '').match(/\/f\/(\d+)\/([a-f0-9]{24})\//); return m && storedFileSig(Number(m[1])) === m[2] ? Number(m[1]) : null; }
+// PDF-bilag fra stored_files (bruges til at flette ind bag på kreditnota-PDF'en og vedhæfte mailen).
+async function fetchAttachmentPdfs(rows) {
+  const out = [];
+  for (const a of rows || []) {
+    const id = storedFileIdFromUrl(a.url);
+    if (!id) continue;
+    const f = await pgOne('SELECT filename, mime, data FROM stored_files WHERE id=$1', [id]);
+    if (f && /pdf/i.test(f.mime || '')) out.push({ filename: f.filename || ('bilag-' + id + '.pdf'), content: f.data, caption: a.caption || null });
+  }
+  return out;
+}
+async function appendPdfAttachments(pdfBuffer, pdfs) {
+  if (!pdfs || !pdfs.length) return pdfBuffer;
+  try {
+    const { PDFDocument: PdfLibDoc } = require('pdf-lib');
+    const main = await PdfLibDoc.load(pdfBuffer);
+    for (const f of pdfs) {
+      try {
+        const src = await PdfLibDoc.load(f.content, { ignoreEncryption: true });
+        const pages = await main.copyPages(src, src.getPageIndices());
+        pages.forEach(pg => main.addPage(pg));
+      } catch (e) { console.warn('Kunne ikke flette PDF-bilag', f.filename, e.message); }
+    }
+    return Buffer.from(await main.save());
+  } catch (e) { console.warn('appendPdfAttachments fejlede:', e.message); return pdfBuffer; }
+}
 async function fetchAttachmentImages(rows) {
   const out = [];
   for (const a of rows || []) {
+    if (storedFileIdFromUrl(a.url)) { (out.files = out.files || []).push(decodeURIComponent(String(a.url).split('/').pop() || 'bilag.pdf')); continue; }
     try {
       const resp = await fetch(a.url);
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -30797,7 +30865,7 @@ async function revisorCreditNotePdf(id) {
   cn.lines = (await pool.query('SELECT * FROM credit_note_lines WHERE credit_note_id=$1 ORDER BY position ASC, id ASC', [cn.id])).rows;
   const attRows = (await pool.query('SELECT * FROM document_attachments WHERE doc_type=$1 AND doc_id=$2 ORDER BY created_at ASC, id ASC', ['credit_note', cn.id])).rows;
   const att = await fetchAttachmentImages(attRows);
-  return { name: cn.credit_note_number, buf: await pdfToBuffer(doc => drawCreditNotePdf(doc, cn, invoice, company, att)) };
+  return { name: cn.credit_note_number, buf: await appendPdfAttachments(await pdfToBuffer(doc => drawCreditNotePdf(doc, cn, invoice, company, att)), await fetchAttachmentPdfs(attRows)) };
 }
 // Lille ZIP-skriver (deflate) uden ekstra afhængighed — Node har zlib.crc32.
 function buildZip(files) {

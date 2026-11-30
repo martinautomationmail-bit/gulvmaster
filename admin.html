@@ -604,6 +604,8 @@ select.bly-select{appearance:none;border:1px solid var(--bly-border);border-radi
 .bly-btn.outline:hover{border-color:#C7CBD1}
 /* KPI overblik-kort */
 .bly-kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.iv-attach-chip.iv-attach-pdf{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B}
+.iv-attach-chip.iv-attach-pdf span{font-size:22px;line-height:1}.iv-attach-chip.iv-attach-pdf small{font-size:9.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .crm-lost-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:1px solid #E5E7EB;border-radius:10px;background:#fff;font:600 13.5px Inter,system-ui,sans-serif;color:#111827;cursor:pointer}
 .crm-lost-opt:hover,.crm-lost-opt:focus{border-color:#6366F1;background:#F5F7FF;outline:none}
 .qz-cn-table td{vertical-align:middle}.qz-cn-table tbody tr:hover td{background:#F9FAFB}
@@ -6274,7 +6276,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.3 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.96.4 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8704,10 +8706,10 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
           <input id="iv-credit-reason" class="ivc-input" placeholder="Fx reklamation, prisfejl på linje 2">
         </div>
         <div class="ivc-step">
-          <div class="ivc-lbl">Billeder <span>valgfrit · printes ind i kundens PDF</span></div>
-          <input type="file" id="iv-credit-attach-input" accept="image/*" multiple style="display:none">
+          <div class="ivc-lbl">Billeder og PDF'er <span>valgfrit · kommer med i kundens PDF</span></div>
+          <input type="file" id="iv-credit-attach-input" accept="image/*,application/pdf,.pdf" multiple style="display:none">
           <div class="ivc-drop">
-            <button type="button" class="ivc-dropbtn" onclick="document.getElementById('iv-credit-attach-input').click()"><i>＋</i>Upload billeder<small>Fejl, mangler eller en mail-aftale</small></button>
+            <button type="button" class="ivc-dropbtn" onclick="document.getElementById('iv-credit-attach-input').click()"><i>＋</i>Upload billeder / PDF<small>Fx en Gmail-samtale gemt som PDF</small></button>
             <button type="button" class="ivc-dropbtn" id="iv-credit-attach-customer-photos-btn" title="Vælg blandt billeder kunden selv har uploadet via et svar-link"><i>◫</i>Kundens billeder<small>Uploadet via svar-link</small></button>
           </div>
           <div id="iv-credit-attachments" class="ivc-thumbs"></div>
@@ -44581,7 +44583,7 @@ async function openInvoiceDetail(id){
   document.getElementById('iv-credit-notes-list').innerHTML=(inv.credit_notes||[]).length?inv.credit_notes.map(function(c){
     var badges=[];
     if((c.lines||[]).length)badges.push('📋 '+c.lines.length+' post'+(c.lines.length===1?'':'er'));
-    if(c.attachment_count)badges.push('📎 '+c.attachment_count+' billede'+(c.attachment_count===1?'':'r'));
+    badges.push('📎 '+(c.attachment_count||0)+' bilag');
     var detailBtn=badges.length?'<button class="qz-link-btn" style="font-size:11.5px" data-badges="'+esc(badges.join(' · '))+'" data-cn-detail="'+c.id+'" id="iv-cn-detail-toggle-'+c.id+'">▾ '+badges.join(' · ')+'</button>':'';
     return '<div class="ivc-row"><div class="ivc-row-top"><div class="ivc-ico">KN</div><div class="ivc-row-main"><b>'+esc(c.credit_note_number)+'</b><div>'+esc(String(c.created_at||'').slice(0,10).split('-').reverse().join('.'))+(c.reason?' · '+esc(c.reason):'')+'</div></div>'
       +'<div class="ivc-row-amt">−'+krFmt(Number(c.amount))+'</div><div class="ivc-row-acts">'
@@ -44788,18 +44790,40 @@ async function addIvCreditNote(){
 // uploades til Cloudinary MED DET SAMME man vælger dem (samme mønster som
 // projekt-billeder, se pdUploadPhoto), og samles i ivState.creditAttachments
 // indtil selve kreditnotaen oprettes (addIvCreditNote sender listen med).
+// v2.96.4 — PDF-bilag (fx en Gmail-samtale "Udskriv → Gem som PDF").
+function ivIsPdfFile(f){return !!f&&(/pdf/i.test(f.type||'')||/\.pdf$/i.test(f.name||''));}
+function ivIsPdfUrl(u){return /\/f\/\d+\/[a-f0-9]{24}\//.test(String(u||''))||/\.pdf(\?|$)/i.test(String(u||''));}
+function ivPdfName(a){var n=a.caption||decodeURIComponent(String(a.url||'').split('/').pop()||'bilag.pdf');return n.length>22?n.slice(0,19)+'…':n;}
+window.ivAddFilesToExistingCreditNote=function(i,f){return ivAddFilesToExistingCreditNote(i,f);};
+async function ivAddFilesToExistingCreditNote(id,files){
+  var list=Array.prototype.slice.call(files||[]);if(!list.length)return;
+  for(var i=0;i<list.length;i++){
+    var f=list[i],isPdf=ivIsPdfFile(f);toast('Uploader '+(f.name||'fil')+'…','⏳');
+    try{
+      var dataUrl=await fileToDataURL(f);
+      var up=isPdf?await api('/api/files/upload',{method:'POST',body:JSON.stringify({data:dataUrl,filename:f.name||'bilag.pdf'})}):await api('/api/photos/upload',{method:'POST',body:JSON.stringify({image:dataUrl,folder:'kreditnotaer'})});
+      if(!up||!up.ok)throw new Error((up&&up.error)||'Upload fejlede');
+      await api('/api/document-attachments/credit_note/'+id,{method:'POST',body:JSON.stringify({url:up.url,caption:isPdf?(f.name||null):null})});
+      var c=ivState.creditNotesById[id];if(c)c.attachment_count=(c.attachment_count||0)+1;
+    }catch(err){toast('Kunne ikke uploade '+(f.name||'filen')+': '+(err&&err.message||''),'❌');}
+  }
+  toast('Bilag tilføjet ✓ — kommer med i kreditnotaens PDF','📎');
+  var box=document.getElementById('iv-cn-detail-'+id);if(box){box.style.display='none';}await ivToggleCreditDetail(id);
+}
 async function ivHandleCreditAttachmentFiles(files){
   var list=Array.prototype.slice.call(files||[]);
   if(!list.length)return;
   if(!ivState.creditAttachments)ivState.creditAttachments=[];
   for(var i=0;i<list.length;i++){
     var file=list[i];
-    var placeholder={url:null,caption:'',uploading:true};
+    var isPdf=ivIsPdfFile(file);
+    var placeholder={url:null,caption:isPdf?(file.name||'bilag.pdf'):'',uploading:true,pdf:isPdf};
     ivState.creditAttachments.push(placeholder);
     ivRenderCreditAttachments();
     try{
       var dataUrl=await fileToDataURL(file);
-      var up=await api('/api/photos/upload',{method:'POST',body:JSON.stringify({image:dataUrl,folder:'kreditnotaer'})});
+      var up=isPdf?await api('/api/files/upload',{method:'POST',body:JSON.stringify({data:dataUrl,filename:file.name||'bilag.pdf'})})
+        :await api('/api/photos/upload',{method:'POST',body:JSON.stringify({image:dataUrl,folder:'kreditnotaer'})});
       if(!up||!up.ok)throw new Error((up&&up.error)||'Upload fejlede');
       placeholder.url=up.url;
       placeholder.uploading=false;
@@ -44825,6 +44849,7 @@ function ivRenderCreditAttachments(){
   var list=ivState.creditAttachments||[];
   box.innerHTML=list.map(function(a,idx){
     if(a.uploading)return '<div class="iv-attach-chip"><div class="iv-attach-spinner">⏳</div></div>';
+    if(a.pdf||ivIsPdfUrl(a.url))return '<div class="iv-attach-chip iv-attach-pdf" title="'+esc(a.caption||'PDF')+'"><span>📄</span><small>'+esc(ivPdfName(a))+'</small><button type="button" class="iv-attach-remove" title="Fjern PDF">✕</button></div>';
     return '<div class="iv-attach-chip"><img src="'+esc(a.url)+'" alt=""><button type="button" class="iv-attach-remove" title="Fjern billede">✕</button></div>';
   }).join('');
 }
@@ -44848,13 +44873,15 @@ async function ivToggleCreditDetail(id){
     var linesHtml=(c.lines||[]).map(function(l){
       return '<div class="qcv-line-row"><span style="flex:1">'+esc(l.description)+'</span><span style="flex-shrink:0;font-weight:700;color:#DC2626">-'+krFmt(Number(l.amount))+'</span></div>';
     }).join('');
-    box.innerHTML='<div class="iv-credit-detail">'+linesHtml+'<div id="iv-cn-detail-photos-'+id+'">'+(c.attachment_count?'<div class="sub" style="padding:6px 0">Henter billeder…</div>':'')+'</div></div>';
+    box.innerHTML='<div class="iv-credit-detail">'+linesHtml+'<div id="iv-cn-detail-photos-'+id+'">'+(c.attachment_count?'<div class="sub" style="padding:6px 0">Henter bilag…</div>':'')+'</div>'
+      +'<label style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:700;color:#4F46E5;cursor:pointer">＋ Tilføj billede / PDF<input type="file" accept="image/*,application/pdf,.pdf" multiple style="display:none" onchange="ivAddFilesToExistingCreditNote('+id+',this.files);this.value=\'\'"></label></div>';
     if(c.attachment_count){
       var atts=await api('/api/document-attachments/credit_note/'+id);
       var photosEl=document.getElementById('iv-cn-detail-photos-'+id);
       if(photosEl)photosEl.innerHTML=(Array.isArray(atts)?atts:[]).map(function(a){
+        if(ivIsPdfUrl(a.url))return '<a href="'+esc(a.url)+'" target="_blank" rel="noopener" data-gm-bg="1" class="iv-attach-chip iv-attach-pdf" style="display:inline-flex;margin:6px 6px 0 0;text-decoration:none" title="'+esc(a.caption||'PDF')+'"><span>📄</span><small>'+esc(ivPdfName(a))+'</small></a>';
         return '<a href="'+esc(a.url)+'" target="_blank" rel="noopener" class="iv-attach-chip" style="display:inline-block;margin:6px 6px 0 0" title="'+esc(a.caption||'')+'"><img src="'+esc(a.url)+'" alt=""></a>';
-      }).join('')||'<div class="sub">Ingen billeder</div>';
+      }).join('')||'<div class="sub">Ingen bilag</div>';
     }
   }
   box.style.display=open?'':'none';
