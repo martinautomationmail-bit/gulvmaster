@@ -1414,6 +1414,7 @@ async function initSchema() {
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS top_note TEXT;
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS end_date TEXT; -- v2.98.0 aftalt slutdato (tidsgaranti)
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS duration_days TEXT; -- v2.98.0 forventet varighed i hverdage, fx '5-7'
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS start_date TEXT; -- v2.99.0 kundens ønskede opstart (valgt ved accept)
     -- RUNDE S (Martins ønske: "sæt den til at Rykke kunden til Won når tilbuddet
     -- accepteres automatisk") — hvilket CRM-lead/opportunity dette tilbud stammer
     -- fra, sat når tilbuddet oprettes via "📝 Lav tilbud" på et lead/en
@@ -2799,6 +2800,7 @@ async function initSchema() {
     -- v2.68.0 — kundens ønskede slutdato (YYYY-MM-DD), vises som rød/lyserød
     -- stolpe i sagens opgave-Gantt.
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS customer_deadline TEXT;
+    ALTER TABLE projects ADD COLUMN IF NOT EXISTS start_date TEXT; -- v2.99.0 ønsket/aftalt opstart fra tilbuddet
     -- RUNDE FG (Martin: "custom stages under hvert projekt") — sagens egne
     -- pipeline-faser [{key,label,color}]. NULL = brug standardfaserne
     -- (app_settings 'default_pipeline_stages', ellers de 4 indbyggede).
@@ -7714,12 +7716,14 @@ async function sendQuoteAcceptedInternalNotification(quote) {
         <tr><td style="padding:3px 12px 3px 0;color:#666">Tilbudsnr.</td><td style="padding:3px 0">${escPublic(quote.quote_number || ('#' + quote.id))}</td></tr>
         <tr><td style="padding:3px 12px 3px 0;color:#666">Værdi</td><td style="padding:3px 0"><b>${value}</b></td></tr>
         <tr><td style="padding:3px 12px 3px 0;color:#666">Hvordan</td><td style="padding:3px 0">${escPublic(via)}</td></tr>
+        ${quote.start_date ? `<tr><td style="padding:3px 12px 3px 0;color:#666">Ønsket opstart</td><td style="padding:3px 0"><b>${escPublic(pdfLongDate(quote.start_date))}</b>${quote.end_date ? ` → forventet færdig ${escPublic(pdfLongDate(quote.end_date))}` : ''}</td></tr>
+        <tr><td colspan="2" style="padding:6px 0 0;color:#B45309">Ring kunden op og bekræft datoen – eller ret/aflys opstarten i tilbuddet, hvis den ikke passer.</td></tr>` : ''}
         ${quote.customer_phone ? `<tr><td style="padding:3px 12px 3px 0;color:#666">Telefon</td><td style="padding:3px 0">${escPublic(quote.customer_phone)}</td></tr>` : ''}
         ${quote.customer_email ? `<tr><td style="padding:3px 12px 3px 0;color:#666">Email</td><td style="padding:3px 0">${escPublic(quote.customer_email)}</td></tr>` : ''}
       </table>
       <p><a href="${link}" style="display:inline-block;background:#4F46E5;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:700">Åbn tilbuddet</a></p>
     </div>`;
-    const text = `Et tilbud er lige blevet accepteret!\n\nSag/kunde: ${customerName}\nTilbudsnr.: ${quote.quote_number || ('#' + quote.id)}\nVærdi: ${value}\nHvordan: ${via}\n\nÅbn tilbuddet: ${link}`;
+    const text = `Et tilbud er lige blevet accepteret!\n\nSag/kunde: ${customerName}\nTilbudsnr.: ${quote.quote_number || ('#' + quote.id)}\nVærdi: ${value}\nHvordan: ${via}${quote.start_date ? `\nØnsket opstart: ${pdfLongDate(quote.start_date)}${quote.end_date ? ' → forventet færdig ' + pdfLongDate(quote.end_date) : ''}` : ''}\n\nÅbn tilbuddet: ${link}`;
     await sendMailUniversal({ to: QUOTE_ACCEPTED_NOTIFY_EMAIL, subject, html, text });
   } catch (e) {
     console.error('Kunne ikke sende intern "tilbud accepteret"-varsling:', e.message);
@@ -17511,7 +17515,7 @@ async function convertQuoteLinesToTasks(project, quoteId) {
   const already = new Set(existing.map(r => r.source_quote_line_id));
   let countRes = await pgOne('SELECT COUNT(*)::int AS n FROM gantt_tasks WHERE project_id=$1', [project.id]);
   let pos = countRes ? countRes.n : 0;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = (project && /^\d{4}-\d{2}-\d{2}$/.test(String(project.start_date || ''))) ? project.start_date : new Date().toISOString().slice(0, 10); // v2.99.0 — opgaver lægges fra ønsket opstart
   let created = 0;
   for (const l of lines) {
     if (already.has(l.id)) continue;
@@ -17686,9 +17690,9 @@ async function createProjectFromAcceptedQuote(quote) {
       } catch (e4) { console.error('Kunne ikke udfylde kunde på tilbud:', e4.message); }
     }
     const p = await pgOne(`
-      INSERT INTO projects (quote_id, name, customer_id, customer_address, customer_phone, customer_email, job_number, project_type)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
-    `, [quote.id, quote.job_name || quote.quote_number, quote.customer_id, quote.customer_address, quote.customer_phone, quote.customer_email, jobNumber, projectType]);
+      INSERT INTO projects (quote_id, name, customer_id, customer_address, customer_phone, customer_email, job_number, project_type, start_date, customer_deadline)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id
+    `, [quote.id, quote.job_name || quote.quote_number, quote.customer_id, quote.customer_address, quote.customer_phone, quote.customer_email, jobNumber, projectType, quote.start_date || null, quote.end_date || null]);
     const projectId = p.id;
     await pool.query('UPDATE quotes SET project_id=$1 WHERE id=$2', [projectId, quote.id]);
     // RUNDE AD, udløser B1 (se den store kommentar ved sendWonProjectEmail) —
@@ -17712,7 +17716,8 @@ async function createProjectFromAcceptedQuote(quote) {
     try {
       await convertQuoteLinesToTasks({
         id: projectId, quote_id: quote.id, name: quote.job_name || quote.quote_number, job_number: jobNumber,
-        customer_address: quote.customer_address, customer_phone: quote.customer_phone, customer_email: quote.customer_email
+        customer_address: quote.customer_address, customer_phone: quote.customer_phone, customer_email: quote.customer_email,
+        start_date: quote.start_date || null
       });
     } catch (e2) { console.error('Kunne ikke auto-oprette opgaver fra tilbudslinjer:', e2.message); }
     return { projectId, created: true };
@@ -26140,6 +26145,12 @@ app.put('/api/quotes/:id', auth, panelAccess('quotes'), asyncRoute(async (req, r
   // v2.98.0 — aftalt slutdato + forventet varighed
   if (b.end_date !== undefined) await pool.query('UPDATE quotes SET end_date=$1 WHERE id=$2', [b.end_date || null, req.params.id]);
   if (b.duration_days !== undefined) await pool.query('UPDATE quotes SET duration_days=$1 WHERE id=$2', [b.duration_days ? String(b.duration_days).slice(0, 40) : null, req.params.id]);
+  // v2.99.0 — projektets opstart + røde streg følger tilbuddets opstart/slutdato (kun når de faktisk ændres)
+  if (b.start_date !== undefined && (b.start_date || null) !== (current.start_date || null)) {
+    await pool.query('UPDATE quotes SET start_date=$1 WHERE id=$2', [b.start_date || null, req.params.id]);
+    await pool.query('UPDATE projects SET start_date=$1 WHERE quote_id=$2', [b.start_date || null, req.params.id]);
+  }
+  if (b.end_date !== undefined && (b.end_date || null) !== (current.end_date || null)) await pool.query('UPDATE projects SET customer_deadline=$1 WHERE quote_id=$2', [b.end_date || null, req.params.id]);
   let lineIds = null;
   if (b.lines !== undefined) {
     lineIds = await upsertQuoteLines(req.params.id, b.lines);
@@ -27665,13 +27676,24 @@ function pdfDrawPlainNote(doc, y, html, ctx, isBottom) {
 }
 // v2.98.2 — tilbud er som standard gyldige i 6 måneder
 function quoteDefaultValidUntil() { const d = new Date(); d.setMonth(d.getMonth() + 6); return d.toISOString().slice(0, 10); }
+// v2.99.0 — varighed "5-7" → 7 (højeste tal); slutdato = opstart + (n-1) hverdage (weekender springes over)
+function quoteMaxDurationDays(txt) { const nums = String(txt || '').match(/\d+(?:[.,]\d+)?/g); if (!nums) return 0; return Math.ceil(Math.max(...nums.map(n => parseFloat(n.replace(',', '.'))))); }
+function addWorkdaysISO(startISO, workdays) {
+  const m = String(startISO || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
+  let left = Math.max(0, workdays - 1);
+  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left--; }
+  return d.toISOString().slice(0, 10);
+}
 function pdfLongDate(d) { const m = String(d || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return String(d || ''); return (+m[3]) + '. ' + ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'][+m[2] - 1] + ' ' + m[1]; }
 // v2.98.1 — tidsplan-bjælke (design A): Varighed · Aftalt slutdato · Tilbuddet gælder til
 function drawPdfPlanBar(doc, y, record) {
   const cells = [];
+  if (record.start_date) cells.push(['Opstart', pdfLongDate(record.start_date)]);
   if (record.duration_days) cells.push(['Varighed', 'ca. ' + record.duration_days + ' hverdage']);
   if (record.end_date) cells.push(['Aftalt slutdato', pdfLongDate(record.end_date)]);
-  if (record.valid_until) cells.push(['Tilbuddet gælder til', pdfLongDate(record.valid_until)]);
+  if (record.valid_until && !record.start_date) cells.push(['Tilbuddet gælder til', pdfLongDate(record.valid_until)]);
   if (!cells.length) return y;
   y += 4;
   doc.roundedRect(40, y, 515, 50, 10).fill('#F4F8F5');
@@ -29520,14 +29542,87 @@ async function submitAccept(){
     if(canvas.toDataURL()===blank.toDataURL()){alert('Tegn din underskrift i feltet — eller skift til "⌨️ Skriv underskrift" ovenfor');return;}
     signatureDataUrl=canvas.toDataURL('image/png');
   }
+  // v2.99.0 — trin 2: kunden vælger ønsket opstart i en kalender, før accepten sendes
+  var startDate=await soPick();
+  if(!startDate)return;
   var btn=document.getElementById('accept-btn');btn.disabled=true;btn.textContent='Sender...';
   try{
-    var r=await fetch('/api/public/quotes/'+TOKEN+'/accept',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signed_name:name,signature_data:signatureDataUrl,option_ids:tvChosenIds()})});
+    var r=await fetch('/api/public/quotes/'+TOKEN+'/accept',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signed_name:name,signature_data:signatureDataUrl,option_ids:tvChosenIds(),start_date:startDate})});
     var d=await r.json().catch(function(){return{};});
     if(r.ok&&d.ok){window.location.reload();}
     else{alert(d.error||'Der skete en fejl');btn.disabled=false;btn.textContent='✓ Jeg accepterer tilbuddet';}
   }catch(e){alert('Netværksfejl — prøv igen');btn.disabled=false;btn.textContent='✓ Jeg accepterer tilbuddet';}
 }
+</script>
+<!-- v2.99.0 — vindue: ønsket opstart (design C, kalender) -->
+<div id="so-ov" style="display:none;position:fixed;inset:0;background:rgba(10,20,12,.45);z-index:9999;align-items:center;justify-content:center;padding:16px">
+<div class="so-m">
+<div class="so-steps"><div></div><div></div></div>
+<h2 class="so-h">Trin 2 af 2 · Ønsket opstart</h2>
+<p class="so-sub">Tryk på den dag, I gerne vil have os til at starte.<span id="so-sub2"> Det grønne viser den forventede periode.</span></p>
+<div class="so-cal"><div class="so-hd"><button type="button" id="so-prev">‹</button><span id="so-mon"></span><button type="button" id="so-next">›</button></div>
+<div class="so-g" id="so-grid"></div></div>
+<div class="so-est"><div><small>Start</small><b id="so-s">Vælg en dag</b></div><div id="so-e-wrap"><small>Forventet færdig</small><b id="so-e">–</b></div><div id="so-d-wrap"><small>Varighed</small><b id="so-d"></b></div></div>
+<button type="button" class="so-btn" id="so-ok" disabled>✓ Acceptér tilbuddet</button>
+<button type="button" class="so-cancel" id="so-cancel">Tilbage</button>
+<p class="so-note">Weekender kan ikke vælges. Vi kontakter dig og bekræfter datoen.</p>
+</div></div>
+<style>
+#so-ov .so-m{background:#fff;border-radius:20px;width:100%;max-width:480px;padding:28px 28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.25);font-family:'DM Sans',Arial,sans-serif;color:#111318;max-height:94vh;overflow:auto}
+#so-ov .so-steps{display:flex;gap:8px;margin-bottom:16px}#so-ov .so-steps div{flex:1;height:4px;border-radius:4px;background:#003509}
+#so-ov .so-h{font-size:21px;font-weight:700;color:#003509;margin:0 0 6px}#so-ov .so-sub{color:#5B6470;font-size:14px;margin:0 0 16px}
+#so-ov .so-cal{border:1px solid #e6e9e6;border-radius:14px;padding:12px 14px}
+#so-ov .so-hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
+#so-ov .so-hd button{border:0;background:none;font-size:20px;cursor:pointer;color:#003509;padding:2px 10px}
+#so-ov .so-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:14px}
+#so-ov .so-g span{padding:8px 0;border-radius:8px}#so-ov .so-g .dn{color:#9CA3AF;font-size:11px;padding:4px 0}
+#so-ov .so-g .x{color:#cfd4d0}#so-ov .so-g .ok{cursor:pointer}#so-ov .so-g .ok:hover{background:#F4F8F5}
+#so-ov .so-g .s{background:#003509!important;color:#fff;font-weight:700}#so-ov .so-g .r{background:#EEF5F0;color:#003509}
+#so-ov .so-est{background:#F4F8F5;border-radius:12px;padding:12px 16px;margin:14px 0;display:flex;gap:14px}
+#so-ov .so-est div{flex:1}#so-ov .so-est small{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#5E7D64}#so-ov .so-est b{font-size:15px}
+#so-ov .so-btn{width:100%;background:#003509;color:#fff;border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:700;cursor:pointer}
+#so-ov .so-btn:disabled{opacity:.45;cursor:default}
+#so-ov .so-cancel{width:100%;background:none;border:0;color:#5B6470;padding:10px;font-size:14px;cursor:pointer}
+#so-ov .so-note{font-size:12.5px;color:#6B7280;margin:4px 0 0;text-align:center}
+</style>
+<script>
+(function(){
+  var MAXD=${quoteMaxDurationDays(quote.duration_days)};
+  var DUR=${JSON.stringify(String(quote.duration_days || '')).replace(/</g, '\\u003c')};
+  var MON=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+  var today=new Date();today.setHours(0,0,0,0);
+  var view=new Date(today.getFullYear(),today.getMonth(),1),sel=null,resolver=null;
+  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function isWk(d){var w=d.getDay();return w===0||w===6;}
+  function endOf(d){if(!MAXD)return null;var e=new Date(d),left=MAXD-1;while(left>0){e.setDate(e.getDate()+1);if(!isWk(e))left--;}return e;}
+  function long(d){return d.getDate()+'. '+MON[d.getMonth()]+' '+d.getFullYear();}
+  function draw(){
+    document.getElementById('so-mon').textContent=MON[view.getMonth()].charAt(0).toUpperCase()+MON[view.getMonth()].slice(1)+' '+view.getFullYear();
+    var g=document.getElementById('so-grid'),h=['Ma','Ti','On','To','Fr','Lø','Sø'].map(function(x){return '<span class="dn">'+x+'</span>';}).join('');
+    var first=(view.getDay()+6)%7;for(var i=0;i<first;i++)h+='<span></span>';
+    var end=sel?endOf(sel):null,last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+    for(var dd=1;dd<=last;dd++){
+      var d=new Date(view.getFullYear(),view.getMonth(),dd),c='';
+      if(isWk(d)||d<=today)c='x';else c='ok';
+      if(sel&&iso(d)===iso(sel))c+=' s';else if(sel&&end&&d>sel&&d<=end&&!isWk(d))c+=' r';
+      h+='<span class="'+c+'" data-d="'+iso(d)+'">'+dd+'</span>';
+    }
+    g.innerHTML=h;
+    document.getElementById('so-prev').style.visibility=(view<=new Date(today.getFullYear(),today.getMonth(),1))?'hidden':'visible';
+    document.getElementById('so-s').textContent=sel?long(sel):'Vælg en dag';
+    document.getElementById('so-e').textContent=sel&&end?long(end):'–';
+    document.getElementById('so-ok').disabled=!sel;
+  }
+  document.getElementById('so-grid').addEventListener('click',function(e){var t=e.target.closest('.ok');if(!t)return;var p=t.dataset.d.split('-');sel=new Date(+p[0],+p[1]-1,+p[2]);draw();});
+  document.getElementById('so-prev').onclick=function(){view=new Date(view.getFullYear(),view.getMonth()-1,1);draw();};
+  document.getElementById('so-next').onclick=function(){view=new Date(view.getFullYear(),view.getMonth()+1,1);draw();};
+  function close(v){document.getElementById('so-ov').style.display='none';if(resolver){var r=resolver;resolver=null;r(v);}}
+  document.getElementById('so-ok').onclick=function(){if(sel)close(iso(sel));};
+  document.getElementById('so-cancel').onclick=function(){close(null);};
+  if(!MAXD){document.getElementById('so-e-wrap').style.display='none';document.getElementById('so-d-wrap').style.display='none';document.getElementById('so-sub2').style.display='none';}
+  else document.getElementById('so-d').textContent='ca. '+DUR+' dage';
+  window.soPick=function(){return new Promise(function(res){resolver=res;document.getElementById('so-ov').style.display='flex';draw();});};
+})();
 </script>
 </body></html>`;
   res.send(html);
@@ -29553,6 +29648,14 @@ app.post('/api/public/quotes/:token/accept', asyncRoute(async (req, res) => {
     }
   }
   const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim();
+  // v2.99.0 — kundens ønskede opstart → aftalt slutdato udregnes ud fra varigheden
+  const wantStart = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? String(b.start_date) : null;
+  if (wantStart) {
+    const maxDays = quoteMaxDurationDays(quote.duration_days);
+    const endISO = maxDays ? addWorkdaysISO(wantStart, maxDays) : null;
+    await pool.query('UPDATE quotes SET start_date=$1, end_date=COALESCE($2, end_date) WHERE id=$3', [wantStart, endISO, quote.id]);
+    quote.start_date = wantStart; if (endISO) quote.end_date = endISO;
+  }
   await pool.query(`
     UPDATE quotes SET status='accepted', signed_name=$1, signed_at=${nowTextSQL()}, signed_ip=$2, signature_data=$3, updated_at=${nowTextSQL()}
     WHERE id=$4

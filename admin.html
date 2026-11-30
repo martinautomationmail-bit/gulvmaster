@@ -6305,7 +6305,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.98.2 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.99.0 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8459,6 +8459,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         <!-- v2.98.0 — forventet varighed + aftalt slutdato (bruges af tidsgarantien på projekter over 150.000 kr. ekskl. moms) -->
         <div class="qe-field-row" id="qe-plan-row">
           <div><label class="qe-label">Varighed (hverdage)</label><input id="qe-duration" class="qe-input" placeholder="fx 5–7"></div>
+          <div id="qe-start-wrap"><label class="qe-label">Opstart</label><input id="qe-start-date" type="date" class="qe-input"><div style="margin-top:4px;font-size:11.5px;color:#6B7280">Kundens ønske ved accept – ret den, hvis I ombooker. Slutdatoen regnes selv ud.</div></div>
           <div id="qe-end-wrap"><label class="qe-label">Aftalt slutdato</label><input id="qe-end-date" type="date" class="qe-input"><div id="qe-end-hint" style="display:none;margin-top:4px;font-size:11.5px;color:#B45309">Tilbuddet er over 150.000 kr. ekskl. moms – sæt den aftalte slutdato, når opstarten er aftalt med kunden (tidsgarantien gælder fra den).</div></div>
           <div id="qe-end-later" style="align-self:end;font-size:12px;color:#6B7280;padding-bottom:10px">Aftalt slutdato sættes, når kunden har accepteret, og I har aftalt opstart.</div>
         </div>
@@ -42062,7 +42063,7 @@ async function openQuoteEditor(id,prefillCustomer){
   document.getElementById('qe-customer-phone').value='';
   document.getElementById('qe-customer-email').value='';
   document.getElementById('qe-valid-until').value=qeDefaultValidUntil();
-  document.getElementById('qe-duration').value='';document.getElementById('qe-end-date').value='';
+  document.getElementById('qe-duration').value='';document.getElementById('qe-end-date').value='';document.getElementById('qe-start-date').value='';
   document.getElementById('qe-doc-discount').value=0;
   document.getElementById('qe-doc-discount-type').value='pct';
   qeSetNotesValue('');
@@ -42124,7 +42125,7 @@ async function openQuoteEditor(id,prefillCustomer){
     document.getElementById('qe-customer-phone').value=qd.customer_phone||'';
     document.getElementById('qe-customer-email').value=qd.customer_email||'';
     document.getElementById('qe-valid-until').value=qd.valid_until||(qd.status==='draft'?qeDefaultValidUntil():'');
-    document.getElementById('qe-duration').value=qd.duration_days||'';document.getElementById('qe-end-date').value=qd.end_date||'';
+    document.getElementById('qe-duration').value=qd.duration_days||'';document.getElementById('qe-end-date').value=qd.end_date||'';document.getElementById('qe-start-date').value=qd.start_date||'';
     document.getElementById('qe-doc-discount').value=Number(qd.discount_pct)||0;
     document.getElementById('qe-doc-discount-type').value=qd.discount_type==='fixed'?'fixed':'pct';
     qeSetNotesValue(qd.notes||'');
@@ -42969,6 +42970,16 @@ function qeTrustPreviewHtml(total){
     +(tg?'<div class="qe-tr-note">*Tidsgarantien gælder projekter over 150.000 kr. ekskl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.</div>':'')+'</div>';
 }
 // v2.98.2 — tilbud er som standard gyldige 6 måneder frem
+// v2.99.0 — slutdato = opstart + (højeste tal i varighed − 1) hverdage
+function qeCalcEndFromStart(){
+  var st=document.getElementById('qe-start-date').value,dur=document.getElementById('qe-duration').value;
+  var nums=String(dur||'').match(/\d+(?:[.,]\d+)?/g);if(!st||!nums)return;
+  var n=Math.ceil(Math.max.apply(null,nums.map(function(x){return parseFloat(x.replace(',','.'));})));
+  var p=st.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);
+  var left=n-1;while(left>0){d.setDate(d.getDate()+1);if(d.getDay()!==0&&d.getDay()!==6)left--;}
+  document.getElementById('qe-end-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+document.addEventListener('change',function(e){if(e.target&&(e.target.id==='qe-start-date'||e.target.id==='qe-duration')){qeCalcEndFromStart();if(typeof qeRecalc==='function')qeRecalc();}});
 function qeDefaultValidUntil(){var d=new Date();d.setMonth(d.getMonth()+6);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function qeRenderPreview(){
   qeAdjustPreviewHeight();
@@ -42986,15 +42997,17 @@ function qeRenderPreview(){
   var qeLong=function(d){var m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(+m[3])+'. '+['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'][+m[2]-1]+' '+m[1]:d;};
   var qePlanCells=[];
   if(!qeState.directInvoice&&!qeState.legacyDesign&&(qeDur||qeEnd)){
+    var qeSt=document.getElementById('qe-start-date').value;if(qeSt)qePlanCells.push(['Opstart',qeLong(qeSt)]);
     if(qeDur)qePlanCells.push(['Varighed','ca. '+qeDur+' hverdage']);
     if(qeEnd)qePlanCells.push(['Aftalt slutdato',qeLong(qeEnd)]);
-    if(validUntil)qePlanCells.push(['Tilbuddet gælder til',qeLong(validUntil)]);
+    if(validUntil&&!qeSt)qePlanCells.push(['Tilbuddet gælder til',qeLong(validUntil)]);
   }
   var qePlanHtml=qePlanCells.length?'<div class="qe-plan">'+qePlanCells.map(function(c){return '<div><small>'+esc(c[0])+'</small><b>'+esc(c[1])+'</b></div>';}).join('')+'</div>':'';
   // v2.98.2 — slutdato kun når tilbuddet er accepteret (eller allerede har en)
   var qeEndOk=qeEnd||['accepted','converted','invoiced','partially_invoiced'].indexOf(qeState.lastStatus)>=0;
   var qeEw=document.getElementById('qe-end-wrap'),qeEl=document.getElementById('qe-end-later');
-  if(qeEw)qeEw.style.display=qeEndOk?'':'none';if(qeEl)qeEl.style.display=(qeEndOk||qeState.directInvoice)?'none':'';
+  if(qeEw)qeEw.style.display=qeEndOk?'':'none';
+  var qeSw=document.getElementById('qe-start-wrap');if(qeSw)qeSw.style.display=qeEndOk?'':'none';if(qeEl)qeEl.style.display=(qeEndOk||qeState.directInvoice)?'none':'';
   var qeHint=document.getElementById('qe-end-hint');if(qeHint)qeHint.style.display=(!qeState.directInvoice&&qeEndOk&&!qeEnd&&Number(t.subtotal)>=150000)?'':'none';
   var notes=document.getElementById('qe-notes').value.trim();
   var topNote=document.getElementById('qe-top-note').value.trim();
@@ -43361,6 +43374,7 @@ function qeBuildSaveBody(){
     customer_email:document.getElementById('qe-customer-email').value.trim()||null,
     valid_until:document.getElementById('qe-valid-until').value||null,
     end_date:document.getElementById('qe-end-date').value||null,
+    start_date:document.getElementById('qe-start-date').value||null,
     duration_days:document.getElementById('qe-duration').value.trim()||null,
     notes:document.getElementById('qe-notes').value.trim()||null,
     top_note:document.getElementById('qe-top-note').value.trim()||null,
@@ -45696,7 +45710,7 @@ function bindQuotesModuleEvents(){
   // udløste hverken genberegning eller, nu, autogem ved redigering, kun ved
   // manuelt klik på "💾 Gem"). Påvirker ikke totaler (samme som notes/top-note),
   // men skal stadig trigge autogem, se qeRecalc → qeAutoSaveDebounced nedenfor.
-  ['qe-customer-address','qe-customer-phone','qe-customer-email','qe-valid-until','qe-duration','qe-end-date','qe-notes','qe-top-note','qe-internal-note'].forEach(function(id){
+  ['qe-customer-address','qe-customer-phone','qe-customer-email','qe-valid-until','qe-duration','qe-end-date','qe-start-date','qe-notes','qe-top-note','qe-internal-note'].forEach(function(id){
     document.getElementById(id).addEventListener('input',qeRecalc);
   });
   document.getElementById('qe-crm-link-search').addEventListener('input',function(e){
