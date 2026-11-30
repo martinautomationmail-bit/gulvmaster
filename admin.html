@@ -3778,6 +3778,22 @@ tr.tt-detail-wrap td{padding:0;background:#FAFAFA}
 .qe-pdf-totals{margin-left:auto;width:220px}
 .qe-pdf-totals-row{display:flex;justify-content:space-between;padding:3px 0;font-size:10px;color:#6B7280}
 .qe-pdf-totals-row.grand{background:var(--bly-accent);color:#fff;font-weight:800;font-size:11.5px;padding:6px 8px;border-radius:6px;margin-top:6px}
+/* v2.97.2 — nyt grønt tilbudsdesign (kun tilbud, ikke faktura) — matcher PDF'en */
+.qe-green .qe-pdf-doctype{color:#003509;font-family:'DM Sans',Inter,sans-serif;font-weight:700;font-size:22px;text-transform:none}
+.qe-green .qe-pdf-table th{background:#EEF5F0;color:#003509;font-weight:500}
+.qe-green .qe-pdf-totals-row.grand{background:#fff;color:#003509;border:1.5px solid #003509}
+.qe-tr{border-top:1px solid #003509;margin:16px 0 12px;padding-top:12px}
+.qe-tr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.qe-tr-h{font-size:15px;font-weight:700;color:#003509}
+.qe-tr-sub{font-size:9px;color:#5B6470;margin-top:2px}
+.qe-tr-seal{width:62px;height:62px;border-radius:50%;background:#fff;border:2px solid #F2EFE7;display:grid;place-items:center;text-align:center;transform:rotate(5deg);flex-shrink:0;line-height:1.15}
+.qe-tr-seal small{display:block;font-size:4.6px;font-weight:700;color:#003509;letter-spacing:.2px}.qe-tr-seal b{display:block;font-size:8.5px;color:#0B0C0B}.qe-tr-seal i{display:block;font-style:normal;font-size:5.6px;font-weight:700;color:#003509}.qe-tr-seal em{display:block;font-style:normal;font-size:5.4px;font-weight:700;color:#2B8A8A}
+.qe-tr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.qe-tr-card{background:#F4F8F5;border-radius:8px;padding:10px 6px;text-align:center}
+.qe-tr-ic{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;margin:0 auto 6px;color:#003509}
+.qe-tr-card b{display:block;font-size:8px;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qe-tr-card span{display:block;font-size:7px;color:#5B6470;margin-top:3px;line-height:1.3}
+.qe-tr-note{font-size:6.5px;color:#8A958C;margin-top:6px}
 .qe-pdf-notes{margin-top:20px;font-size:9px;color:#6B7280;white-space:pre-wrap}
 /* RUNDE J (sep. 2026, Martins ønske) — FAKTURALÅS-badge på fakturadetaljen, og
    DELBETALINGER-status-panel i tilbudseditoren. */
@@ -6276,7 +6292,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.97.1 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.97.2 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -42906,6 +42922,16 @@ function qePreviewOptionsHtml(){
       return '<div class="qe-pdf-opt"><span class="qe-pdf-opt-box"></span><div><b>'+esc(t)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div><em>'+(d>=0?'+ ':'− ')+krFmt(Math.abs(d))+'</em></div>';}).join('')
     +'<div class="qe-pdf-opts-sub" style="margin-top:4px">Priser på tilvalg er inkl. moms.</div></div>';
 }
+// v2.97.2 — "Din tryghed" (variant B) i forhåndsvisningen; samme indhold som i tilbuds-PDF'en.
+function qeTrustPreviewHtml(total){
+  var tg=Number(total)>=150000;
+  var ic={pay:'<path d="M3.5 6.5h17v11h-17z"/><path d="M3.5 10h17"/><path d="M7 14.5h4"/>',shield:'<path d="M12 3 5 5.8v5.4c0 4.6 3 8.7 7 9.8 4-1.1 7-5.2 7-9.8V5.8L12 3Z"/><path d="m9.2 12 1.9 1.9 3.7-3.8"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',clock:'<circle cx="12" cy="12" r="8.25"/><path d="M12 7.5V12l3 2"/>',star:'<path d="M12 3.5 14.2 9l5.8.5-4.4 3.8L17 19l-5-3-5 3 1.4-5.7L4 9.5l5.8-.5Z"/>'};
+  var items=[['pay','Betal efter arbejde','Betal i faser – du betaler først, når arbejdet er udført.'],['shield','3 års håndværksgaranti','Vi står inde for kvaliteten af vores arbejde.'],['eye','Fuld gennemsigtighed','Følg sagen, aftaler og tidsplan i kundeportalen.'],tg?['clock','Tidsgaranti*','500 kr. pr. arbejdsdag ved forsinkelse, vi er ansvarlige for.']:['star','1.000+ tilfredse kunder','Hovedstadens bedste gulvsliber 2024 og 2025.']];
+  return '<div class="qe-tr"><div class="qe-tr-top"><div><div class="qe-tr-h">Din tryghed</div><div class="qe-tr-sub">Fire løfter, du altid får, når du vælger Gulv Master.</div></div>'
+    +'<div class="qe-tr-seal"><div><em>Håndværker.dk<br>Prisen 2024</em><small>HOVEDSTADENS BEDSTE</small><b>Gulvsliber</b><i>2024 · 2025</i></div></div></div>'
+    +'<div class="qe-tr-grid">'+items.map(function(it){return '<div class="qe-tr-card"><div class="qe-tr-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ic[it[0]]+'</svg></div><b>'+it[1]+'</b><span>'+it[2]+'</span></div>';}).join('')+'</div>'
+    +(tg?'<div class="qe-tr-note">*Tidsgarantien gælder projekter over 150.000 kr. inkl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.</div>':'')+'</div>';
+}
 function qeRenderPreview(){
   qeAdjustPreviewHeight();
   var t=qeComputeTotals();
@@ -42919,7 +42945,7 @@ function qeRenderPreview(){
   var validUntil=document.getElementById('qe-valid-until').value;
   var notes=document.getElementById('qe-notes').value.trim();
   var topNote=document.getElementById('qe-top-note').value.trim();
-  var docTypeLabel=qeState.directInvoice?'FAKTURA':'TILBUD';
+  var docTypeLabel=qeState.directInvoice?'FAKTURA':'Tilbud';
 
   var headHtml='<div class="qe-pdf-head">'
     +'<div style="display:flex;align-items:center;gap:8px">'+(settings.logo_url?'<img src="'+settings.logo_url+'" style="max-width:200px;max-height:82px;object-fit:contain;flex-shrink:0">':'')+'<div><div class="qe-pdf-company">'+esc(settings.company_name||'Gulv Master Enterprise ApS')+'</div><div class="qe-pdf-company-sub">'+addrLines.map(function(l){return esc(l);}).join('<br>')+'</div></div></div>'
@@ -42934,10 +42960,12 @@ function qeRenderPreview(){
     +'<div class="qe-pdf-totals-row"><span>Moms ('+t.taxRate+'%)</span><span>'+krFmt(t.taxAmount)+'</span></div>'
     +'<div class="qe-pdf-totals-row grand"><span>Total</span><span>'+krFmt(t.total)+'</span></div>'
     +'</div>';
+  if(!qeState.directInvoice)totalsHtml+=qeTrustPreviewHtml(t.total);
   var notesHtml=qePreviewOptionsHtml()+(notes?'<div class="qe-pdf-notes">'+notes+'</div>':'');
 
   // Ingen linjer endnu — ét enkelt tomt sideskitse, ingen grund til at måle/paginere.
   var box=document.getElementById('qe-preview');
+  box.classList.toggle('qe-green',!qeState.directInvoice);
   if(!qeState.lines.length){
     box.innerHTML='<div class="qe-pdf-page" style="padding:'+QE_PAGE_PAD+'">'+headHtml+'<table class="qe-pdf-table">'+qeTableHeadHtml()+'<tbody><tr><td colspan="5" style="text-align:center;color:#9CA3AF;padding:14px">Ingen linjer endnu</td></tr></tbody></table>'+totalsHtml+notesHtml+'</div>';
     return;
