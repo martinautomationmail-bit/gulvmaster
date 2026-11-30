@@ -6667,6 +6667,45 @@ app.post('/api/users/:id/send-login-guide', auth, adminOnly, asyncRoute(async (r
   res.json({ ok: true });
 }));
 
+// v2.96.2 — "Glemt adgangskode?" på login-siden (Martin: "så man ikke kan miste sin bruger").
+// Offentligt. Svarer ALTID det samme (afslører ikke om e-mailen findes), max 3 forsøg pr. e-mail/IP
+// pr. 15 min. Linket virker i 1 time og sendes til arbejds-mailen + evt. privat mail.
+const forgotPwHits = new Map();
+function forgotPwLimited(key) {
+  const now = Date.now(), win = 15 * 60 * 1000;
+  const arr = (forgotPwHits.get(key) || []).filter(t => now - t < win);
+  arr.push(now); forgotPwHits.set(key, arr);
+  return arr.length > 3;
+}
+app.post('/api/auth/forgot-password', asyncRoute(async (req, res) => {
+  const email = String((req.body || {}).email || '').trim().toLowerCase();
+  const generic = { ok: true, message: 'Hvis e-mailen findes i systemet, har vi sendt et link til at nulstille adgangskoden. Tjek også spam.' };
+  if (!email || !/@/.test(email)) return res.status(400).json({ error: 'Skriv din e-mail' });
+  const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+  if (forgotPwLimited('e:' + email) || forgotPwLimited('ip:' + ip)) return res.status(429).json({ error: 'For mange forsøg — vent 15 minutter og prøv igen' });
+  const user = await pgOne('SELECT * FROM users WHERE (lower(email)=$1 OR lower(personal_email)=$1) AND active=1 AND COALESCE(can_login,1)=1 ORDER BY id LIMIT 1', [email]);
+  if (!user) return res.json(generic);
+  if (!mailIsConfigured()) return res.status(503).json({ error: 'Mail er ikke sat op på serveren — kontakt en administrator' });
+  try {
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const hashed = crypto.createHash('sha256').update(rawToken).digest('hex');
+    await pool.query('UPDATE users SET password_reset_token=$1, password_reset_expires=$2 WHERE id=$3', [hashed, new Date(Date.now() + 3600 * 1000).toISOString(), user.id]);
+    const companyName = (await pgOne("SELECT value FROM app_settings WHERE key='company_name'") || {}).value || 'Gulv Master Enterprise ApS';
+    const link = `${PUBLIC_APP_URL}/set-password?token=${rawToken}&reset=1`;
+    const subject = `Nulstil din adgangskode — ${companyName}`;
+    const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0F1923;line-height:1.6">
+<p>Hej ${String(user.name || '').replace(/</g, '&lt;')},</p>
+<p>Vi har fået en anmodning om at nulstille adgangskoden til din bruger <b>${String(user.email).replace(/</g, '&lt;')}</b>.</p>
+<p style="margin:22px 0"><a href="${link}" style="background:#0F2240;color:#fff;text-decoration:none;padding:12px 22px;border-radius:9px;font-weight:700;display:inline-block">Vælg ny adgangskode</a></p>
+<p style="font-size:13px;color:#5A6A7E">Linket virker i 1 time og kan kun bruges én gang. Har du ikke bedt om det, kan du bare ignorere mailen — din adgangskode er uændret.</p>
+<p style="font-size:13px;color:#5A6A7E">${companyName}</p></div>`;
+    const text = `Hej ${user.name},\n\nVælg en ny adgangskode til ${user.email} her (virker i 1 time):\n${link}\n\nHar du ikke bedt om det, kan du ignorere mailen.\n\n${companyName}`;
+    const tos = [...new Set([user.email, user.personal_email].filter(e => e && /@/.test(e) && !/@planning\.local$|@noemail\./i.test(e)).map(e => String(e).trim().toLowerCase()))];
+    for (const to of tos) { try { await sendMailUniversal({ to, subject, text, html }); } catch (e) { console.error('Glemt kode-mail fejlede til', to, redactSecret(e.message || '')); } }
+  } catch (e) { console.error('forgot-password fejlede:', e.message); }
+  res.json(generic);
+}));
+
 // Offentligt (uden login) — bruges af set-password-siden til selv at vælge en ny adgangskode.
 app.post('/api/set-password', asyncRoute(async (req, res) => {
   const { token, password } = req.body || {};

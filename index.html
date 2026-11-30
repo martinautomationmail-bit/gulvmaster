@@ -52,11 +52,43 @@ input:focus{border-color:#2563EB;background:#FAFBFF}
     <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" />
   </div>
   <button class="btn" id="login-btn" onclick="login()">Log ind</button>
+  <div style="text-align:center;margin-top:14px"><a href="#" id="forgot-link" style="font-size:13px;color:#2563EB;font-weight:600;text-decoration:none">Glemt adgangskode?</a></div>
+  <div id="forgot-box" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid #E2E8F0">
+    <p style="font-size:13px;color:#5A6A7E;margin-bottom:10px">Skriv din e-mail, så sender vi et link, hvor du kan vælge en ny adgangskode.</p>
+    <div class="fg"><input type="email" id="forgot-email" placeholder="din@email.dk" autocomplete="email" /></div>
+    <div class="error" id="forgot-error"></div>
+    <div id="forgot-ok" style="display:none;background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D;border-radius:7px;padding:10px 13px;font-size:13px;margin-bottom:10px"></div>
+    <button class="btn" id="forgot-btn" type="button" style="margin-top:0">Send link</button>
+  </div>
   <div class="footer">Gulv Master Enterprise © 2026</div>
 </div>
 <script>
 const API = '';
-document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (document.activeElement && document.activeElement.id === 'forgot-email') { forgot(); return; } login(); });
+function openForgot(){
+  const box = document.getElementById('forgot-box');
+  box.style.display = 'block';
+  const fe = document.getElementById('forgot-email');
+  if (!fe.value) fe.value = document.getElementById('email').value.trim();
+  fe.focus();
+}
+document.getElementById('forgot-link').addEventListener('click', e => { e.preventDefault(); openForgot(); });
+document.getElementById('forgot-btn').addEventListener('click', () => forgot());
+if (new URLSearchParams(location.search).get('glemt')) setTimeout(openForgot, 0);
+async function forgot() {
+  const email = document.getElementById('forgot-email').value.trim();
+  const err = document.getElementById('forgot-error'), ok = document.getElementById('forgot-ok'), btn = document.getElementById('forgot-btn');
+  err.classList.remove('show'); ok.style.display = 'none';
+  if (!email) { err.textContent = 'Skriv din e-mail'; err.classList.add('show'); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="loading"></span>Sender...';
+  try {
+    const r = await fetch(`${API}/api/auth/forgot-password`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { err.textContent = d.error || 'Kunne ikke sende linket'; err.classList.add('show'); return; }
+    ok.textContent = d.message || 'Tjek din mail.'; ok.style.display = 'block';
+  } catch (e) { err.textContent = 'Kunne ikke forbinde til server'; err.classList.add('show'); }
+  finally { btn.disabled = false; btn.innerHTML = 'Send link'; }
+}
 
 (async function loadBranding(){
   try{
