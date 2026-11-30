@@ -27391,9 +27391,8 @@ function drawPdfLineDesc(doc, l, x, y, width) {
     const noteBoxH = NOTE_LABEL_H + noteH + 12;
     cy += 8;
     if (doc._gmBreak) cy = doc._gmBreak(cy, noteBoxH);
-    doc.roundedRect(x - 2, cy, width + 4, noteBoxH, 4).fill('#F9FAFB');
-    doc.rect(x - 2, cy, 2, noteBoxH).fill('#9CA3AF');
-    doc.font('DMSans-Bold').fontSize(6.5).fillColor('#9CA3AF').text('NOTE', x + 6, cy + 5, { characterSpacing: 0.4 });
+    doc.rect(x - 2, cy + 2, 1.2, noteBoxH - 4).fill('#7FA98A'); // v2.97.5 — design B: kun tynd grøn linje
+    doc.font('DMSans-Bold').fontSize(6.5).fillColor('#5E7D64').text('NOTE', x + 6, cy + 5, { characterSpacing: 0.4 });
     drawRtBlocks(doc, noteBlocks, x + 6, cy + 5 + NOTE_LABEL_H, noteInnerWidth, 'DMSans-Italic', 'DMSans-BoldItalic', 8.5, '#4B5563');
     cy += noteBoxH;
   }
@@ -27628,6 +27627,29 @@ function drawInvoicePayBlock(doc, y, ctx, record, company) {
   doc.font('DMSans');
   return y + h + 14;
 }
+// v2.97.5 — Martins design B for tekstlinjer/noter/top- og bundtekst: ingen bokse, teksten præcis som skrevet
+// (kun **-markeringer fjernes). Overskrift fed + tynd grøn-grå streg; note med tynd grøn linje; top/bund som ren tekst.
+function pdfDrawSectionRow(doc, y, l, sumText, ctx) {
+  const t = String(l.description || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const hw = sumText ? 381 : 491;
+  doc.font('DMSans-Bold').fontSize(11);
+  const th = doc.heightOfString(t, { width: hw });
+  y += 6;
+  y = ensurePdfSpace(doc, y, th + 50, { ...ctx, redrawTableHeader: true });
+  doc.font('DMSans-Bold').fontSize(11).fillColor('#111318').text(t, 48, y, { width: hw });
+  if (sumText) doc.text(sumText, 445, y, { width: 100, align: 'right' });
+  const ly = y + th + 7;
+  doc.moveTo(40, ly).lineTo(555, ly).lineWidth(0.8).strokeColor('#C9D6CC').stroke();
+  doc.font('DMSans');
+  return ly + 12;
+}
+function pdfDrawPlainNote(doc, y, html, ctx, isBottom) {
+  const noteH = doc.font('DMSans').fontSize(9.5).heightOfString(richTextToPlain(html), { width: 515 });
+  y = ensurePdfSpace(doc, y, noteH + 34, ctx);
+  if (isBottom) { doc.moveTo(40, y).lineTo(555, y).lineWidth(0.8).strokeColor('#C9D6CC').stroke(); y += 6; }
+  renderRichText(doc, html, 40, y + 4, 515, { color: isBottom ? '#5B6470' : '#374151' });
+  return Math.max(y + noteH + 22, (doc.y || 0) + 12);
+}
 function drawDocumentPdf(doc, kind, record, company, attachments) {
   const isInvoice = kind === 'invoice';
   const accent = PDF_GREEN; // v2.97.3 — tilbud og faktura i samme grønne design
@@ -27643,13 +27665,7 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
 
   y = drawFraTilBlock(doc, y, company, record);
 
-  if (record.top_note) {
-    const noteH = doc.heightOfString(richTextToPlain(record.top_note), { width: 495 });
-    y = ensurePdfSpace(doc, y, noteH + 32, ctx);
-    doc.roundedRect(40, y, 515, noteH + 20, 8).fill('#F7F8FC');
-    renderRichText(doc, record.top_note, 50, y + 10, 495, { color: '#374151' });
-    y += noteH + 32;
-  }
+  if (record.top_note) y = pdfDrawPlainNote(doc, y, record.top_note, ctx, false);
 
   y = Math.max(y + 6, 222);
   // RUNDE T (Martins ønske: "Når der gives rabat i et tilbud, så står der bare
@@ -27703,27 +27719,8 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
       // neutral mørk/grå stil (samme som .qe-divider-row), og teksten sættes
       // nu med stort/spatieret ligesom i forhåndsvisningen, så de to steder
       // ser ens ud.
-      const divText = String(l.description || '').toUpperCase();
       const sectionSum = sectionSumByIdx[lineIdx];
-      const hasSum = sectionSum !== undefined;
-      const sumText = hasSum ? Math.round(sectionSum).toLocaleString('da-DK') + ' kr' : '';
-      // RUNDE AZ — når der er en sum at vise, gives overskriften mindre
-      // bredde (491-110 i stedet for 491) så den aldrig kan løbe ind under
-      // beløbet, der er højrestillet i sin egen faste zone til sidst i bjælken.
-      const headingWidth = hasSum ? 381 : 491;
-      doc.font('DMSans-Bold').fontSize(10);
-      const h = doc.heightOfString(divText, { width: headingWidth, characterSpacing: 0.4 });
-      const boxH = h + 20;
-      y = ensurePdfSpace(doc, y, boxH + 12, { ...ctx, redrawTableHeader: true });
-      doc.roundedRect(40, y, 515, boxH, 4).fill('#F3F4F6');
-      doc.rect(40, y, 3, boxH).fill('#111318');
-      doc.fillColor('#111318').text(divText, 56, y + 10, { width: headingWidth, characterSpacing: 0.4 });
-      if (hasSum) {
-        doc.font('DMSans-Bold').fontSize(10).fillColor('#111318');
-        doc.text(sumText, 445, y + 10, { width: 100, align: 'right' });
-      }
-      doc.font('DMSans');
-      y += boxH + 12;
+      y = pdfDrawSectionRow(doc, y, l, sectionSum !== undefined ? Math.round(sectionSum).toLocaleString('da-DK') + ' kr' : '', ctx);
       return;
     }
     const lineDiscType = l.discount_type === 'fixed' ? 'fixed' : 'pct';
@@ -27872,14 +27869,7 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
     }
   }
 
-  if (record.notes) {
-    y += 12;
-    const noteH = doc.heightOfString(richTextToPlain(record.notes), { width: 495 });
-    y = ensurePdfSpace(doc, y, noteH + 30, ctx);
-    doc.roundedRect(40, y, 515, noteH + 20, 8).fill('#F7F8FC');
-    renderRichText(doc, record.notes, 50, y + 10, 495, { color: '#374151' });
-    y += noteH + 30;
-  }
+  if (record.notes) y = pdfDrawPlainNote(doc, y + 12, record.notes, ctx, true);
 
   if (!isInvoice && record.status === 'accepted' && record.signed_name) {
     y = ensurePdfSpace(doc, y, 78, ctx);
