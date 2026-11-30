@@ -26029,7 +26029,7 @@ app.post('/api/quotes', auth, panelAccess('quotes'), asyncRoute(async (req, res)
   const r = await pool.query(`
     INSERT INTO quotes (quote_number,job_number,job_name,job_id,customer_id,customer_address,customer_phone,customer_email,status,subtotal,tax_rate,tax_amount,total,notes,top_note,internal_note,valid_until,created_by,discount_pct,discount_type,accept_token,crm_lead_id,crm_opportunity_id,created_via,ai_chat_transcript)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'draft',$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING id
-  `, [quoteNumber, jobNumber, b.job_name || null, b.job_id || null, resolvedCustomerId, b.customer_address || null, b.customer_phone || null, b.customer_email || null, totals.subtotal, taxRate, totals.taxAmount, totals.total, b.notes ? sanitizeRichText(b.notes) : null, b.top_note ? sanitizeRichText(b.top_note) : null, b.internal_note || null, b.valid_until || null, req.user.id, discountPct, discountType, acceptToken, crmLeadId, crmOpportunityId, createdVia, aiChatTranscript]);
+  `, [quoteNumber, jobNumber, b.job_name || null, b.job_id || null, resolvedCustomerId, b.customer_address || null, b.customer_phone || null, b.customer_email || null, totals.subtotal, taxRate, totals.taxAmount, totals.total, b.notes ? sanitizeRichText(b.notes) : null, b.top_note ? sanitizeRichText(b.top_note) : null, b.internal_note || null, b.valid_until || quoteDefaultValidUntil(), req.user.id, discountPct, discountType, acceptToken, crmLeadId, crmOpportunityId, createdVia, aiChatTranscript]);
   await saveQuoteLines(r.rows[0].id, b.lines);
   if (b.end_date || b.duration_days) await pool.query('UPDATE quotes SET end_date=$1, duration_days=$2 WHERE id=$3', [b.end_date || null, b.duration_days ? String(b.duration_days).slice(0, 40) : null, r.rows[0].id]);
   if (Array.isArray(b.options) && b.options.length) {
@@ -27663,6 +27663,8 @@ function pdfDrawPlainNote(doc, y, html, ctx, isBottom) {
   renderRichText(doc, html, 40, y + 4, 515, { color: isBottom ? '#5B6470' : '#374151' });
   return Math.max(y + noteH + 22, (doc.y || 0) + 12);
 }
+// v2.98.2 — tilbud er som standard gyldige i 6 måneder
+function quoteDefaultValidUntil() { const d = new Date(); d.setMonth(d.getMonth() + 6); return d.toISOString().slice(0, 10); }
 function pdfLongDate(d) { const m = String(d || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return String(d || ''); return (+m[3]) + '. ' + ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'][+m[2] - 1] + ' ' + m[1]; }
 // v2.98.1 — tidsplan-bjælke (design A): Varighed · Aftalt slutdato · Tilbuddet gælder til
 function drawPdfPlanBar(doc, y, record) {
@@ -28930,6 +28932,11 @@ async function runScheduledDocSends() {
   } finally { schedSendRunning = false; }
 }
 app.post('/api/quotes/:id/send', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
+  // v2.98.2 — Martin: varighed skal være udfyldt, før et (nyt) tilbud kan sendes
+  {
+    const qv = await pgOne('SELECT duration_days, created_at, status FROM quotes WHERE id=$1', [req.params.id]);
+    if (qv && !pdfIsLegacy(qv) && !String(qv.duration_days || '').trim()) return res.status(400).json({ error: 'Udfyld "Varighed (hverdage)" på tilbuddet, før det sendes.' });
+  }
   if (req.body && req.body.send_at) return scheduleDocSend('quote', req, res);
   const quote = await loadQuoteFull(req.params.id);
   if (!quote) return res.status(404).json({ error: 'Tilbuddet blev ikke fundet' });

@@ -6305,7 +6305,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.98.1 · 2026-11-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v2.98.2 · 2026-11-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8459,7 +8459,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         <!-- v2.98.0 — forventet varighed + aftalt slutdato (bruges af tidsgarantien på projekter over 150.000 kr. ekskl. moms) -->
         <div class="qe-field-row" id="qe-plan-row">
           <div><label class="qe-label">Varighed (hverdage)</label><input id="qe-duration" class="qe-input" placeholder="fx 5–7"></div>
-          <div><label class="qe-label">Aftalt slutdato</label><input id="qe-end-date" type="date" class="qe-input"><div id="qe-end-hint" style="display:none;margin-top:4px;font-size:11.5px;color:#B45309">Tilbuddet er over 150.000 kr. ekskl. moms – sæt en slutdato, så tidsgarantien har en dato at gælde fra.</div></div>
+          <div id="qe-end-wrap"><label class="qe-label">Aftalt slutdato</label><input id="qe-end-date" type="date" class="qe-input"><div id="qe-end-hint" style="display:none;margin-top:4px;font-size:11.5px;color:#B45309">Tilbuddet er over 150.000 kr. ekskl. moms – sæt den aftalte slutdato, når opstarten er aftalt med kunden (tidsgarantien gælder fra den).</div></div>
+          <div id="qe-end-later" style="align-self:end;font-size:12px;color:#6B7280;padding-bottom:10px">Aftalt slutdato sættes, når kunden har accepteret, og I har aftalt opstart.</div>
         </div>
         <!-- RUNDE T (Martins ønske: "Vælg opportunity/lead ved manuel
              tilbudsoprettelse ... jeg tænker det fint alle dele af programmet
@@ -29338,7 +29339,18 @@ async function bind(){
   document.getElementById('close-doc-send').onclick=function(){closeModal('doc-send-modal');};
   document.getElementById('doc-send-confirm-btn').onclick=confirmDocSend;
   document.getElementById('doc-send-template').addEventListener('change',docSendUpdatePreview);
-  document.getElementById('qe-send-btn').addEventListener('click',function(){if(qeState.id)openDocSendModal('quote',qeState.id);});
+  document.getElementById('qe-send-btn').addEventListener('click',async function(){
+    if(!qeState.id)return;
+    // v2.98.2 — varighed skal udfyldes før afsendelse (ikke på tilbud sendt før designskiftet)
+    var dur=document.getElementById('qe-duration');
+    if(!qeState.legacyDesign&&dur&&!dur.value.trim()){
+      dur.style.borderColor='#DC2626';dur.focus();dur.scrollIntoView({block:'center',behavior:'smooth'});
+      toast('Udfyld "Varighed (hverdage)" før tilbuddet sendes – fx 5–7','⚠️');
+      setTimeout(function(){dur.style.borderColor='';},4000);return;
+    }
+    try{var _p=qeAutoSave();if(_p&&_p.then)await _p;}catch(e){}
+    openDocSendModal('quote',qeState.id);
+  });
   document.getElementById('iv-send-btn').addEventListener('click',function(){if(ivState.id)openDocSendModal('invoice',ivState.id);});
   document.getElementById('iv-dunning-btn').addEventListener('click',function(){if(ivState.id)openDunningSendModal(ivState.id);});
   document.getElementById('close-dunning-send').onclick=function(){closeModal('dunning-send-modal');};
@@ -42049,7 +42061,7 @@ async function openQuoteEditor(id,prefillCustomer){
   document.getElementById('qe-customer-address').value='';
   document.getElementById('qe-customer-phone').value='';
   document.getElementById('qe-customer-email').value='';
-  document.getElementById('qe-valid-until').value='';
+  document.getElementById('qe-valid-until').value=qeDefaultValidUntil();
   document.getElementById('qe-duration').value='';document.getElementById('qe-end-date').value='';
   document.getElementById('qe-doc-discount').value=0;
   document.getElementById('qe-doc-discount-type').value='pct';
@@ -42111,7 +42123,7 @@ async function openQuoteEditor(id,prefillCustomer){
     document.getElementById('qe-customer-address').value=qd.customer_address||'';
     document.getElementById('qe-customer-phone').value=qd.customer_phone||'';
     document.getElementById('qe-customer-email').value=qd.customer_email||'';
-    document.getElementById('qe-valid-until').value=qd.valid_until||'';
+    document.getElementById('qe-valid-until').value=qd.valid_until||(qd.status==='draft'?qeDefaultValidUntil():'');
     document.getElementById('qe-duration').value=qd.duration_days||'';document.getElementById('qe-end-date').value=qd.end_date||'';
     document.getElementById('qe-doc-discount').value=Number(qd.discount_pct)||0;
     document.getElementById('qe-doc-discount-type').value=qd.discount_type==='fixed'?'fixed':'pct';
@@ -42956,6 +42968,8 @@ function qeTrustPreviewHtml(total){
     +'<div class="qe-tr-grid">'+items.map(function(it){return '<div class="qe-tr-card"><div class="qe-tr-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ic[it[0]]+'</svg></div><b>'+it[1]+'</b><span>'+it[2]+'</span></div>';}).join('')+'</div>'
     +(tg?'<div class="qe-tr-note">*Tidsgarantien gælder projekter over 150.000 kr. ekskl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.</div>':'')+'</div>';
 }
+// v2.98.2 — tilbud er som standard gyldige 6 måneder frem
+function qeDefaultValidUntil(){var d=new Date();d.setMonth(d.getMonth()+6);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function qeRenderPreview(){
   qeAdjustPreviewHeight();
   var t=qeComputeTotals();
@@ -42977,7 +42991,11 @@ function qeRenderPreview(){
     if(validUntil)qePlanCells.push(['Tilbuddet gælder til',qeLong(validUntil)]);
   }
   var qePlanHtml=qePlanCells.length?'<div class="qe-plan">'+qePlanCells.map(function(c){return '<div><small>'+esc(c[0])+'</small><b>'+esc(c[1])+'</b></div>';}).join('')+'</div>':'';
-  var qeHint=document.getElementById('qe-end-hint');if(qeHint)qeHint.style.display=(!qeState.directInvoice&&!qeEnd&&Number(t.subtotal)>=150000)?'':'none';
+  // v2.98.2 — slutdato kun når tilbuddet er accepteret (eller allerede har en)
+  var qeEndOk=qeEnd||['accepted','converted','invoiced','partially_invoiced'].indexOf(qeState.lastStatus)>=0;
+  var qeEw=document.getElementById('qe-end-wrap'),qeEl=document.getElementById('qe-end-later');
+  if(qeEw)qeEw.style.display=qeEndOk?'':'none';if(qeEl)qeEl.style.display=(qeEndOk||qeState.directInvoice)?'none':'';
+  var qeHint=document.getElementById('qe-end-hint');if(qeHint)qeHint.style.display=(!qeState.directInvoice&&qeEndOk&&!qeEnd&&Number(t.subtotal)>=150000)?'':'none';
   var notes=document.getElementById('qe-notes').value.trim();
   var topNote=document.getElementById('qe-top-note').value.trim();
   var docTypeLabel=qeState.directInvoice?'Faktura':'Tilbud';
