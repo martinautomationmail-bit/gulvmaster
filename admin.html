@@ -3,7 +3,22 @@
 <head>
 <!-- v3.3.0 — Menu B (navb-ui.js): skjul den gamle sidebar på computer indtil den nye menu er tegnet; fallback efter 3 s hvis scriptet ikke loader. -->
 <script>if(window.matchMedia&&matchMedia('(min-width:901px)').matches){document.documentElement.classList.add('navb-pending');setTimeout(function(){document.documentElement.classList.remove('navb-pending')},3000);}</script>
-<style>html.navb-pending #app-sidebar{visibility:hidden}</style>
+<style>html.navb-pending #app-sidebar{visibility:hidden}
+/* v3.10.0 — Opgavepool A: én linje (søg + filter-ikon + grøn +) */
+#opgavepool-panel .pa-head{display:flex;align-items:baseline;gap:8px}
+#opgavepool-panel .pa-head .panel-title{font-size:16px;font-weight:700;letter-spacing:-.01em;color:#13211A}
+#opgavepool-panel .pa-count{margin-left:auto;font-size:12px;color:#8A9A8E;font-weight:500}
+#opgavepool-panel .pa-bar{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+#opgavepool-panel .pa-search{flex:1;position:relative;margin:0!important;min-width:0}
+#opgavepool-panel .pa-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#8A9A8E;pointer-events:none}
+#opgavepool-panel .pa-search input{width:100%;height:36px;border:1px solid #E5E1D8!important;border-radius:10px!important;background:#fff!important;padding:0 10px 0 33px!important;font-size:13px;box-shadow:none!important;background-image:none!important}
+#opgavepool-panel .pa-search input:focus{border-color:#003509!important;outline:0;box-shadow:0 0 0 3px #EEF5F0!important}
+#opgavepool-panel .pa-btnwrap{flex-shrink:0}
+#opgavepool-panel .pa-ico{width:36px;height:36px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;border-radius:10px!important;border:1px solid #E5E1D8!important;background:#fff!important;color:#13211A!important;box-shadow:none!important}
+#opgavepool-panel .pa-ico:hover{border-color:#C9C4B8!important}
+#opgavepool-panel .pa-add{background:#003509!important;border-color:#003509!important;color:#fff!important}
+#opgavepool-panel .pa-add:hover{background:#0B4A16!important}
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gulv Master — Planlægning</title>
@@ -6443,7 +6458,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.9.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.10.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10708,11 +10723,11 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
          #page-plan) kan afgrænses PRÆCIST til denne sidebar, uden at røre de
          delte .btn/.search/.panel-klasser andre (ældre) steder i appen bruger. -->
     <aside class="panel" id="opgavepool-panel">
-      <div class="panel-head">
-        <span class="panel-title">📥 Opgavepool</span>
+      <div class="panel-head pa-head">
+        <span class="panel-title">Opgavepool</span><span class="pa-count" id="pa-count"></span>
       </div>
       <div class="panel-body">
-        <div class="pool-search-wrap"><input id="plan-search" class="search" placeholder="Søg kunde eller opgave"></div>
+        <div class="pa-bar"><div class="pool-search-wrap pa-search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="plan-search" class="search" placeholder="Søg kunde eller opgave"></div>
         <!-- RUNDE H #24 — Martins ønske: pool-værktøjslinjen skal ned på 2
              knapper i alt. "👥 Pr. kunde"-fladliste-skiftet er fjernet helt
              (poolen viser nu ALTID gruppering pr. kunde, se poolGroupedMode.plan
@@ -10725,10 +10740,18 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         <!-- RUNDE H #223c: knapperne stod tidligere side om side (flex-row) og
              blev for tætte/klemte på den smalle pool-spalte — Martins ønske var
              at de i stedet skal stå under hinanden, hver i fuld bredde. -->
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px">
-          <div class="navdrop" id="pool-add-dropdown" style="position:relative">
-            <button class="btn small primary" id="pool-add-btn" type="button" style="width:100%">+ Book / Opgave ▾</button>
-            <div class="navdrop-menu" id="pool-add-menu" style="left:0;right:auto;width:100%;min-width:0">
+        <div class="navdrop pa-btnwrap" id="pool-filter-dropdown" style="position:relative">
+            <button class="btn small pa-ico" id="pool-filter-btn" type="button" title="Filtre" aria-label="Filtre"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+            <div class="navdrop-menu pool-filter-panel" id="pool-filter-menu" style="right:0;left:auto;width:270px;padding:12px">
+              <div class="filter-row" id="plan-status-filters"></div>
+              <div class="filter-row" id="plan-type-filters"></div>
+              <div class="filter-row" id="plan-projecttype-filters"></div>
+              <div class="filter-row" id="plan-date-filter-row"></div>
+            </div>
+          </div>
+          <div class="navdrop pa-btnwrap" id="pool-add-dropdown" style="position:relative">
+            <button class="btn small primary pa-ico pa-add" id="pool-add-btn" type="button" title="Book / opgave" aria-label="Book eller opret opgave"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
+            <div class="navdrop-menu" id="pool-add-menu" style="right:0;left:auto;width:230px;min-width:0">
               <a class="navdrop-item" href="#" id="pool-add-manual-item">📝 Manuel opgave</a>
               <a class="navdrop-item" href="#" id="pool-add-visit-item">📅 Book kundebesøg</a>
               <a class="navdrop-item" href="#" id="pool-add-rework-item">🔧 Fejl &amp; mangler på en sag</a>
@@ -10740,23 +10763,6 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
                    POST /api/tasks/quick og dens source='manual_quick'-
                    udelukkelse i GET /api/tasks. -->
               <a class="navdrop-item" href="#" id="pool-add-quick-item">⚡ Hurtig opgave</a>
-            </div>
-          </div>
-          <div class="navdrop" id="pool-filter-dropdown" style="position:relative">
-            <button class="btn small" id="pool-filter-btn" type="button" style="width:100%">🔍 Filtre ▾</button>
-            <!-- RUNDE Æ (Martins ønske: "det ikke pænt nok opsat, du behøver
-                 heller ikke tekst over hver knap") — de fire STATUS/FAG/PROJEKT
-                 TYPE/PERIODE-overskrifter er fjernet; knappernes egen tekst siger
-                 allerede hvad de filtrerer på ("Status: Alle" osv.), og hints
-                 (fx "fra sagen" på Projekt type) er flyttet til et title-tooltip
-                 i stedet for en fast linje tekst. Alle fire filtre står nu i én
-                 kompakt, ombrydende chip-række (se .pool-filter-panel .filter-row)
-                 i stedet for fire fuld-bredde knapper stablet ovenpå hinanden. -->
-            <div class="navdrop-menu pool-filter-panel" id="pool-filter-menu" style="left:0;right:auto;width:270px;padding:12px">
-              <div class="filter-row" id="plan-status-filters"></div>
-              <div class="filter-row" id="plan-type-filters"></div>
-              <div class="filter-row" id="plan-projecttype-filters"></div>
-              <div class="filter-row" id="plan-date-filter-row"></div>
             </div>
           </div>
         </div>
@@ -16044,6 +16050,7 @@ function renderPool(scope){
   var monthBar='';
   if(poolMonthLimitActive(scope)){
     var mr=poolMonthRange(scope),allCount=list.length;
+    if(scope==='plan'){var _pc=document.getElementById('pa-count');if(_pc)_pc.textContent=allCount+' opgave'+(allCount===1?'':'r');}
     var inMonth=list.filter(function(t){
       if(!t.start_date)return false;
       var a=String(t.start_date).slice(0,10),b=String(t.end_date||t.start_date).slice(0,10);
@@ -29760,7 +29767,7 @@ async function bind(){
   (function(){
     var dd=document.getElementById('pool-add-dropdown');
     if(!dd)return;
-    document.getElementById('pool-add-btn').addEventListener('click',function(e){e.stopPropagation();document.getElementById('pool-add-menu').classList.toggle('open');});
+    document.getElementById('pool-add-btn').addEventListener('click',function(e){e.stopPropagation();document.getElementById('pool-filter-menu').classList.remove('open');document.getElementById('pool-add-menu').classList.toggle('open');});
     document.getElementById('pool-add-manual-item').addEventListener('click',function(e){e.preventDefault();document.getElementById('pool-add-menu').classList.remove('open');openManual();});
     document.getElementById('pool-add-visit-item').addEventListener('click',function(e){e.preventDefault();document.getElementById('pool-add-menu').classList.remove('open');openVisitBookModal();});
     document.getElementById('pool-add-rework-item').addEventListener('click',function(e){e.preventDefault();document.getElementById('pool-add-menu').classList.remove('open');openReworkModal({});});
@@ -29771,7 +29778,7 @@ async function bind(){
   (function(){
     var dd=document.getElementById('pool-filter-dropdown');
     if(!dd)return;
-    document.getElementById('pool-filter-btn').addEventListener('click',function(e){e.stopPropagation();document.getElementById('pool-filter-menu').classList.toggle('open');});
+    document.getElementById('pool-filter-btn').addEventListener('click',function(e){e.stopPropagation();document.getElementById('pool-add-menu').classList.remove('open');document.getElementById('pool-filter-menu').classList.toggle('open');});
   })();
   document.addEventListener('click',function(e){
     if(!e.target.closest('#pool-add-dropdown'))document.getElementById('pool-add-menu').classList.remove('open');
@@ -33138,7 +33145,8 @@ function cdaNextBox(ic,title,sub,btns,tone){
   return '<div class="cda-next '+(tone||'')+'"><div class="cda-nic">'+ic+'</div><div class="cda-nb"><b>'+title+'</b><div>'+sub+'</div></div>'+btns+'</div>';
 }
 function cdaRenderNext(){
-  var el=document.getElementById('cda-next');if(!el||!cdCurrent)return;
+  var el=document.getElementById('cda-next');if(el){el.innerHTML='';el.hidden=true;el.style.display='none';}return; // v3.10.0 — Næste skridt fjernet (Martin: ingen bruger den)
+  if(!el||!cdCurrent)return;
   var out=[];
   var today=iso(new Date());
   var open=cdTasks.filter(function(t){return !t.done;}).sort(function(a,b){return String(a.due_date||'9999').localeCompare(String(b.due_date||'9999'));});
