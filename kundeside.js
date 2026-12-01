@@ -245,8 +245,8 @@ module.exports = function (deps) {
 <style>
 *{box-sizing:border-box}body{margin:0;background:#FBFAF7;color:#13211A;font-family:'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .app{max-width:560px;margin:0 auto;padding:0 20px calc(96px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 8px}.top img{max-height:34px;max-width:170px;object-fit:contain}.top .wm{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:22px}.top small{font-size:12px;color:#5F6B62}
-h1{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:36px;line-height:1.02;margin:6px 0 4px}.lead{font-size:14px;color:#5F6B62;margin:0 0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0 8px}.top img{max-height:34px;max-width:170px;object-fit:contain;mix-blend-mode:multiply;background:transparent}.top .wm{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:22px}.top small{font-size:12px;color:#5F6B62}
+h1{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:36px;line-height:1.02;margin:6px 0 4px}.tab>div:first-child>h1,.tab>h1{margin-top:28px}.lead{font-size:14px;color:#5F6B62;margin:0 0 18px}
 h2{font-size:17px;font-weight:700;margin:0;letter-spacing:-.01em}
 .tab{display:none;flex-direction:column;gap:18px}.tab.on{display:flex}
 .card{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:16px}
