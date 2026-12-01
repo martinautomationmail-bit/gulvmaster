@@ -6762,6 +6762,53 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #page-crmp-detail #crmpx-view-files #crmpx-photoreq-new-btn{background:#003509!important;border-color:#003509!important;color:#fff!important}
 #page-crmp-detail .cu-drop{border:1.5px dashed #DCD6C9;border-radius:16px;padding:14px;min-height:120px}
 #crmpx-files-grid>:only-child{grid-column:1/-1;max-width:none!important;font-size:13.5px;color:#5F6B62}
+/* v3.19.1 — venstre kolonne, kundekort, besøg, noter */
+#page-crmp-detail .crx-hide{display:none!important}
+#page-crmp-detail.crx-opp #crx-om-panel{display:none!important}
+.crx-value{display:none;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#5F6B62}
+#page-crmp-detail.crx-opp .crx-value{display:inline-flex}
+#page-crmp-detail .crx-value input{width:120px!important;flex:none!important;height:30px!important;border:1px solid #E5E1D8!important;border-radius:8px!important;padding:0 8px!important;font:700 14px 'DM Sans',sans-serif!important;color:#13211A!important;background:#fff!important;margin:0!important}
+#page-crmp-detail .crmpx-contact-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F4F1EA}
+#page-crmp-detail .crmpx-contact-row:first-child{border-top:0}
+#page-crmp-detail .crmpx-contact-icon{width:32px;height:32px;border-radius:9px;background:#F4F2EC;display:inline-flex;align-items:center;justify-content:center;color:#3E4A42;flex-shrink:0;font-size:0}
+#page-crmp-detail .crmpx-contact-input{flex:1;min-width:0;border:1px solid transparent!important;background:transparent!important;font:600 14px 'DM Sans',sans-serif!important;padding:4px 6px!important;box-shadow:none!important}
+#page-crmp-detail .crmpx-contact-input:hover,#page-crmp-detail .crmpx-contact-input:focus{border-color:#E5E1D8!important;background:#fff!important}
+#page-crmp-detail .crmpx-mini-card{background:#fff!important;border:0!important;padding:0!important;cursor:pointer}
+#page-crmp-detail .crmpx-mini-card:hover .crmpx-mini-card-name{color:#003509;text-decoration:underline}
+#page-crmp-detail .crmpx-mini-avatar{width:40px!important;height:40px!important;border-radius:50%!important;background:#EEF5F0!important;color:#003509!important;font-weight:700!important;font-size:14px!important;display:inline-flex;align-items:center;justify-content:center}
+#page-crmp-detail .crmpx-mini-card-name{font-size:15px!important;font-weight:700!important}
+#page-crmp-detail .crmpx-mini-card-row{font-size:0!important;margin:0}
+#page-crmp-detail .crmpx-mini-card-row::after{content:'Åbn kundekort →';font-size:13px;font-weight:600;color:#003509}
+#page-crmp-detail .crmpx-mini-card-top{margin-bottom:4px!important}
+#page-crmp-detail .crmpx-mini-card-stats{display:grid!important;grid-template-columns:repeat(4,1fr);gap:0!important;margin-top:14px!important;border:1px solid #F0EDE6;border-radius:12px;overflow:hidden}
+#page-crmp-detail .crmpx-mini-stat{background:#FBFAF7!important;border-radius:0!important;padding:10px!important;border-left:1px solid #F0EDE6}
+#page-crmp-detail .crmpx-mini-stat:first-child{border-left:0}
+#page-crmp-detail .crmpx-mini-stat b{font-size:15px!important;font-weight:700!important}
+#page-crmp-detail .crmpx-mini-stat span{font-size:11.5px;color:#5F6B62}
+#page-crmp-detail .crmpx-visit-card{background:#FBFAF7!important;border:1px solid #F0EDE6!important;border-radius:12px!important;padding:12px 14px!important;box-shadow:none!important;margin-bottom:10px}
+#page-crmp-detail .crmpx-visit-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#page-crmp-detail .crmpx-visit-date{font-weight:700;font-size:13.5px;display:inline-flex;gap:8px;align-items:center}
+#page-crmp-detail .crmpx-visit-by{font-size:12.5px;color:#5F6B62}
+#page-crmp-detail .crmpx-visit-kv{display:grid!important;grid-template-columns:1fr 1fr;gap:6px 12px}
+#page-crmp-detail .crmpx-visit-kv-item span{display:block;font-size:11.5px;color:#5F6B62}
+#page-crmp-detail .crmpx-visit-kv-item b{font-size:13px}
+#page-crmp-detail .crmpx-visit-photos{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+#page-crmp-detail .crmpx-visit-thumb img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+#page-crmp-detail .vtag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px}
+#page-crmp-detail .crmpx-task-add-toggle{background:none;border:0;color:#003509;font:600 13px 'DM Sans',sans-serif;padding:8px 0 0;cursor:pointer}
+#crmpx-view-notes{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:16px 20px;max-width:900px}
+#crmpx-view-notes>div:first-child{margin-bottom:6px!important}
+.crx-composer{display:flex;gap:8px;align-items:flex-start;border:1px solid #E5E1D8;border-radius:12px;padding:6px 6px 6px 14px;background:#fff}
+.crx-composer textarea{flex:1;border:0!important;outline:0;box-shadow:none!important;padding:8px 0!important;font:400 14px 'DM Sans',sans-serif!important;resize:none;min-height:24px;background:transparent!important}
+.crx-composer .btn{background:#003509!important;border-color:#003509!important;color:#fff!important;border-radius:9px!important;height:34px;font:600 13px 'DM Sans',sans-serif!important}
+#page-crmp-detail .crx-note{display:flex;gap:12px;padding:14px 0!important;border-top:1px solid #F4F1EA!important;border-bottom:0!important;background:transparent!important}
+#page-crmp-detail .crx-note-av{width:32px!important;height:32px!important;border-radius:50%!important;background:#EEF5F0!important;color:#003509!important;font:700 12px 'DM Sans',sans-serif!important;display:flex!important;align-items:center;justify-content:center;flex-shrink:0}
+#page-crmp-detail .crx-note-av.cust{background:#EAF1FB!important;color:#1F4E8C!important}
+#page-crmp-detail .crx-note .cd-note-body{flex:1;font-size:14px;color:#13211A;white-space:pre-line;line-height:1.5}
+#page-crmp-detail .crx-note .cd-note-meta{font-size:12.5px;color:#5F6B62;margin-top:4px}
+#page-crmp-detail .crx-note .cd-note-actions{opacity:0;transition:opacity .12s}
+#page-crmp-detail .crx-note:hover .cd-note-actions{opacity:1}
+#page-crmp-detail .crx-note .cd-note-actions .qz-icon-btn{border:0!important;background:transparent!important;color:#8A9A8E}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7001,7 +7048,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.19.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.19.1 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10077,8 +10124,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
        begge dele, ikke en erstatning af den ene med den anden. -->
   <div id="crmpx-view-notes" style="display:none">
     <div style="margin-bottom:14px">
-      <textarea id="crmpx-notes-new" class="tld-input" rows="2" placeholder="Skriv en note..."></textarea>
-      <div style="margin-top:6px;text-align:right"><button class="btn small" type="button" id="crmpx-notes-add-btn">+ Tilføj note</button></div>
+      <div class="crx-composer"><textarea id="crmpx-notes-new" class="tld-input" rows="1" placeholder="Skriv en note…"></textarea><button class="btn small" type="button" id="crmpx-notes-add-btn">Gem note</button></div>
     </div>
     <div id="crmpx-notes-list"></div>
   </div>
@@ -35789,12 +35835,13 @@ function crmpxRenderCustomerNotes(){
     var edited=n.updated_at&&n.updated_at!==n.created_at;
     // RUNDE BO — se cdRenderNotes-kommentaren, samme is_customer_note-flag/visning.
     var isCustomer=!!n.is_customer_note;
-    return '<div class="cd-note-item" data-note-id="'+n.id+'">'
-      +'<div class="cd-note-icon">'+(isCustomer?'🙋':'📝')+'</div>'
+    var nm=isCustomer?'Kunden':(n.user_name||'System');var ini=nm.split(/\s+/).map(function(w){return w[0]||'';}).slice(0,2).join('').toUpperCase();
+    return '<div class="cd-note-item crx-note" data-note-id="'+n.id+'">'
+      +'<div class="cd-note-icon crx-note-av'+(isCustomer?' cust':'')+'">'+esc(ini)+'</div>'
       +'<div class="cd-note-body">'+esc(n.body)+'<div class="cd-note-meta">'+(isCustomer?'<span class="cd-note-customer-tag">Kunden</span>':esc(n.user_name||'System'))+' · '+esc(fmtDaDate(n.created_at))+(edited?' · <span class="cd-note-meta-edited">redigeret</span>':'')+'</div></div>'
       +'<div class="cd-note-actions"><button class="qz-icon-btn" data-crmpx-note-act="edit" type="button" title="Redigér">✎</button><button class="qz-icon-btn" data-crmpx-note-act="delete" type="button" title="Slet">🗑</button></div>'
       +'</div>';
-  }).join(''):'<div class="crmpx-empty">Ingen noter endnu — tilføj den første ovenfor</div>';
+  }).join(''):'<div class="crmpx-empty">Ingen noter endnu</div>';
 }
 // RUNDE CR (Martin: "hvis jeg trykker på noter men den kommer ikke under
 // noter ved aktivitet ... jeg skal op og trykke på knappen note ved siden
@@ -35871,6 +35918,7 @@ async function openCrmpDetail(entityType,id){
   var d=await api(endpoint);
   if(!d||d.error){toast('Kunne ikke hente','❌');return;}
   crmpDetailEntity={type:entityType,id:id,data:d};
+  document.getElementById('page-crmp-detail').classList.toggle('crx-opp',entityType==='opportunity');
   // RUNDE L — "+ Tilføj opgave"-formularen skal altid starte skjult ved en frisk
   // åbning af et lead/en opportunity (crmpxLoadTasks kaldes også ved genindlæsning
   // efter tilføj/slet, hvor den IKKE skal nulstilles, så det kun sker her).
@@ -36200,6 +36248,22 @@ function crxDecorate(){
   var first=pg.querySelector('.crmpx-col-left .crmpx-panel h3');if(first){first.innerHTML='';first.appendChild(document.createTextNode('Kontakt'));}
   var left=pg.querySelector('.crmpx-col-left'),fp=left&&left.querySelector('.crmpx-panel');
   if(fp){var est=document.createElement('div');est.className='crmpx-panel';est.id='crx-est-panel';est.style.display='none';fp.parentNode.insertBefore(est,fp.nextSibling);}
+  try{
+    var om=left.querySelector('.crmpx-panel');om.id='crx-om-panel';
+    ['crmpx-owner','crmpx-note','crmpx-probability'].forEach(function(id){var x=document.getElementById(id);var sec=x&&x.closest('.tld-section');if(sec)sec.classList.add('crx-hide');});
+    var order=['crx-om-panel','crmpx-contact-panel','crmpx-customer-panel','crx-est-panel','crmpx-visits-panel'];
+    var tasksP=document.getElementById('crmpx-tasks-list');tasksP=tasksP&&tasksP.closest('.crmpx-panel');if(tasksP)tasksP.id=tasksP.id||'crx-tasks-panel';
+    order=order.concat(['crx-tasks-panel','crmpx-opps-panel','crmpx-cf-panel']);
+    order.forEach(function(id){var x=document.getElementById(id);if(x&&x.parentNode===left)left.appendChild(x);});
+    [].slice.call(left.children).forEach(function(x){if(order.indexOf(x.id)<0)left.appendChild(x);});
+    var cp=document.getElementById('crmpx-contact-panel');var ch=cp&&cp.querySelector('h3');if(ch){ch.innerHTML='';ch.appendChild(document.createTextNode('Kontakt'));}
+    var val=document.getElementById('crmpx-value'),sub=document.getElementById('crmpx-sub');
+    if(val&&sub){var w=document.createElement('label');w.className='crx-value';w.innerHTML='<span>Værdi</span>';w.appendChild(val);w.insertAdjacentHTML('beforeend','<span>kr</span>');sub.parentNode.insertBefore(w,sub.nextSibling);val.removeAttribute('style');}
+    var EM={'👤':'user','📞':'phone','📧':'mail','✉️':'mail','📍':'pin','📋':'copy','➕':'plus'};
+    var iconify=function(root){root.querySelectorAll('.crmpx-contact-icon,.crmpx-field-btn').forEach(function(b){var t=b.textContent.trim();if(EM[t])b.innerHTML=crxIcon(EM[t],15);});};
+    var mo=new MutationObserver(function(){mo.disconnect();iconify(pg);mo.observe(pg,{childList:true,subtree:true});});
+    mo.observe(pg,{childList:true,subtree:true});
+  }catch(e){console.error(e);}
   var mic=document.getElementById('crmpx-note-new-mic-btn');if(mic)mic.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   var mb=document.getElementById('crx-more-btn'),mn=document.getElementById('crx-menu');
   if(mb&&mn){mb.addEventListener('click',function(e){e.stopPropagation();mn.classList.toggle('open');});
