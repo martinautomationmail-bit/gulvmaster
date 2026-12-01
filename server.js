@@ -29320,7 +29320,7 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
   const docDiscLabel = docDiscType === 'fixed' ? `${Math.round(Number(quote.discount_pct) || 0).toLocaleString('da-DK')} kr` : `${(Math.round((Number(quote.discount_pct) || 0) * 100) / 100).toLocaleString('da-DK')}%`;
   const rowsHtml = lines.map(l => {
     if (l.line_type === 'text') {
-      return `<tr><td colspan="4" class="ln-textrow">${esc(l.description)}</td></tr>`;
+      return `<tr><td colspan="4" class="ln-textrow">${esc(_rtStripBold(l.description))}</td></tr>`;
     }
     const discType = l.discount_type === 'fixed' ? 'fixed' : 'pct';
     const disc = Number(l.discount_pct) || 0;
@@ -29535,12 +29535,13 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
   /* v3.13.0 — design C: Gulv Master-grøn, varm baggrund, personlig hilsen */
   body{background:#FBFAF7;color:#13211A}
   .card{box-shadow:none;border:1px solid #ECE8DF;border-radius:20px}
-  .doctype{color:#003509}
+  .doctype{color:#003509;font-family:'DM Sans',sans-serif;font-weight:700;font-size:20px;letter-spacing:.04em}
   th{background:#F4F2EC;color:#5F6B62}
   td{border-bottom-color:#F0EDE6}
   .accept-box{border-color:#CFE3D4;background:#F3F8F4}
   .accept-box h3{color:#003509}
-  .accept-btn,.sticky-accept-bar button{background:#003509!important;box-shadow:0 6px 16px rgba(0,53,9,.25)!important}
+  .accept-btn,.sticky-accept-bar button{background:#003509!important;box-shadow:0 6px 16px rgba(0,53,9,.25)!important;font-family:'DM Sans',sans-serif!important;font-size:16px!important;border-radius:12px!important}
+  button,input{font-family:inherit}
   .accept-banner{display:none!important}
   .accepted-box{background:#EEF5F0;border-color:#CFE3D4;color:#003509}
   .gm-hi{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
@@ -29549,9 +29550,9 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
   .gm-hi-name{font-weight:700;font-size:16px}.gm-hi-role{font-size:13px;color:#5F6B62}
   .gm-hi-msg{background:#fff;border:1px solid #ECE8DF;border-radius:4px 20px 20px 20px;padding:18px 20px;font-size:15px;line-height:1.6}
   .gm-hi-msg p{margin:0 0 10px}.gm-hi-msg p:last-child{margin:0}.gm-hi-msg>p:first-child{font-weight:700}
-  .gm-hi-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#003509;color:#fff;border-radius:16px;padding:16px 20px;cursor:pointer}
-  .gm-hi-sum small{display:block;font-size:12.5px;color:#CFE3D4}.gm-hi-sum b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:900;line-height:1}
-  .gm-hi-sum span.go{background:#fff;color:#003509;font-weight:700;font-size:14px;border-radius:10px;padding:11px 16px;white-space:nowrap}
+  .gm-hi-sum{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:#003509;color:#fff;border-radius:16px;padding:20px 22px;cursor:pointer}
+  .gm-hi-sum small{display:block;font-size:13px;color:#CFE3D4;margin-bottom:4px}.gm-hi-sum b{font-family:'DM Sans',sans-serif;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .gm-hi-sum span.go{background:#fff;color:#003509;font-weight:700;font-size:15px;border-radius:12px;padding:13px 20px;white-space:nowrap}
   .gm-contact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .gm-contact a{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border:1px solid #E5E1D8;background:#fff;border-radius:12px;color:#13211A;text-decoration:none;font-weight:700;font-size:15px}
   .gm-contact-lbl{font-size:13px;color:#5F6B62;text-align:center;margin-top:18px}
@@ -29562,9 +29563,9 @@ ${(() => {
   const first = String(quote.job_name || '').trim().split(/\s+/)[0] || '';
   const msg = quote.top_note ? quote.top_note : `<p>Tak for din henvendelse. Her er vores tilbud på opgaven — sig endelig til, hvis du vil have noget ændret.</p>`;
   const av = sender && sender.avatar_url ? `<img class="gm-hi-av" src="${esc(sender.avatar_url)}" alt="">` : `<div class="gm-hi-av">${esc(ini)}</div>`;
-  return `<div class="gm-hi"><div class="gm-hi-who">${av}<div><div class="gm-hi-name">${esc(nm)}</div><div class="gm-hi-role">${sender ? 'Projektleder · ' : ''}${esc(company.name)}</div></div></div>
+  return `<div class="gm-hi"><div class="gm-hi-who">${av}<div><div class="gm-hi-name">${esc(nm)}</div><div class="gm-hi-role">${esc(company.name)}</div></div></div>
   <div class="gm-hi-msg">${first ? `<p>Hej ${esc(first)}</p>` : ''}${msg}</div>
-  ${pending ? `<div class="gm-hi-sum" onclick="scrollToAccept()"><div><small>Dit tilbud inkl. moms</small><b>${krFmtServer(quote.total)}</b></div><span class="go">Se og godkend</span></div>` : ''}</div>`;
+  ${pending ? `<div class="gm-hi-sum" onclick="scrollToAccept()"><div><small>Pris i alt inkl. moms</small><b>${krFmtServer(quote.total)}</b></div><span class="go">Godkend tilbud</span></div>` : ''}</div>`;
 })()}
 ${acceptBannerHtml}
 <div class="card">
