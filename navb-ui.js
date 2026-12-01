@@ -81,6 +81,7 @@ var CSS2=''+
 ' body.navb-on .app-header-sticky{background:transparent!important;box-shadow:none!important;transition:background .2s,box-shadow .2s}'+
 ' body.navb-on .app-header-sticky.tb-scrolled{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(0,0,0,.06)!important}'+
 ' body.navb-on .main{padding-left:clamp(24px,4vw,64px)!important;padding-right:clamp(24px,4vw,64px)!important}'+
+' body.navb-on .main{padding-top:40px!important}body.navb-on.hm-page .main{padding-top:12px!important}'+
 ' body.navb-on .app-header-sticky .nav{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,720px) minmax(0,1fr);grid-template-rows:auto auto;align-items:center;row-gap:8px;column-gap:16px;height:auto!important;padding:14px clamp(24px,4vw,64px) 10px!important;background:transparent!important;border:0!important;box-shadow:none!important}'+
 ' body.navb-on .nav-center{grid-column:2;grid-row:1;flex:none!important}'+
 ' body.navb-on .nav-left{display:none!important}'+
