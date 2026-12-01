@@ -1862,6 +1862,11 @@ body.plan-alt-dragging .prv-bar.dragging,body.plan-alt-dragging .pcv-card.draggi
 .kbx-ghost{border:1px solid #D8DFD9;background:#fff;color:#13211A;border-radius:10px;padding:9px 13px;font:600 13px inherit;font-family:inherit;cursor:pointer}.kbx-ghost:hover{border-color:#003509}
 .kbx-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .kbx-chips{display:flex;gap:6px;flex-wrap:wrap}
+.kbx-types{display:flex;gap:6px;flex-wrap:wrap}
+.kbx-type{display:inline-flex;align-items:center;gap:7px;border:1px solid #E2E7E2;background:#fff;color:#8A9A8E;border-radius:999px;padding:7px 13px;font-weight:600;font-size:13px;font-family:inherit;cursor:pointer}
+.kbx-type i{width:10px;height:10px;border-radius:3px;border:2px solid var(--t);background:transparent}
+.kbx-type.on{color:#13211A;border-color:color-mix(in srgb,var(--t) 35%,#fff);background:color-mix(in srgb,var(--t) 7%,#fff)}.kbx-type.on i{background:var(--t)}
+.kbx-tt{display:inline-block;vertical-align:1px;margin-left:6px;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;color:var(--t);background:color-mix(in srgb,var(--t) 10%,#fff)}
 .kbx-chip{border:1px solid #E2E7E2;background:#fff;color:#33443A;border-radius:999px;padding:7px 13px;font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
 .kbx-chip span{margin-left:6px;color:#8A9A8E;font-weight:500}.kbx-chip.on{background:#13211A;border-color:#13211A;color:#fff}.kbx-chip.on span{color:#B8C7BC}
 .kbx-chip.warn{background:#FFF4E5;border-color:#F6D9AE;color:#8A4B00}.kbx-chip.warn span{color:#B26A00}
@@ -2904,7 +2909,7 @@ body.plan-alt-dragging .ctl-add{display:none}
    CRM-PIPELINE — Kanban-bord (Leads/Sales), Billy-stil. */
 #page-crmp .bly-toolbar-left{gap:8px}
 .crmp-board{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
-.crmp-col{flex:0 0 280px;background:var(--bly-border-soft);border-radius:var(--bly-r-lg);display:flex;flex-direction:column;max-height:calc(100vh - 320px)}
+.crmp-col{flex:0 0 280px;background:#F4F2EC;box-shadow:inset 0 0 0 1px #ECE8DF;border-radius:var(--bly-r-lg);display:flex;flex-direction:column;max-height:calc(100vh - 320px)}
 .crmp-col.drag-over{outline:2px dashed var(--bly-accent);outline-offset:-2px}
 /* KOLONNE-HOVED I PIPELINE-BOARDET — redesignet efter Martins ønske om at
    stage-totalen skal se ud som Close CRM's ("lille label + fed tal, ren
@@ -5588,7 +5593,7 @@ input[type="date"].tld-input,input[type="time"].tld-input{cursor:pointer}
 /* v2.58.0 — Opfølgninger som tavle pr. person */
 .cptb{overflow-x:auto;padding-bottom:6px}
 .cptb-board{display:grid;gap:14px;align-items:start}
-.cptb-col{background:#EEF0F3;border-radius:16px;padding:10px;min-height:120px;transition:box-shadow .15s,background .15s}
+.cptb-col{background:#F4F2EC;box-shadow:inset 0 0 0 1px #ECE8DF;border-radius:16px;padding:10px;min-height:120px;transition:box-shadow .15s,background .15s}
 .cptb-col.drop-on{background:#E0E7FF;box-shadow:inset 0 0 0 2px #6366F1}
 .cptb-colh{display:flex;align-items:center;gap:9px;padding:4px 6px 10px}
 .cptb-colh b{font-size:14px;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6303,8 +6308,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
              hertil fra CRM-dropdown'en (lå der fra den oprindelige "hvem er ude
              hvornår"-tilføjelse). data-page/href uændret, kun placeringen i
              menuen er ny. -->
-        <a class="navdrop-item" href="#kundebesog" data-page="kundebesog" id="kundebesog-tab-btn" data-nav-parent="Besøg">📅 Kundebesøg</a>
-        <a class="navdrop-item" href="#rework" data-page="rework" data-nav-parent="Besøg">🔧 Fejl &amp; mangler</a>
+        <a class="navdrop-item" href="#kundebesog" data-page="kundebesog" id="kundebesog-tab-btn">📅 Besøg</a>
       </div>
     </div>
     <!-- Gantt boede her tidligere — flyttet ned under Projekter som en fane
@@ -6439,7 +6443,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.8.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.9.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9599,17 +9603,18 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
        skridt + en kalendervisning som i Google). Samme id'er og data-*-knapper
        som før, så booking/rapport/færdig/tilbud-givet virker uændret. -->
   <div class="kbx-head">
-    <div><h1 class="kbx-h1">Kundebesøg</h1><div class="kbx-sub">Hvem er ude hvornår — og hvad er næste skridt</div></div>
+    <div><h1 class="kbx-h1">Besøg</h1><div class="kbx-sub">Kundebesøg, kvalitetskontrol og fejl &amp; mangler — samlet ét sted</div></div>
     <div class="kbx-tools">
-      <div class="kbx-seg" id="kb-view-seg"><button type="button" data-kb-view="list" class="on">☰ Liste</button><button type="button" data-kb-view="cal">▦ Kalender</button></div>
+      <div class="kbx-seg" id="kb-view-seg"><button type="button" data-kb-view="cal" class="on">▦ Kalender</button><button type="button" data-kb-view="list">☰ Liste</button></div>
       <button class="kbx-ghost" id="kb-fields-btn" type="button" title="Rediger besøgsrapport-formularen">⚙ Formular</button>
-      <button class="kbx-pri" id="kb-new-btn" type="button">+ Nyt besøg</button>
+      <span class="kbx-more"><button class="kbx-pri" id="kb-new-btn" type="button">+ Nyt besøg ▾</button><span class="kbx-menu" id="kb-new-menu" hidden><button type="button" data-kb-new="kundebesog">Kundebesøg</button><button type="button" data-kb-new="kvalitetskontrol">Kvalitetskontrol</button><button type="button" data-kb-new="rework">Fejl &amp; mangler</button></span></span>
     </div>
   </div>
   <div class="kbx-bar">
-    <div class="kbx-seg" id="kb-type-filter-tabs">
-      <button class="bly-segtab active" data-visit-type="kundebesog" type="button">Kundebesøg</button>
-      <button class="bly-segtab" data-visit-type="kvalitetskontrol" type="button">Kvalitetskontrol</button>
+    <div class="kbx-types" id="kb-type-filter-tabs">
+      <button class="kbx-type on" data-visit-type="kundebesog" type="button" style="--t:#2563EB"><i></i>Kundebesøg</button>
+      <button class="kbx-type on" data-visit-type="kvalitetskontrol" type="button" style="--t:#7C3AED"><i></i>Kvalitetskontrol</button>
+      <button class="kbx-type on" data-visit-type="rework" type="button" style="--t:#E36A2B"><i></i>Fejl &amp; mangler</button>
     </div>
     <div class="kbx-chips" id="kb-filter-row"></div>
   </div>
@@ -19798,7 +19803,7 @@ async function saveQuickTask(){
 // "📅 Book kundebesøg", endnu ikke trukket ud på en medarbejder/dag) —
 // "Ikke planlagt"-bucket'en dækker de sidste.
 var kbData={booked:[],unbooked:[]};
-var kbFilter='upcoming',kbSearch='';
+var kbvFilter='upcoming',kbSearch='';
 var kbCustomDate=null;
 var kbSelectedCustomerId=null;
 var kbInitialized=false;
@@ -19809,7 +19814,10 @@ var kbInitialized=false;
 // en eller anden grund ikke findes) regnes som 'kundebesog', samme default som
 // databasekolonnen selv — se kbRowVisitType.
 var kbTypeFilter='kundebesog';
-function kbRowVisitType(v){return v.visit_type==='kvalitetskontrol'?'kvalitetskontrol':'kundebesog';}
+// v3.9.0 — Besøg-siden viser tre typer på én gang; hver kan slås til/fra.
+var kbTypes={kundebesog:true,kvalitetskontrol:true,rework:true},kbRework=[];
+var KB_TYPE_COL={kundebesog:'#2563EB',kvalitetskontrol:'#7C3AED',rework:'#E36A2B'};
+function kbRowVisitType(v){return v._rework?'rework':(v.visit_type==='kvalitetskontrol'?'kvalitetskontrol':'kundebesog');}
 function initKundebesogPage(){
   // RUNDE EH — "Udfyld rapport"/"⚙️ Rediger besøgsrapport-formular" (se
   // kbOpenVisitReport/vfOpen) bruger #crmpx-visit-modal og dets knapper, hvis
@@ -19824,14 +19832,16 @@ function initKundebesogPage(){
     document.getElementById('kb-type-filter-tabs').addEventListener('click',function(e){
       var b=e.target.closest('[data-visit-type]');
       if(!b)return;
-      kbTypeFilter=b.dataset.visitType;
-      document.querySelectorAll('#kb-type-filter-tabs .bly-segtab').forEach(function(x){x.classList.toggle('active',x.dataset.visitType===kbTypeFilter);});
+      var k=b.dataset.visitType;kbTypes[k]=!kbTypes[k];
+      if(!kbTypes.kundebesog&&!kbTypes.kvalitetskontrol&&!kbTypes.rework){kbTypes[k]=true;}
+      b.classList.toggle('on',kbTypes[k]);
+      if(k!=='rework'&&kbTypes[k])kbTypeFilter=k;
       kbRender();
     });
     document.getElementById('kb-filter-row').addEventListener('click',function(e){
       var b=e.target.closest('[data-kb-filter]');
       if(!b)return;
-      kbFilter=b.dataset.kbFilter;
+      kbvFilter=b.dataset.kbvFilter;
       kbCustomDate=null;
       document.getElementById('kb-custom-date').value='';
       document.getElementById('kb-custom-date-clear').style.display='none';
@@ -19848,7 +19858,11 @@ function initKundebesogPage(){
       this.style.display='none';
       kbRender();
     });
-    document.getElementById('kb-new-btn').addEventListener('click',function(){openKbAssignModal();});
+    document.getElementById('kb-new-btn').addEventListener('click',function(e){e.stopPropagation();var m=document.getElementById('kb-new-menu');m.hidden=!m.hidden;});
+    document.getElementById('kb-new-menu').addEventListener('click',function(e){var b=e.target.closest('[data-kb-new]');if(!b)return;this.hidden=true;
+      if(b.dataset.kbNew==='rework'){openReworkModal({});return;}kbTypeFilter=b.dataset.kbNew;openKbAssignModal();});
+    document.addEventListener('click',function(e){if(!e.target.closest('#kb-new-btn'))document.getElementById('kb-new-menu').hidden=true;});
+    window.addEventListener('gm-rework-changed',function(){kbRefreshIfOpen();});
     document.getElementById('kb-search').addEventListener('input',function(e){kbSearch=e.target.value.trim().toLowerCase();kbRender();});
     document.getElementById('kb-view-seg').addEventListener('click',function(e){
       var b=e.target.closest('[data-kb-view]');if(!b)return;kbView=b.dataset.kbView;
@@ -19865,7 +19879,11 @@ function initKundebesogPage(){
       if(cm){kbCalMode=cm.dataset.kbcalMode;kbRender();return;}
       var cd=e.target.closest('[data-kbcal-day]');
       if(cd){kbView='list';kbCustomDate=cd.dataset.kbcalDay;document.getElementById('kb-custom-date').value=kbCustomDate;document.getElementById('kb-custom-date-clear').style.display='inline-block';document.querySelectorAll('#kb-view-seg [data-kb-view]').forEach(function(x){x.classList.toggle('on',x.dataset.kbView==='list');});kbRender();return;}
-      if(e.target.closest('[data-kbcal-unb]')){kbView='list';kbFilter='unbooked';kbCustomDate=null;document.querySelectorAll('#kb-view-seg [data-kb-view]').forEach(function(x){x.classList.toggle('on',x.dataset.kbView==='list');});kbRender();return;}
+      if(e.target.closest('[data-kbcal-unb]')){kbView='list';kbvFilter='unbooked';kbCustomDate=null;document.querySelectorAll('#kb-view-seg [data-kb-view]').forEach(function(x){x.classList.toggle('on',x.dataset.kbView==='list');});kbRender();return;}
+      var rws=e.target.closest('[data-kbrw-st]');
+      if(rws){api('/api/rework/'+rws.dataset.kbrwId,{method:'PUT',body:JSON.stringify({status:rws.dataset.kbrwSt})}).then(function(r){if(r&&r.ok){toast(rws.dataset.kbrwSt==='done'?'Markeret som rettet':'Genåbnet','✓');kbLoad();}else toast((r&&r.error)||'Kunne ikke gemme','❌');});return;}
+      var rwo=e.target.closest('[data-kbrw-open]');
+      if(rwo&&!e.target.closest('.kbx-dots')){openProjectDetail(+rwo.dataset.kbrwOpen);return;}
       var qg=e.target.closest('[data-kb-quote-given]');
       if(qg){kbToggleQuoteGiven(qg.dataset.kbQuoteGiven,qg.dataset.given!=='1');return;}
       var doneBtn=e.target.closest('[data-kb-done]');
@@ -19902,7 +19920,8 @@ async function kbEditVisit(bookingId){
   openAssign({bookingId:+bookingId});
 }
 async function kbLoad(){
-  var r=await api('/api/customer-visits/overview');
+  var res=await Promise.all([api('/api/customer-visits/overview'),api('/api/rework-overview').catch(function(){return [];})]);
+  var r=res[0];kbRework=Array.isArray(res[1])?res[1]:[];
   kbData=r||{booked:[],unbooked:[]};
   kbRender();
 }
@@ -19937,7 +19956,12 @@ function kbAllRows(){
   // så KPI-tallene i kbRenderFilterRow også kun tæller den valgte type.
   return kbData.booked.map(function(v){return v;}).concat(kbData.unbooked.map(function(v){
     return Object.assign({},v,{_unbooked:true,start_date:v.ref_date});
-  })).filter(function(v){return kbRowVisitType(v)===kbTypeFilter;});
+  })).concat(kbRework.map(function(w){
+    var booked=!!w.booked_date;
+    return {_rework:true,_rw:w,id:'rw'+w.id,rework_id:w.id,project_id:w.project_id,job_name:w.project_name,job_number:w.job_number,job_address:w.customer_address,
+      visit_notes:w.title,start_date:booked?String(w.booked_date).slice(0,10):(w.created_at?String(w.created_at).slice(0,10):null),start_time:w.booked_time,user_name:w.booked_name,
+      user_color:KB_TYPE_COL.rework,_unbooked:!booked,completed_at:w.status==='done'?(w.updated_at||'1'):null,visit_submitted_at:w.reports?1:null,quote_given_at:w.status==='done'?1:null,_rwstatus:w.status};
+  })).filter(function(v){return kbTypes[kbRowVisitType(v)];});
 }
 function kbRenderFilterRow(){
   var box=document.getElementById('kb-filter-row');
@@ -19952,7 +19976,7 @@ function kbRenderFilterRow(){
   ];
   box.innerHTML=buckets.map(function(b){
     var n=rows.filter(function(v){return kbBucketMatch(v,b.key);}).length;
-    var active=!kbCustomDate&&kbFilter===b.key;
+    var active=!kbCustomDate&&kbvFilter===b.key;
     var warn=(b.key==='unbooked'||b.key==='done_noquote')&&n>0;
     return '<button class="kbx-chip'+(active?' on':'')+(warn&&!active?' warn':'')+'" data-kb-filter="'+b.key+'" type="button">'+esc((function(l){l=l.replace('Færdig · ','');return l.charAt(0).toUpperCase()+l.slice(1);})(b.label))+'<span>'+n+'</span></button>';
   }).join('');
@@ -19970,15 +19994,15 @@ function kbRender(){
   }else if(kbCustomDate){
     rows=rows.filter(function(v){return !v._unbooked&&String(v.start_date||'').slice(0,10)===kbCustomDate;});
   } else {
-    rows=rows.filter(function(v){return kbBucketMatch(v,kbFilter);});
+    rows=rows.filter(function(v){return kbBucketMatch(v,kbvFilter);});
   }
-  var doneView=!kbSearch&&!kbCustomDate&&String(kbFilter).indexOf('done')===0;
+  var doneView=!kbSearch&&!kbCustomDate&&String(kbvFilter).indexOf('done')===0;
   rows.sort(function(a,b){
     if(!!a._unbooked!==!!b._unbooked)return a._unbooked?1:-1; // ikke planlagte til sidst
     var c=String(a.start_date||'').localeCompare(String(b.start_date||''))||String(a.start_time||'').localeCompare(String(b.start_time||''));
     return doneView?-c:c; // færdige: nyeste først
   });
-  document.getElementById('kb-count').textContent=rows.length?rows.length+' kundebesøg'+(kbSearch?' · søger i alle':''):'';
+  document.getElementById('kb-count').textContent=rows.length?rows.length+(rows.length===1?' besøg':' besøg')+(kbSearch?' · søger i alle':''):'';
   var lastGroup=null;
   // RUNDE FA (Martin: "ret knappen til højre og alt der sker under
   // kundebesøg — iconer og tekster går ind over linjer") — eget .kb-card-
@@ -19991,6 +20015,7 @@ function kbRender(){
   document.getElementById('kb-toolbar').style.display='';
   var today=iso(new Date());
   document.getElementById('kb-body').innerHTML=rows.length?'<div class="kbx-list">'+rows.map(function(v){
+    if(v._rework)return kbReworkRow(v,today);
     var name=v.job_name||v.customer_name||'(uden navn)';
     var d=String(v.start_date||'').slice(0,10),hasReport=!!v.visit_submitted_at;
     var overdue=!v._unbooked&&!v.completed_at&&d&&d<today;
@@ -20023,15 +20048,27 @@ function kbRender(){
     if(v.customer_phone)menu.push('<a href="tel:'+esc(String(v.customer_phone).replace(/\s+/g,''))+'">Ring '+esc(v.customer_phone)+'</a>');
     var who=v._unbooked?'<span class="kbx-mut">Ikke booket</span>':'<span class="kbx-emp"><i style="background:'+esc(v.user_color||'#9CA3AF')+'"></i>'+esc((v.user_name||'Ingen').split(' ')[0])+'</span>'+(v.start_time?'<span class="kbx-mut"> · '+esc(String(v.start_time).slice(0,5))+'</span>':'');
     return '<div class="kbx-row'+(v._unbooked?'':' kbx-click')+(v.completed_at?' done':'')+'"'+(v._unbooked?'':' data-kb-edit="'+v.id+'"')+'>'+tile
-      +'<div class="kbx-main"><div class="kbx-name" title="'+esc(name)+'">'+esc(name)+'</div><div class="kbx-meta">'+esc([v.job_address,v.customer_phone].filter(Boolean).join(' · ')||'—')+'</div>'+(v.visit_notes?'<div class="kbx-note" title="'+esc(v.visit_notes)+'">'+esc(String(v.visit_notes).replace(/[#*\\]/g,'').replace(/\s+/g,' ').slice(0,160))+'</div>':'')+'</div>'
+      +'<div class="kbx-main"><div class="kbx-name" title="'+esc(name)+'">'+esc(name)+' '+kbTypeTag(kbRowVisitType(v))+'</div><div class="kbx-meta">'+esc([v.job_address,v.customer_phone].filter(Boolean).join(' · ')||'—')+'</div>'+(v.visit_notes?'<div class="kbx-note" title="'+esc(v.visit_notes)+'">'+esc(String(v.visit_notes).replace(/[#*\\]/g,'').replace(/\s+/g,' ').slice(0,160))+'</div>':'')+'</div>'
       +'<div class="kbx-who">'+who+'</div>'
       +'<div><span class="kbx-pill '+st[1]+'">'+st[0]+'</span></div>'
       +'<div class="kbx-act">'+next+'<span class="kbx-more"><button type="button" class="kbx-dots" data-kb-more="1" title="Flere handlinger">⋯</button><span class="kbx-menu" hidden>'+menu.join('')+'</span></span></div>'
       +'</div>';
   }).join('')+'</div>':'<div class="kbx-empty"><b>Ingen kundebesøg her</b>Vælg en anden kategori, eller tryk "+ Nyt besøg".</div>';
 }
+function kbTypeTag(t){var L={kundebesog:'Kundebesøg',kvalitetskontrol:'Kvalitetskontrol',rework:'Fejl & mangler'};return '<span class="kbx-tt" style="--t:'+KB_TYPE_COL[t]+'">'+L[t]+'</span>';}
+function kbReworkRow(v,today){
+  var w=v._rw,d=String(v.start_date||'').slice(0,10),booked=!!w.booked_date,done=w.status==='done',overdue=booked&&!done&&d<today;
+  var tile=!booked?'<div class="kbx-tile grey"><small>IKKE</small><b>–</b></div>':(d===today?'<div class="kbx-tile today"><small>I DAG</small><b>'+date(d).getDate()+'</b></div>':'<div class="kbx-tile'+(overdue?' red':'')+'"><small>'+date(d).toLocaleDateString('da-DK',{month:'short'}).replace('.','').toUpperCase()+'</small><b>'+date(d).getDate()+'</b></div>');
+  var st=done?['Rettet','green']:(w.status==='followup'?['Kræver opfølgning','red']:(booked?['Booket','grey']:['Ikke booket','amber']));
+  var next=done?'<span class="kbx-done">✓ Rettet</span>':'<button type="button" class="kbx-next" data-kbrw-st="done" data-kbrw-id="'+w.id+'">Markér rettet</button>';
+  return '<div class="kbx-row kbx-click'+(done?' done':'')+'" data-kbrw-open="'+w.project_id+'">'+tile
+    +'<div class="kbx-main"><div class="kbx-name">'+esc(w.project_name||'')+' '+kbTypeTag('rework')+'</div><div class="kbx-meta">'+esc([w.job_number,w.customer_address].filter(Boolean).join(' · ')||'—')+'</div><div class="kbx-note">'+esc(w.title)+'</div></div>'
+    +'<div class="kbx-who">'+(booked?'<span class="kbx-emp"><i style="background:'+KB_TYPE_COL.rework+'"></i>'+esc((w.booked_name||'').split(' ')[0])+'</span>'+(w.booked_time?'<span class="kbx-mut"> · '+esc(String(w.booked_time).slice(0,5))+'</span>':''):'<span class="kbx-mut">Ligger i opgavepoolen</span>')+'</div>'
+    +'<div><span class="kbx-pill '+st[1]+'">'+st[0]+'</span></div>'
+    +'<div class="kbx-act">'+next+'<span class="kbx-more"><button type="button" class="kbx-dots" data-kb-more="1">⋯</button><span class="kbx-menu" hidden><button type="button" data-kbrw-open="'+w.project_id+'">Åbn sag</button>'+(done?'<button type="button" data-kbrw-st="open" data-kbrw-id="'+w.id+'">Genåbn</button>':'')+'</span></span></div></div>';
+}
 // ── v3.8.0 KALENDERVISNING (måned/uge, som Google Kalender) ──
-var kbView='list',kbCalMode='month',kbCalRef=null;
+var kbView='cal',kbCalMode='month',kbCalRef=null;
 function kbRenderCalendar(){
   document.getElementById('kb-toolbar').style.display='none';
   var ref=kbCalRef?date(kbCalRef):new Date();
@@ -20053,12 +20090,13 @@ function kbRenderCalendar(){
     var dd=add(start,i),k=iso(dd),list=byDay[k]||[],other=kbCalMode==='month'&&dd.getMonth()!==ref.getMonth();
     grid+='<div class="kbc-day'+(other?' other':'')+(k===today?' today':'')+(dd.getDay()===0||dd.getDay()===6?' wknd':'')+'"><div class="kbc-dn"><span>'+dd.getDate()+'</span></div>'
       +list.slice(0,MAX).map(function(v){var nm=v.job_name||v.customer_name||'';var col=v.user_color||'#6B7C6F';var rep=!!v.visit_submitted_at;
-        return '<button type="button" class="kbc-ev'+(v.completed_at?' done':'')+'" data-kb-edit="'+v.id+'" style="--c:'+esc(col)+'" title="'+esc(nm+' · '+(v.user_name||'')+(v.start_time?' · kl. '+String(v.start_time).slice(0,5):'')+(v.job_address?' · '+v.job_address:''))+'">'+(v.start_time?'<b>'+esc(String(v.start_time).slice(0,5))+'</b> ':'')+esc(nm)+(rep?' ✓':'')+'</button>';}).join('')
+        col=KB_TYPE_COL[kbRowVisitType(v)];
+        return '<button type="button" class="kbc-ev'+(v.completed_at?' done':'')+'" '+(v._rework?'data-kbrw-open="'+v.project_id+'"':'data-kb-edit="'+v.id+'"')+' style="--c:'+esc(col)+'" title="'+esc((v._rework?'Fejl & mangler: '+v._rw.title+' · ':'')+nm+' · '+(v.user_name||'')+(v.start_time?' · kl. '+String(v.start_time).slice(0,5):'')+(v.job_address?' · '+v.job_address:''))+'">'+(v.start_time?'<b>'+esc(String(v.start_time).slice(0,5))+'</b> ':'')+esc(nm)+(rep?' ✓':'')+'</button>';}).join('')
       +(list.length>MAX?'<button type="button" class="kbc-more" data-kbcal-day="'+k+'">+ '+(list.length-MAX)+' mere</button>':'')
       +'</div>';
   }
   grid+='</div>';
-  document.getElementById('kb-body').innerHTML='<div class="kbc">'+head+grid+'<div class="kbc-leg">Farven er medarbejderen · ✓ = rapport udfyldt · klik på et besøg for at rette det</div></div>';
+  document.getElementById('kb-body').innerHTML='<div class="kbc">'+head+grid+'<div class="kbc-leg"><span style="color:#2563EB">■</span> Kundebesøg &nbsp; <span style="color:#7C3AED">■</span> Kvalitetskontrol &nbsp; <span style="color:#E36A2B">■</span> Fejl &amp; mangler &nbsp;·&nbsp; ✓ = rapport udfyldt · klik for at åbne</div></div>';
   var q=document.querySelector('#kb-body .kbc-q');if(q){q.oninput=function(){kbSearch=q.value.trim().toLowerCase();var pos=q.selectionStart;kbRender();var n=document.querySelector('#kb-body .kbc-q');if(n){n.focus();n.setSelectionRange(pos,pos);}};}
 }
 // RUNDE FV — dato-overskrifter i Kundebesøg-listen.
@@ -28871,7 +28909,7 @@ function switchPage(page,skipHash){
   if(page==='kb-docs'){if(guardPage('knowledge','Videnscenter'))return;kbDocsInit();}
   // RUNDE DP — Videnscenter > Noter. Deler samme adgangsnøgle ('knowledge').
   if(page==='kb-notes'){if(guardPage('knowledge','Videnscenter'))return;if(window.NOTES)window.NOTES.init();}
-  if(page==='rework'){if(guardPageAny(['plan','projects'],'Planlægning'))return;var rwRoot=document.getElementById('page-rework'),rwGo=function(){if(window.REWORK)window.REWORK.open(rwRoot);else setTimeout(rwGo,150);};rwGo();}
+  if(page==='rework'){location.hash='#kundebesog';return;} // v3.9.0 — Fejl & mangler bor nu på Besøg-siden
   if(page==='supinv'){if(guardPage('finance','Økonomi'))return;var siRoot=document.getElementById('page-supinv'),siGo=function(){if(window.SUPINV)window.SUPINV.open(siRoot);else setTimeout(siGo,150);};siGo();}
   if(page==='kb-images'){if(guardPage('knowledge','Videnscenter'))return;var riRoot=document.getElementById('page-kb-images'),riGo=function(){if(window.REFIMG)window.REFIMG.open(riRoot);else setTimeout(riGo,150);};riGo();}
   // RUNDE CU — "Mails"-siden.
