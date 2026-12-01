@@ -6117,8 +6117,9 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="/mailbox-ui.js?v=1" defer></script>
 <script src="/refimages-ui.js?v=1" defer></script>
-<script src="/navb-ui.js?v=2" defer></script>
+<script src="/navb-ui.js?v=3" defer></script>
 <script src="/supinv-ui.js?v=1" defer></script>
+<script src="/home-ui.js?v=1" defer></script>
 </head>
 <body>
 <div id="app" style="display:none">
@@ -6340,7 +6341,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.5.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.6.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -28685,7 +28686,7 @@ function switchPage(page,skipHash){
   if(page==='people'){try{renderPeople();}catch(e){console.error('People fejl',e);}}
   if(page==='testplan'){if(guardPage('plan','Testplan'))return;tpInit();}
   if(page==='capacity'){try{renderCapacity();}catch(e){console.error('Cap fejl',e);}setTimeout(function(){scrollToWeek(weekKey(new Date()));},100);}
-  if(page==='dashboard')loadDashboard();
+  if(page==='dashboard'){loadDashboard();var hmGo=function(){if(window.HOME)window.HOME.open();else setTimeout(hmGo,120);};hmGo();}
   // Skabeloner åbnes for BEGGE nøgler ('templates' og 'email-templates'), så
   // ingen der før kunne nå #email-templates mister adgang ved sammenlægningen.
   // De to faner gates hver for sig i applyTplTabsVisibility().

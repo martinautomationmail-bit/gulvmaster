@@ -31219,6 +31219,8 @@ const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_AP
 // v3.0.0 — Samtaler: fælles indbakke (IMAP/SMTP) samlet i tråde pr. kunde — porteret fra Arkitekt & Boligrenovering-portalen
 const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl });
 // v3.4.0 — leverandørfakturaer fra debitor@ (se supplierinv.js)
+require('./home')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages }); // v3.6.0 forside 2.0
+app.get('/home-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'home-ui.js')); });
 const supinv = require('./supplierinv')(app, { pool, pgOne, auth, panelAccess, asyncRoute, storedFileUrl, aiCallModelWithTools, projectQuotes, costAllocQuoteId, enc: mailbox._test.enc, dec: mailbox._test.dec });
 app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'supinv-ui.js')); });
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
