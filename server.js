@@ -29312,6 +29312,8 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
   logDocActivity('quote', quote.id, 'viewed', 'Kunde', null);
   const lines = (await pool.query('SELECT * FROM quote_lines WHERE quote_id=$1 ORDER BY position ASC, id ASC', [quote.id])).rows;
   const company = await getCompanyInfo();
+  // v3.13.0 — design C: personlig hilsen fra den der lavede tilbuddet
+  const sender = quote.created_by ? await pgOne('SELECT name, phone, email, avatar_url FROM users WHERE id=$1', [quote.created_by]).catch(() => null) : null;
   const rawSubtotal = lines.reduce((s, l) => s + (Number(l.quantity) * Number(l.sell_price) - lineDiscountAmount(l, Number(l.quantity) * Number(l.sell_price))), 0);
   const docDiscType = quote.discount_type === 'fixed' ? 'fixed' : 'pct';
   const discountAmount = docDiscType === 'fixed' ? Math.max(0, Math.min(Number(quote.discount_pct) || 0, rawSubtotal)) : (Number(quote.discount_pct) ? rawSubtotal * Number(quote.discount_pct) / 100 : 0);
@@ -29530,7 +29532,40 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
   .sig-mode-tab{flex:1;border:1px solid #E5E7EB;background:#fff;border-radius:8px;padding:9px 6px;font-size:12.5px;font-weight:700;color:#6B7280;cursor:pointer}
   .sig-mode-tab.active{border-color:#4F46E5;background:#EEF2FF;color:#3730A3}
   .sig-type-preview{margin-top:6px;background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;min-height:56px;display:flex;align-items:center;font-family:'Caveat',cursive;font-size:34px;color:#111318;font-weight:700;word-break:break-word}
+  /* v3.13.0 — design C: Gulv Master-grøn, varm baggrund, personlig hilsen */
+  body{background:#FBFAF7;color:#13211A}
+  .card{box-shadow:none;border:1px solid #ECE8DF;border-radius:20px}
+  .doctype{color:#003509}
+  th{background:#F4F2EC;color:#5F6B62}
+  td{border-bottom-color:#F0EDE6}
+  .accept-box{border-color:#CFE3D4;background:#F3F8F4}
+  .accept-box h3{color:#003509}
+  .accept-btn,.sticky-accept-bar button{background:#003509!important;box-shadow:0 6px 16px rgba(0,53,9,.25)!important}
+  .accept-banner{display:none!important}
+  .accepted-box{background:#EEF5F0;border-color:#CFE3D4;color:#003509}
+  .gm-hi{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
+  .gm-hi-who{display:flex;align-items:center;gap:12px}
+  .gm-hi-av{width:52px;height:52px;border-radius:50%;background:#003509;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;object-fit:cover}
+  .gm-hi-name{font-weight:700;font-size:16px}.gm-hi-role{font-size:13px;color:#5F6B62}
+  .gm-hi-msg{background:#fff;border:1px solid #ECE8DF;border-radius:4px 20px 20px 20px;padding:18px 20px;font-size:15px;line-height:1.6}
+  .gm-hi-msg p{margin:0 0 10px}.gm-hi-msg p:last-child{margin:0}.gm-hi-msg>p:first-child{font-weight:700}
+  .gm-hi-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#003509;color:#fff;border-radius:16px;padding:16px 20px;cursor:pointer}
+  .gm-hi-sum small{display:block;font-size:12.5px;color:#CFE3D4}.gm-hi-sum b{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:900;line-height:1}
+  .gm-hi-sum span.go{background:#fff;color:#003509;font-weight:700;font-size:14px;border-radius:10px;padding:11px 16px;white-space:nowrap}
+  .gm-contact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .gm-contact a{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border:1px solid #E5E1D8;background:#fff;border-radius:12px;color:#13211A;text-decoration:none;font-weight:700;font-size:15px}
+  .gm-contact-lbl{font-size:13px;color:#5F6B62;text-align:center;margin-top:18px}
 </style></head><body><div class="wrap">
+${(() => {
+  const nm = sender && sender.name ? sender.name : company.name;
+  const ini = String(nm || 'GM').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const first = String(quote.job_name || '').trim().split(/\s+/)[0] || '';
+  const msg = quote.top_note ? quote.top_note : `<p>Tak for din henvendelse. Her er vores tilbud på opgaven — sig endelig til, hvis du vil have noget ændret.</p>`;
+  const av = sender && sender.avatar_url ? `<img class="gm-hi-av" src="${esc(sender.avatar_url)}" alt="">` : `<div class="gm-hi-av">${esc(ini)}</div>`;
+  return `<div class="gm-hi"><div class="gm-hi-who">${av}<div><div class="gm-hi-name">${esc(nm)}</div><div class="gm-hi-role">${sender ? 'Projektleder · ' : ''}${esc(company.name)}</div></div></div>
+  <div class="gm-hi-msg">${first ? `<p>Hej ${esc(first)}</p>` : ''}${msg}</div>
+  ${pending ? `<div class="gm-hi-sum" onclick="scrollToAccept()"><div><small>Dit tilbud inkl. moms</small><b>${krFmtServer(quote.total)}</b></div><span class="go">Se og godkend</span></div>` : ''}</div>`;
+})()}
 ${acceptBannerHtml}
 <div class="card">
   <div class="doc-top">
@@ -29541,7 +29576,6 @@ ${acceptBannerHtml}
     <div><div class="fratil-label">FRA</div><div class="fratil-name">${esc(company.name)}</div>${[company.address, company.cvr ? 'CVR ' + company.cvr : '', company.phone, company.email].filter(Boolean).map(l => `<div class="fratil-line">${esc(l)}</div>`).join('')}</div>
     <div><div class="fratil-label">TIL</div>${quote.job_name ? `<div class="fratil-name">${esc(quote.job_name)}</div>` : ''}${[quote.customer_address, quote.customer_phone ? 'Tlf. ' + quote.customer_phone : '', quote.customer_email].filter(Boolean).map(l => `<div class="fratil-line">${esc(l)}</div>`).join('')}</div>
   </div>
-  ${quote.top_note ? `<div class="notecard">${quote.top_note}</div>` : ''}
   <table><thead><tr><th>Beskrivelse</th><th class="num">Antal</th><th class="num">Enhedspris</th><th class="num">I alt</th></tr></thead><tbody>${rowsHtml}</tbody></table>
   <div class="totals">
     ${discountAmount > 0 ? `<div class="totals-row"><span>Rabat (${docDiscLabel})</span><span>-${krFmtServer(discountAmount)}</span></div>` : ''}
@@ -29554,7 +29588,13 @@ ${acceptBannerHtml}
   ${quote.notes ? `<div class="notecard">${quote.notes}</div>` : ''}
 </div>
 ${tilvalgHtml}
-<div class="card">${statusBlock}</div>
+<div class="card">${statusBlock}
+${(() => {
+  const ph = (sender && sender.phone) || company.phone;
+  const em = (sender && sender.email) || company.email;
+  if (!ph && !em) return '';
+  return `<div class="gm-contact-lbl">Har du spørgsmål til tilbuddet?</div><div class="gm-contact">${ph ? `<a href="tel:${esc(String(ph).replace(/\s+/g, ''))}">📞 Ring</a>` : ''}${em ? `<a href="mailto:${esc(em)}?subject=${encodeURIComponent('Spørgsmål til tilbud ' + (quote.quote_number || ''))}">✉️ Skriv</a>` : ''}</div>`;
+})()}</div>
 ${(company.cvr || company.bankReg || company.bankAccount || company.iban || company.swift || company.footerNote) ? `<div class="pagefooter">${[company.cvr ? 'CVR ' + company.cvr : '', (company.bankReg || company.bankAccount) ? ('Reg. ' + company.bankReg + '  Konto ' + company.bankAccount) : '', company.iban ? 'IBAN ' + company.iban : '', company.swift ? 'SWIFT/BIC ' + company.swift : ''].filter(Boolean).map(esc).join('  ·  ')}${company.footerNote ? `<div class="note">${esc(company.footerNote)}</div>` : ''}</div>` : ''}
 ${pending ? '<div style="height:64px"></div>' : ''}
 </div>
@@ -30502,60 +30542,70 @@ app.get('/svar/:token', asyncRoute(async (req, res) => {
   if (!r) return res.status(404).send(portalNotFoundPage());
   const company = await getCompanyInfo();
   const existingPhotos = Array.isArray(r.photo_urls) ? r.photo_urls : [];
-  const html = `<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  // v3.13.0 — design C: siden ligner en chat med den der spurgte
+  const asker = await pgOne('SELECT u.name, u.avatar_url, u.phone FROM customer_photo_requests pr LEFT JOIN users u ON u.id=pr.created_by WHERE pr.id=$1', [r.id]).catch(() => null);
+  const askName = (asker && asker.name) || company.name;
+  const askFirst = String(askName).split(/\s+/)[0];
+  const ini = String(askName).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const custFirst = String(r.customer_name || '').trim().split(/\s+/)[0] || '';
+  const avHtml = asker && asker.avatar_url ? `<img class="av" src="${esc(asker.avatar_url)}" alt="">` : `<div class="av">${esc(ini)}</div>`;
+  const html = `<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Svar til ${esc(company.name)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing:border-box; }
-  body{font-family:'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#F4F6FB;color:#111318;margin:0;padding:24px 16px 60px}
-  .wrap{max-width:560px;margin:0 auto}
-  .card{background:#fff;border-radius:16px;padding:24px 22px;box-shadow:0 8px 30px rgba(15,17,24,.08);margin-bottom:16px}
-  .doc-top{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid #EEF0F3;margin-bottom:18px}
-  .company-logo-lg{max-width:200px;max-height:72px;object-fit:contain}
-  .company-name-fallback{font-size:18px;font-weight:900;font-family:'Barlow Condensed',sans-serif}
-  .question-box{background:#F5F5FF;border:2px solid #C7D2FE;border-radius:14px;padding:16px 18px;margin-bottom:18px}
-  .question-eyebrow{font-size:10px;font-weight:700;color:#4F46E5;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
-  .question-text{font-size:15px;font-weight:700;color:#3730A3;line-height:1.5;white-space:pre-line}
-  label{display:block;font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.03em;margin:14px 0 6px}
-  textarea{width:100%;border:1px solid #E5E7EB;border-radius:10px;padding:12px 14px;font-size:14px;font-family:inherit;resize:vertical;min-height:90px}
-  .upload-btn{display:block;width:100%;text-align:center;border:2px dashed #C7D2FE;background:#F9FAFF;border-radius:12px;padding:16px;font-size:13.5px;font-weight:700;color:#4F46E5;cursor:pointer}
-  .upload-btn input{display:none}
-  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:12px}
-  .photo-thumb{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#F1F5F9}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FBFAF7;color:#13211A;margin:0;display:flex;flex-direction:column}
+  .top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ECE8DF}
+  .top-in{max-width:620px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px}
+  .av{width:42px;height:42px;border-radius:50%;background:#003509;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0;object-fit:cover}
+  .who b{display:block;font-size:15.5px}.who span{font-size:12.5px;color:#5F6B62}
+  .logo{margin-left:auto;max-height:30px;max-width:120px;object-fit:contain}
+  .chat{flex:1;width:100%;max-width:620px;margin:0 auto;padding:18px 14px 150px;display:flex;flex-direction:column;gap:10px}
+  .day{text-align:center;font-size:12px;color:#8A9A8E;margin:4px 0}
+  .msg{max-width:84%;font-size:15.5px;line-height:1.5;padding:12px 15px;white-space:pre-line}
+  .them{align-self:flex-start;background:#fff;border:1px solid #ECE8DF;border-radius:4px 20px 20px 20px}
+  .me{align-self:flex-end;background:#003509;color:#fff;border-radius:20px 4px 20px 20px}
+  .me.ph{padding:6px}
+  .meta{align-self:flex-end;font-size:12px;color:#8A9A8E;margin-top:-4px}
+  .photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(300px,70vw)}
+  .photo-grid:empty{display:none}
+  .photo-thumb{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#E5E1D8}
   .photo-thumb img,.photo-thumb video{width:100%;height:100%;object-fit:cover;display:block}
-  .photo-thumb .rm{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(17,19,24,.65);color:#fff;border:0;font-size:13px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
-  .photo-thumb .spin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);font-size:11px;font-weight:700;color:#4F46E5}
+  .photo-thumb .rm{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:#fff;color:#13211A;border:0;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .photo-thumb .spin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);font-size:12px;font-weight:700;color:#003509}
   .photo-thumb.existing .rm{display:none}
-  .send-btn{width:100%;margin-top:18px;background:#4F46E5;color:#fff;border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(79,70,229,.35)}
-  .send-btn:disabled{opacity:.55;box-shadow:none;cursor:default}
-  .thanks-box{background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D;border-radius:12px;padding:14px 16px;font-size:13px;margin-top:14px;display:none}
+  .draft{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .draft-lbl{font-size:12px;color:#5F6B62}
+  .draft .photo-grid .photo-thumb{border:2px dashed #CFE3D4}
+  .thanks-box{display:none;align-self:flex-start}
   .thanks-box.show{display:block}
-  .hint{font-size:11.5px;color:#9CA3AF;margin-top:6px}
-  .pagefooter{max-width:560px;margin:0 auto;text-align:center;font-size:11px;color:#9CA3AF;padding:6px 8px 0}
-</style></head><body><div class="wrap">
-<div class="card">
-  <div class="doc-top">
-    ${company.logoUrl ? `<img class="company-logo-lg" src="${esc(company.logoUrl)}" alt="${esc(company.name)}">` : `<div class="company-name-fallback">${esc(company.name)}</div>`}
-  </div>
-  <div class="question-box">
-    <div class="question-eyebrow">Spørgsmål fra ${esc(company.name)}</div>
-    <div class="question-text">${esc(r.question)}</div>
-  </div>
-  <label for="note-field">Dit svar</label>
-  <textarea id="note-field" placeholder="Skriv dit svar her...">${esc(r.note || '')}</textarea>
-  <label>Billeder ${existingPhotos.length ? '(' + existingPhotos.length + ' allerede tilføjet)' : ''}</label>
-  <label class="upload-btn" id="upload-label">📷 Tryk for at vælge billeder (du kan vælge flere ad gangen)
-    <input type="file" id="file-input" accept="image/*,video/*" multiple>
-  </label>
-  <div class="hint">Du kan altid komme tilbage til dette link og tilføje flere billeder senere.</div>
-  <div class="photo-grid" id="photo-grid"></div>
-  <button type="button" class="send-btn" id="send-btn">Send svar</button>
-  <div class="thanks-box" id="thanks-box">✓ Tak! Dit svar er sendt.</div>
+  .hint{align-self:center;font-size:12.5px;color:#8A9A8E;text-align:center;max-width:300px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ECE8DF;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+  .bar-in{max-width:620px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+  .cam{width:50px;height:50px;border-radius:50%;border:0;background:#003509;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+  .cam input{display:none}
+  #note-field{flex:1;min-height:50px;max-height:120px;border:1px solid #E5E1D8;border-radius:25px;padding:14px 18px;font:400 15.5px 'DM Sans',sans-serif;resize:none;background:#FBFAF7;outline:0}
+  #note-field:focus{border-color:#003509;background:#fff}
+  .send-btn{height:50px;border-radius:25px;border:0;background:#003509;color:#fff;font:700 15px 'DM Sans',sans-serif;padding:0 18px;cursor:pointer;flex-shrink:0}
+  .send-btn:disabled{background:#C9C4B8;cursor:default}
+</style></head><body>
+<div class="top"><div class="top-in">${avHtml}<div class="who"><b>${esc(askName)}</b><span>${esc(company.name)}${(asker && asker.phone) || company.phone ? ' · ' + esc((asker && asker.phone) || company.phone) : ''}</span></div>${company.logoUrl ? `<img class="logo" src="${esc(company.logoUrl)}" alt="${esc(company.name)}">` : ''}</div></div>
+<div class="chat" id="chat">
+  <div class="day">Besked fra ${esc(askFirst)}</div>
+  <div class="msg them">${custFirst ? 'Hej ' + esc(custFirst) + '\n\n' : ''}${esc(r.question)}</div>
+  ${existingPhotos.length || r.note ? `<div class="msg me ph"><div class="photo-grid" id="sent-grid"></div>${r.note ? `<div style="padding:8px 9px 4px">${esc(r.note)}</div>` : ''}</div><div class="meta">Sendt${r.answered_at ? ' ' + esc(String(r.answered_at).slice(0, 10)) : ''}</div>` : '<div class="photo-grid" id="sent-grid" style="display:none"></div>'}
+  ${existingPhotos.length ? '' : `<div class="hint">Tryk på det grønne kamera nederst for at tage eller vælge billeder. Du kan vælge flere på én gang.</div>`}
+  <div class="draft" id="draft"><div class="draft-lbl" id="draft-lbl" style="display:none">Klar til at sende</div><div class="photo-grid" id="photo-grid"></div></div>
+  <div class="msg them thanks-box" id="thanks-box">Tak! ${esc(askFirst)} har fået dine billeder og vender tilbage. Du kan altid sende flere her.</div>
 </div>
-<div class="pagefooter">${esc(company.name)}${company.phone ? ' · ' + esc(company.phone) : ''}</div>
-</div>
+<div class="bar"><div class="bar-in">
+  <label class="cam" title="Tag eller vælg billeder" aria-label="Tag eller vælg billeder"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="file-input" accept="image/*,video/*" multiple></label>
+  <textarea id="note-field" rows="1" placeholder="Skriv en besked…"></textarea>
+  <button type="button" class="send-btn" id="send-btn">Send</button>
+</div></div>
 <script>
 (function(){
   var TOKEN=${JSON.stringify(req.params.token)};
@@ -30563,12 +30613,14 @@ app.get('/svar/:token', asyncRoute(async (req, res) => {
   var newUrls=[];
   var grid=document.getElementById('photo-grid');
   function isVideo(url){return /\\.(mp4|mov|webm)(\\?|$)/i.test(url);}
+  var sentGrid=document.getElementById('sent-grid');
+  function draftLbl(){document.getElementById('draft-lbl').style.display=newUrls.length?'':'none';}
   function renderExisting(){
     existing.forEach(function(url){
       var cell=document.createElement('div');
       cell.className='photo-thumb existing';
       cell.innerHTML=isVideo(url)?('<video src="'+url+'" muted></video>'):('<img src="'+url+'">');
-      grid.appendChild(cell);
+      sentGrid.appendChild(cell);
     });
   }
   // RETTET (okt. 2026, Martin: "ved Den email vi sender ud til 'Bed kunden om
@@ -30579,7 +30631,7 @@ app.get('/svar/:token', asyncRoute(async (req, res) => {
   // allerede tilføjet ved et tidligere besøg) findes. Opdateres efter hver
   // upload/fjernelse, så knappen tænder/slukker live uden sideindlæsning.
   var sendBtnEl=document.getElementById('send-btn');
-  function updateSendBtnState(){ sendBtnEl.disabled=(existing.length+newUrls.length)===0; }
+  function updateSendBtnState(){ sendBtnEl.disabled=newUrls.length===0; try{draftLbl();}catch(e){} }
   renderExisting();
   updateSendBtnState();
   document.getElementById('file-input').addEventListener('change',function(e){
@@ -30624,21 +30676,29 @@ app.get('/svar/:token', asyncRoute(async (req, res) => {
   }
   sendBtnEl.addEventListener('click',function(){
     var btn=this;
-    if((existing.length+newUrls.length)===0){alert('Upload mindst ét billede før du sender svaret.');return;}
+    if(newUrls.length===0){alert('Tryk på kameraet og vælg mindst ét billede først.');return;}
     btn.disabled=true;btn.textContent='Sender…';
     fetch('/api/public/photo-requests/'+TOKEN+'/respond',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({note:document.getElementById('note-field').value,photo_urls:newUrls})
     }).then(function(r){return r.json();}).then(function(d){
-      btn.disabled=false;btn.textContent='Send svar';
+      btn.textContent='Send';
       if(d&&d.ok){
-        document.getElementById('thanks-box').classList.add('show');
-        existing=existing.concat(newUrls);newUrls=[];
+        // flyt kladden over i en sendt boble
+        var bub=document.createElement('div');bub.className='msg me ph';var g=document.createElement('div');g.className='photo-grid';
+        Array.prototype.slice.call(grid.children).forEach(function(c){var rm=c.querySelector('.rm');if(rm)rm.remove();c.classList.add('existing');g.appendChild(c);});
+        bub.appendChild(g);var nt=document.getElementById('note-field').value.trim();if(nt){var t=document.createElement('div');t.style.padding='8px 9px 4px';t.textContent=nt;bub.appendChild(t);}
+        var chat=document.getElementById('chat');chat.insertBefore(bub,document.getElementById('draft'));
+        var mt=document.createElement('div');mt.className='meta';mt.textContent='Sendt lige nu';chat.insertBefore(mt,document.getElementById('draft'));
+        document.getElementById('note-field').value='';
+        var tb=document.getElementById('thanks-box');tb.classList.add('show');chat.appendChild(tb);
+        existing=existing.concat(newUrls);newUrls=[];updateSendBtnState();window.scrollTo(0,document.body.scrollHeight);
       } else {
+        btn.disabled=false;
         alert((d&&d.error)||'Kunne ikke sende svaret — prøv igen');
       }
     }).catch(function(){
-      btn.disabled=false;btn.textContent='Send svar';
+      btn.disabled=false;btn.textContent='Send';
       alert('Netværksfejl — prøv igen');
     });
   });
