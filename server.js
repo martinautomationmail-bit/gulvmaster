@@ -20973,6 +20973,7 @@ app.post('/api/dashboard/ai-chat', auth, panelAccess('dashboard'), asyncRoute(as
     + 'Tilgængelige custom fields pr. entitetstype (brug KUN disse keys, aldrig andre, i group_by eller filters):\n' + fieldDescLines + '\n'
     + 'Et spørgsmål kan kræve FLERE delforespørgsler på én gang (fx "hvor mange leads fra Website sidste måned, hvor mange konverterede, og hvad er gnsn. værdi" = 3 stk). Lav én spec PR. delspørgsmål.\n'
     + '"date_from"/"date_to": "YYYY-ÅÅÅÅ-MM-DD"-format eller udelad. "Sidste måned" osv. regner du selv ud fra dags dato: ' + new Date().toISOString().slice(0, 10) + '.\n'
+    + 'Spørges der om "denne måned/uge/år", og perioden kun lige er begyndt (fx de første 5 dage af måneden), så lav OGSÅ en ekstra delforespørgsel for hele den forrige periode (fx sidste måned), så svaret kan sammenligne.\n'
     + '"filters": et objekt med custom field-keys (fra listen ovenfor, for den valgte entity) som nøgler og den PRÆCISE værdi (skal matche en af de opgivne værdier) som streng.\n'
     + 'Svar KUN med gyldig JSON på formen {"queries":[{"label":"kort dansk label","entity":"lead","metric":"count","group_by":null,"date_from":null,"date_to":null,"filters":{}}, ...]} — ingen forklaring, ingen kodeblok-hegn. Er spørgsmålet slet ikke om CRM-data (fx smalltalk), så svar {"queries":[]}.';
   let planned;
@@ -21000,6 +21001,7 @@ app.post('/api/dashboard/ai-chat', auth, panelAccess('dashboard'), asyncRoute(as
   }
   const explainPrompt = 'Du har stillet Gulv Masters CRM-database de spørgsmål brugeren bad om, og her er de RIGTIGE, udregnede tal (JSON herunder) — brug KUN disse tal, opdigt aldrig andre. "result" er enten ét tal, eller et objekt {gruppenavn: tal} hvis spørgsmålet var opdelt (group_by).\n'
     + 'Skriv et kort, klart, analytisk svar på dansk i "reply" — ligesom en dygtig analytiker ville opsummere tallene for en kollega. Nævn konkrete tal. Brug gerne "kr" for pengebeløb og "%" for rater. Hold det til et par sætninger eller en kort opstilling, ikke en roman.\n'
+    + 'Dags dato er ' + new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) + '. Er en periode kun lige begyndt, så sig det tydeligt (fx "december er kun 1 dag gammel") og sammenlign med den forrige periode, hvis tallet er med. Gæt ALDRIG på datafejl, manglende tilførsel eller tekniske problemer — et lavt tal i en ny periode er normalt.\n'
     + 'DATA:\n' + JSON.stringify(results) + '\n'
     + 'Svar KUN med gyldig JSON på formen {"reply":"..."} — ingen forklaring, ingen kodeblok-hegn.';
   let explained;

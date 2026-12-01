@@ -24,12 +24,12 @@ var CAT={ring:{l:'Ring',bg:'#FFF1DF',c:'#B45309'},godkend:{l:'Godkend',bg:'#E3F2
 var ORDER=['ring','godkend','folgop','leads','penge','sager'];
 
 var CSS=''+
-'body.hm-page .app-content,body.hm-page .main{background:#FBFAF7!important}#page-dashboard.hm-on{padding:20px 12px 40px}'+
+'body.hm-page .app-content,body.hm-page .main{background:#FBFAF7!important}#page-dashboard.hm-on{padding:96px 12px 48px}#page-dashboard.hm-on>.page-head,#page-dashboard.hm-on>.dash-ai-shell{display:none!important}'+
 '#page-dashboard.hm-on>.page-head{display:none}'+
 '.hm{max-width:1120px;margin:0 auto;font-family:"DM Sans",system-ui,sans-serif;color:#13211A}'+
-'.hm-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:760px;margin:0 auto 16px}'+
-'.hm-hi{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15}.hm-date{font-size:14px;color:#6B7C6F;margin-top:3px}'+
-'.hm-stats{display:flex;gap:22px}.hm-stats div{font-size:12.5px;color:#6B7C6F}.hm-stats b{display:block;font-size:22px;font-weight:600;color:#13211A;line-height:1.1}'+
+'.hm-top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;max-width:760px;margin:0 auto 22px}'+
+'.hm-hi{font-size:34px;font-weight:600;letter-spacing:-.015em;line-height:1.15}.hm-date{font-size:14.5px;color:#6B7C6F;margin-top:5px}'+
+'.hm-stats{display:flex;gap:0;background:#fff;border:1px solid #E7EAE5;border-radius:999px;padding:6px 8px}.hm-stats div{font-size:13px;color:#6B7C6F;padding:2px 16px;border-left:1px solid #EEF1EE;white-space:nowrap}.hm-stats div:first-child{border-left:0}.hm-stats b{font-size:15px;font-weight:700;color:#13211A;margin-right:5px}'+
 '.hm-sbw{position:relative;max-width:760px;margin:0 auto 18px}'+
 '.hm-sb{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E2E7E2;border-radius:18px;padding:10px 10px 10px 18px;box-shadow:0 22px 48px -16px rgba(0,53,9,.30),0 4px 14px rgba(0,0,0,.06);transition:box-shadow .2s}'+
 '.hm-sb:focus-within{box-shadow:0 26px 56px -14px rgba(0,53,9,.38),0 0 0 3px rgba(0,53,9,.10)}'+
@@ -43,12 +43,18 @@ var CSS=''+
 '.hm-dd .hint{font-size:11.5px;color:#8A9A8E;padding:7px 10px 4px;border-top:1px solid #EEF2EF;margin-top:4px}'+
 '.hm-sug{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:-4px auto 20px;max-width:760px}'+
 '.hm-sug button{font:500 12.5px "DM Sans";border:1px solid #E2E7E2;background:#fff;border-radius:999px;padding:6px 12px;color:#33443A;cursor:pointer}.hm-sug button:hover{border-color:#003509;color:#003509}'+
-'.hm-ai{max-width:760px;margin:0 auto 22px;display:none}.hm-ai.on{display:block}.hm-ai .dash-ai-suggestions{display:none}'+
+'.hm-ai{max-width:760px;margin:0 auto 24px;display:none;background:#fff;border:1px solid #E7EAE5;border-radius:16px;padding:6px 18px 12px}.hm-ai.on{display:block}'+
+'.hm-aq{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:#13211A;padding:12px 0 6px}.hm-aq svg{color:#003509;flex:none}'+
+'.hm-aa{font-size:14.5px;line-height:1.6;color:#2B3A2F;white-space:pre-wrap;padding:0 0 12px;border-bottom:1px solid #F0F2EF}.hm-ai .hm-turn:last-of-type .hm-aa{border-bottom:0}'+
+'.hm-ad{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.hm-ad span{font-size:12.5px;background:#F4F7F5;border-radius:8px;padding:5px 10px;color:#33443A}.hm-ad span b{color:#13211A}'+
+'.hm-ad table{font-size:12.5px;border-collapse:collapse;background:#F9FAF8;border-radius:8px;overflow:hidden}.hm-ad td{padding:4px 10px;border-top:1px solid #EEF1EE}.hm-ad td:last-child{text-align:right;font-weight:600}'+
+'.hm-dots{display:inline-flex;gap:4px;padding:6px 0 14px}.hm-dots i{width:7px;height:7px;border-radius:50%;background:#9AB0A0;animation:hmb 1s infinite}.hm-dots i:nth-child(2){animation-delay:.15s}.hm-dots i:nth-child(3){animation-delay:.3s}@keyframes hmb{0%,80%,100%{opacity:.3}40%{opacity:1}}'+
+'.hm-af{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8A9A8E;padding-top:6px}.hm-af button{border:0;background:none;color:#5E6E62;font:600 12.5px "DM Sans";cursor:pointer;padding:4px 6px}.hm-af button:hover{color:#003509}'+
 '.hm-ai .hm-aih{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#6B7C6F;margin-bottom:6px}.hm-ai .hm-aih button{border:0;background:none;color:#6B7C6F;cursor:pointer;font:600 12.5px "DM Sans"}'+
 '.hm-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}'+
 '.hm-chip{font:600 13px "DM Sans";border-radius:999px;padding:7px 13px;background:#fff;border:1px solid #E2E7E2;color:#33443A;cursor:pointer;white-space:nowrap}.hm-chip span{color:#8A9A8E;margin-left:4px;font-weight:500}'+
 '.hm-chip.on{background:#13211A;border-color:#13211A;color:#fff}.hm-chip.on span{color:#B8C7BC}'+
-'.hm-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}'+
+'.hm-chips{justify-content:center}.hm-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}'+
 '.hm-card{background:#fff;border:1px solid #E7EAE5;border-radius:16px;overflow:hidden}'+
 '.hm-ch{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px;font-weight:600;font-size:15px}.hm-ch span{font-size:12.5px;color:#8A9A8E;font-weight:500}'+
 '.hm-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid #F0F2EF;cursor:pointer}.hm-row:hover{background:#FAFBF9}'+
@@ -62,7 +68,7 @@ var CSS=''+
 '.hm-ev .tk{font-size:12px;color:#6B7C6F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-ev .wk{font-size:11.5px;color:#3D5A44;margin-top:2px}'+
 '.hm-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.hm-k{background:#fff;border:1px solid #E7EAE5;border-radius:14px;padding:12px 14px}.hm-k div{font-size:12px;color:#6B7C6F}.hm-k b{font-size:19px;font-weight:600}'+
 '.hm-more{font-size:12.5px;color:#003509;font-weight:600;padding:8px 16px 14px;cursor:pointer}'+
-'@media(max-width:900px){#page-dashboard.hm-on{padding:10px 2px 30px}.hm-grid{grid-template-columns:minmax(0,1fr)}.hm-hi{font-size:24px}.hm-top{align-items:flex-start}.hm-stats{gap:16px}}';
+'@media(max-width:900px){#page-dashboard.hm-on{padding:24px 2px 30px}.hm-stats div{padding:2px 9px}.hm-grid{grid-template-columns:minmax(0,1fr)}.hm-hi{font-size:24px}.hm-top{align-items:flex-start}.hm-stats{gap:16px}}';
 
 var S={root:null,data:null,f:'all',dd:[],ddi:-1,q:'',showAll:false};
 function greet(){var h=new Date().getHours();return h<5?'Godnat':h<10?'Godmorgen':h<12?'God formiddag':h<18?'God eftermiddag':'God aften';}
@@ -74,19 +80,17 @@ function first(n){return String(n||'').trim().split(/\s+/)[0]||'';}
 function shell(){
   S.root.innerHTML='<div class="hm"><div class="hm-top"><div><div class="hm-hi" id="hm-hi"></div><div class="hm-date">'+esc(dateLine())+'</div></div><div class="hm-stats" id="hm-stats"></div></div>'+
    '<div class="hm-sbw"><div class="hm-sb">'+ico('spark',22).replace('<svg','<svg class="sp"')+'<input id="hm-q" autocomplete="off" placeholder="Søg en kunde, eller spørg AI om Gulv Master…"><button class="hm-go" id="hm-go" title="Spørg AI" aria-label="Spørg AI">'+ico('up',20)+'</button></div><div class="hm-dd" id="hm-dd"></div></div>'+
-   '<div class="hm-sug"><button>Hvor mange leads fik vi i denne måned?</button><button>Hvilke tilbud venter på svar?</button><button>Hvad har vi vundet i år pr. projekttype?</button></div>'+
-   '<div class="hm-ai" id="hm-ai"><div class="hm-aih"><span>Svar fra AI</span><button id="hm-aiclose">Skjul</button></div></div>'+
+   '<div class="hm-sug"><button>Hvor mange leads fik vi i '+esc(new Date(new Date().getFullYear(),new Date().getMonth()-1,1).toLocaleDateString('da-DK',{month:'long'}))+', og hvor mange konverterede?</button><button>Fordel leads på kilde de sidste 3 måneder</button><button>Hvad har vi vundet i år pr. projekttype?</button></div>'+
+   '<div class="hm-ai" id="hm-ai"></div>'+
    '<div class="hm-chips" id="hm-chips"></div><div class="hm-grid"><div class="hm-card" id="hm-list"></div><div><div class="hm-card" id="hm-cal"></div><div class="hm-kpis" id="hm-kpis"></div></div></div></div>';
   // flyt den eksisterende AI-chat ind under søgefeltet
-  var shellEl=document.querySelector('#page-dashboard .dash-ai-shell');if(shellEl)document.getElementById('hm-ai').appendChild(shellEl);
   bindSearch();
   S.root.querySelectorAll('.hm-sug button').forEach(function(b){b.onclick=function(){ask(b.textContent);};});
-  document.getElementById('hm-aiclose').onclick=function(){document.getElementById('hm-ai').classList.remove('on');};
 }
 function render(){
   var d=S.data;if(!d)return;
   document.getElementById('hm-hi').textContent=greet()+', '+first(d.name);
-  document.getElementById('hm-stats').innerHTML='<div><b>'+d.stats.waiting+'</b>venter</div><div><b>'+d.stats.visits+'</b>besøg i dag</div><div><b>'+d.stats.jobs_today+'</b>'+(d.stats.jobs_today===1?'sag':'sager')+' i dag</div>';
+  document.getElementById('hm-stats').innerHTML='<div><b>'+d.stats.waiting+'</b>venter på dig</div><div><b>'+d.stats.visits+'</b>besøg i dag</div><div><b>'+d.stats.jobs_today+'</b>'+(d.stats.jobs_today===1?'sag':'sager')+' i dag</div>';
   var counts={};d.items.forEach(function(x){counts[x.cat]=(counts[x.cat]||0)+1;});
   if(S.f!=='all'&&!counts[S.f])S.f='all';
   document.getElementById('hm-chips').innerHTML='<button class="hm-chip'+(S.f==='all'?' on':'')+'" data-f="all">Alle<span>'+d.items.length+'</span></button>'+
@@ -115,10 +119,39 @@ function go(a){if(!a)return;
   else if(a.type==='customer'&&window.openCustomerDetail)window.openCustomerDetail(Number(a.id));
   else if(a.type==='page'){var l=document.querySelector('#app-sidebar a[href="#'+a.page+'"]');if(l)l.click();else location.hash='#'+a.page;}
 }
-function ask(text){text=String(text||'').trim();if(!text)return;
-  var box=document.getElementById('hm-ai'),inp=document.getElementById('dash-ai-chat-input'),btn=document.getElementById('dash-ai-chat-send-btn');
-  if(!inp||!btn)return;box.classList.add('on');inp.value=text;btn.click();closeDd();
-  var q=document.getElementById('hm-q');q.value='';box.scrollIntoView({behavior:'smooth',block:'nearest'});}
+var AI={msgs:[],busy:false,err:null};
+function aiRender(){
+  var box=document.getElementById('hm-ai');if(!box)return;
+  if(!AI.msgs.length&&!AI.err){box.classList.remove('on');box.innerHTML='';return;}
+  box.classList.add('on');
+  var html='',turns=[];
+  for(var i=0;i<AI.msgs.length;i++){var m=AI.msgs[i];if(m.role==='user')turns.push({q:m.content,a:null,data:null});else if(turns.length){turns[turns.length-1].a=m.content;turns[turns.length-1].data=m.data;}}
+  html=turns.map(function(t,i){
+    var data='';
+    if(t.data&&t.data.length)data='<div class="hm-ad">'+t.data.map(function(d){
+      if(d.result===null||typeof d.result!=='object')return '<span>'+esc(d.label)+': <b>'+esc(String(d.result))+'</b></span>';
+      return '<table><tr><td colspan="2"><b>'+esc(d.label)+'</b></td></tr>'+Object.keys(d.result).slice(0,12).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+esc(String(d.result[k]))+'</td></tr>';}).join('')+'</table>';}).join('')+'</div>';
+    var last=i===turns.length-1;
+    return '<div class="hm-turn"><div class="hm-aq">'+ico('spark',16)+esc(t.q)+'</div>'+(t.a!=null?'<div class="hm-aa">'+esc(t.a)+'</div>'+data:(last&&AI.busy?'<div class="hm-dots"><i></i><i></i><i></i></div>':''))+'</div>';
+  }).join('');
+  if(AI.err)html+='<div class="hm-aa" style="color:#A32D2D">'+esc(AI.err)+'</div>';
+  html+='<div class="hm-af"><span>Svar fra AI · bygger på jeres tal. Skriv et nyt spørgsmål i feltet ovenfor for at spørge videre.</span><span><button id="hm-aiclr">Ryd</button><button id="hm-aiclose">Skjul</button></span></div>';
+  box.innerHTML=html;
+  document.getElementById('hm-aiclr').onclick=function(){AI.msgs=[];AI.err=null;aiRender();};
+  document.getElementById('hm-aiclose').onclick=function(){box.classList.remove('on');};
+}
+async function ask(text){text=String(text||'').trim();if(!text||AI.busy)return;
+  closeDd();var q=document.getElementById('hm-q');q.value='';S.q='';
+  AI.err=null;AI.msgs.push({role:'user',content:text});AI.busy=true;aiRender();
+  try{
+    var r=await fetch('/api/dashboard/ai-chat',{method:'POST',headers:{'Authorization':'Bearer '+tok(),'Content-Type':'application/json'},body:JSON.stringify({messages:AI.msgs.map(function(m){return {role:m.role,content:m.content};})})});
+    var d=null;try{d=await r.json();}catch(e){}
+    if(!r.ok||!d||d.error)throw new Error((d&&d.error)||'AI svarede ikke — prøv igen.');
+    AI.msgs.push({role:'assistant',content:d.reply||'',data:d.data||null});
+  }catch(e){AI.msgs.pop();AI.err=e.message;}
+  AI.busy=false;aiRender();
+  var box=document.getElementById('hm-ai');if(box&&box.getBoundingClientRect().bottom>window.innerHeight)box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 function closeDd(){var dd=document.getElementById('hm-dd');if(dd)dd.classList.remove('on');S.dd=[];S.ddi=-1;}
 function looksLikeQuestion(t){return /\?\s*$/.test(t)||t.split(/\s+/).length>=4||/^(hvor|hvad|hvem|hvilke|hvilken|hvornår|hvorfor|vis|giv|sammenlign|fordel)\b/i.test(t);}
 function bindSearch(){
