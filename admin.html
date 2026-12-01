@@ -164,6 +164,55 @@
 #page-customer-detail .cdx-ot{border-top:1px solid #F0EDE6;padding:8px 0;font-size:13px}
 #page-customer-detail .cdx-ot input{accent-color:#003509}
 #page-customer-detail .cdx-fchips button{border-radius:999px}
+
+
+#page-project-detail.active>*{width:100%;box-sizing:border-box}
+#page-project-detail .pdx-steps{display:flex!important;gap:6px;border:0!important;background:transparent!important;border-radius:0!important;overflow:visible!important}
+#page-project-detail .pdx-steps div{flex:1;padding:10px 0 0!important;border:0!important;border-top:4px solid #E5E1D8!important;background:transparent!important;border-radius:0}
+#page-project-detail .pdx-steps b{font-size:12.5px!important;color:#8A9A8E!important;font-weight:600}
+#page-project-detail .pdx-steps small{font-size:12px!important;color:#8A9A8E!important;opacity:1!important}
+#page-project-detail .pdx-steps .ok{border-top-color:#003509!important}#page-project-detail .pdx-steps .ok b{color:#13211A!important}
+#page-project-detail .pdx-steps .cur{border-top-color:#7FA88A!important}#page-project-detail .pdx-steps .cur b{color:#13211A!important}#page-project-detail .pdx-steps .cur small{color:#5F6B62!important}
+/* v3.15.0 — Projekt: idé 1 (rolig). Venstre-panel væk, header i toppen, 5 faner. */
+#page-project-detail.active,#page-project-detail.active.pdx-collapsed{display:flex!important;flex-direction:column;gap:14px}
+#page-project-detail>.page-head,#page-project-detail .pdx-side,#page-project-detail .pd-head-bar{display:none!important}
+#page-project-detail .pd-page-card{background:transparent!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
+#page-project-detail .pd-page-card>div[style*="padding:14px 22px 0"]{padding:0!important}
+#page-project-detail .pd-page-card>div[style*="padding:16px 22px 22px"]{padding:18px 0 0!important}
+.pdx2-back{background:none;border:0;padding:0;font:600 13.5px inherit;font-family:inherit;color:#003509;cursor:pointer;margin-bottom:10px}
+.pdx2-row{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.pdx2-t{flex:1;min-width:280px}
+.pdx2-name{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pdx2-name h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;color:#13211A}
+.pdx2-pill{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:#F1EFE8;color:#5F5E5A}.pdx2-pill.blue{background:#E6F1FB;color:#0C447C}.pdx2-pill.green{background:#E3F2E8;color:#1C6B33}
+.pdx2-sub{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:14px;color:#5F6B62}
+.pdx2-sub a,.pdx2-sub button{color:#5F6B62;text-decoration:none;background:none;border:0;padding:0;font:inherit;cursor:pointer}.pdx2-sub a:hover{color:#003509;text-decoration:underline}
+.pdx2-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pdx2-b{height:40px;border-radius:10px;padding:0 15px;border:1px solid #E5E1D8;background:#fff;color:#13211A;font:600 13.5px inherit;font-family:inherit;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}
+.pdx2-b:hover{border-color:#C9C4B8}.pdx2-b:disabled{opacity:.5;cursor:default}
+.pdx2-b.pri{background:#003509;border-color:#003509;color:#fff}.pdx2-b.pri:hover{background:#0B4A16}
+.pdx2-b.ic{width:40px;padding:0;justify-content:center;font-size:18px}
+#page-project-detail .pdx-steps{margin:0}
+#pd-tabs{display:flex;gap:26px;background:none!important;padding:0!important;border-radius:0!important;border-bottom:1px solid #ECE8DF;overflow-x:auto}
+#pd-tabs .bly-segtab{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:12px 0!important;font:600 14px inherit;font-family:inherit;color:#5F6B62!important}
+#pd-tabs .bly-segtab.active{color:#13211A!important;box-shadow:inset 0 -2px 0 #003509!important}
+#pd-tabs .pdx-cnt{font-style:normal;font-size:12px;color:#8A9A8E;margin-left:3px}
+#page-project-detail .pdx-card{background:#fff;border:1px solid #ECE8DF;border-radius:16px;box-shadow:none}
+.pdx-subseg{display:inline-flex;background:#F4F2EC;border-radius:12px;padding:4px;gap:2px;margin-bottom:14px}
+.pdx-subseg button{border:0;border-radius:9px;padding:8px 16px;font:600 13.5px inherit;font-family:inherit;background:transparent;color:#5F6B62;cursor:pointer}
+.pdx-subseg button.on{background:#fff;color:#13211A;box-shadow:0 1px 2px rgba(19,33,26,.08)}
+.pdx-backmore{background:none;border:0;padding:0;margin-bottom:12px;font:600 13.5px inherit;font-family:inherit;color:#003509;cursor:pointer}
+.pdx-more-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px}
+.pdx-more-card{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:20px;text-align:left;cursor:pointer;font-family:inherit;color:#13211A}
+.pdx-more-card:hover{border-color:#C9C4B8}
+.pdx-more-card .ic{width:48px;height:48px;border-radius:14px;background:#EEF5F0;color:#003509;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.pdx-more-card b{display:block;font-size:16px}.pdx-more-card small{display:block;font-size:13px;color:#5F6B62;margin-top:2px}.pdx-more-card>span:nth-child(2){flex:1}.pdx-more-card i{font-style:normal;color:#8A9A8E;font-size:20px}
+.pdx-settings{padding:20px!important}.pdx-h{font-size:16px;font-weight:700;margin-bottom:12px}
+.pdx-settings .pdx-selects{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pdx-settings .pdx-selects .select{height:42px;border-radius:10px;border:1px solid #E5E1D8;width:100%!important}
+.pdx-set-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.pdx-set-acts .danger{color:#A32D2D}
+#pdx-rework-slot .pdx-card,#pdx-quotes-slot .pdx-card{margin-top:14px;padding:18px 20px}
+#pdx-quotes-slot .pdx-card{margin:0 0 16px}
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -6365,6 +6414,53 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .fbu-nofile{font-size:11.5px;color:#9CA3AF}
 .fbu-warn{margin-top:8px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:10px;padding:9px 12px;font-size:13px}
 .fbu-tbl{width:100%;margin-top:8px;border-collapse:collapse;background:#fff;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden;font-size:12.5px}.fbu-tbl th{text-align:left;background:#F9FAFB;color:#6B7280;font-size:11px;text-transform:uppercase;padding:8px 10px}.fbu-tbl td{padding:8px 10px;border-top:1px solid #F1F2F4;vertical-align:top}.fbu-tbl small{color:#9CA3AF}
+
+/* v3.15.0 — Projekter-listen i idé 1-stil */
+#page-projects .pjc-top{border-bottom:0;padding-bottom:12px}
+#page-projects .pjc-h1{font-size:30px;font-weight:700;letter-spacing:-.02em;color:#13211A}
+#page-projects .pjc-search{background:#fff;border:1px solid #E5E1D8;max-width:420px}
+#page-projects .pjc-search:focus-within{border-color:#003509;box-shadow:0 0 0 3px #EEF5F0}
+#page-projects .pjc-views{background:#F4F2EC;border-radius:12px;padding:4px}
+#page-projects .pjc-views button{border-radius:9px}
+#page-projects .pjc-icon{border-color:#E5E1D8;border-radius:10px}
+#page-projects .pjc-top .bly-btn:not(.outline){background:#003509;border-color:#003509}
+#page-projects .pjc-tabsrow{border-bottom:0;gap:10px}
+#page-projects .pjc-tabs{display:inline-flex;background:#F4F2EC;border-radius:12px;padding:4px;gap:2px}
+#page-projects .pjc-tabs .bly-segtab,#page-projects .pjc-tab{border:0;border-radius:9px;padding:8px 14px!important;background:transparent;color:#5F6B62;box-shadow:none!important;font-weight:600}
+#page-projects .pjc-tabs .bly-segtab.active,#page-projects .pjc-tab.on{background:#fff!important;color:#13211A!important;box-shadow:0 1px 2px rgba(19,33,26,.08)!important}
+#page-projects .pjc-stagepick{padding:8px 14px 8px 4px}
+#page-projects .pjc-ctrls .bly-btn,#page-projects .pjc-ctrls .bly-ctl{border-color:#E5E1D8;border-radius:10px;background:#fff}
+#page-projects .pjc-list{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:4px 14px 10px;margin-top:10px}
+#page-projects .pjc-lab{color:#5F6B62;padding:16px 8px 6px}
+#page-projects .pjc-ln{border-bottom:1px solid #F4F1EA;border-radius:10px}
+#page-projects .pjc-ln:hover{background:#FBFAF7}
+#page-projects .pjc-ln:last-child{border-bottom:0}
+#page-projects .pjc-nm b,#page-projects .pjc-nm .t{color:#13211A}
+#page-projects .pjc-price{font-weight:700;color:#13211A}
+#page-projects .pjc-act{color:#B4540A}
+#page-projects .pjc-sum{padding:10px 2px 0}
+
+/* v3.15.0 — Popups: opret/ret = sidepanel fra højre */
+@keyframes gm-slide{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+#gantt-task-modal.mo,#pd-task-detail-modal.mo,#pd-time-modal.mo,#pdx-contact-modal.mo,#rw-modal.mo,#rwr-modal.mo,#pd-stages-modal.mo,#materials-list-modal.mo,#qa-template-modal.mo,#crmpx-task-modal.mo{justify-content:flex-end!important;align-items:stretch!important;padding:0!important;background:rgba(19,33,26,.28)!important;backdrop-filter:none!important}
+#gantt-task-modal .modal,#pd-task-detail-modal .modal,#pd-time-modal .modal,#pdx-contact-modal .modal,#rw-modal .modal,#rwr-modal .modal,#pd-stages-modal .modal,#materials-list-modal .modal,#qa-template-modal .modal,#crmpx-task-modal .modal{width:520px!important;max-width:100vw!important;height:100vh!important;max-height:100vh!important;border-radius:0!important;margin:0!important;padding:26px 28px 0!important;box-shadow:-12px 0 40px rgba(19,33,26,.14)!important;animation:gm-slide .2s ease!important;display:flex;flex-direction:column;overflow-y:auto;border-left:1px solid #ECE8DF}
+#gantt-task-modal .modal h3,#pd-task-detail-modal .modal h3,#pd-time-modal .modal h3,#pdx-contact-modal .modal h3,#rw-modal .modal h3,#rwr-modal .modal h3,#pd-stages-modal .modal h3,#materials-list-modal .modal h3,#qa-template-modal .modal h3,#crmpx-task-modal .modal h3{font-size:20px!important;font-weight:700!important;letter-spacing:-.01em;color:#13211A;margin:0 0 14px!important}
+#gantt-task-modal .modal-actions,#pd-task-detail-modal .modal-actions,#pd-time-modal .modal-actions,#pdx-contact-modal .modal-actions,#rw-modal .modal-actions,#rwr-modal .modal-actions,#pd-stages-modal .modal-actions,#materials-list-modal .modal-actions,#qa-template-modal .modal-actions,#crmpx-task-modal .modal-actions{position:sticky;bottom:0;background:#fff;margin:auto -28px 0!important;padding:14px 28px 18px!important;border-top:1px solid #F0EDE6!important;z-index:2}
+#gantt-task-modal .modal .input,#pd-task-detail-modal .modal .input,#pd-time-modal .modal .input,#pdx-contact-modal .modal .input,#rw-modal .modal .input,#rwr-modal .modal .input,#pd-stages-modal .modal .input,#materials-list-modal .modal .input,#qa-template-modal .modal .input,#crmpx-task-modal .modal .input,#gantt-task-modal .modal .select,#pd-task-detail-modal .modal .select,#pd-time-modal .modal .select,#pdx-contact-modal .modal .select,#rw-modal .modal .select,#rwr-modal .modal .select,#pd-stages-modal .modal .select,#materials-list-modal .modal .select,#qa-template-modal .modal .select,#crmpx-task-modal .modal .select{height:42px;border-radius:10px;border-color:#E5E1D8}
+#gantt-task-modal .modal .input:focus,#pd-task-detail-modal .modal .input:focus,#pd-time-modal .modal .input:focus,#pdx-contact-modal .modal .input:focus,#rw-modal .modal .input:focus,#rwr-modal .modal .input:focus,#pd-stages-modal .modal .input:focus,#materials-list-modal .modal .input:focus,#qa-template-modal .modal .input:focus,#crmpx-task-modal .modal .input:focus,#gantt-task-modal .modal .select:focus,#pd-task-detail-modal .modal .select:focus,#pd-time-modal .modal .select:focus,#pdx-contact-modal .modal .select:focus,#rw-modal .modal .select:focus,#rwr-modal .modal .select:focus,#pd-stages-modal .modal .select:focus,#materials-list-modal .modal .select:focus,#qa-template-modal .modal .select:focus,#crmpx-task-modal .modal .select:focus{border-color:#003509;box-shadow:0 0 0 3px #EEF5F0;outline:0}
+#gantt-task-modal .modal .btn.primary,#pd-task-detail-modal .modal .btn.primary,#pd-time-modal .modal .btn.primary,#pdx-contact-modal .modal .btn.primary,#rw-modal .modal .btn.primary,#rwr-modal .modal .btn.primary,#pd-stages-modal .modal .btn.primary,#materials-list-modal .modal .btn.primary,#qa-template-modal .modal .btn.primary,#crmpx-task-modal .modal .btn.primary,#gantt-task-modal .modal .bly-btn:not(.outline),#pd-task-detail-modal .modal .bly-btn:not(.outline),#pd-time-modal .modal .bly-btn:not(.outline),#pdx-contact-modal .modal .bly-btn:not(.outline),#rw-modal .modal .bly-btn:not(.outline),#rwr-modal .modal .bly-btn:not(.outline),#pd-stages-modal .modal .bly-btn:not(.outline),#materials-list-modal .modal .bly-btn:not(.outline),#qa-template-modal .modal .bly-btn:not(.outline),#crmpx-task-modal .modal .bly-btn:not(.outline){background:#003509;border-color:#003509}
+/* Korte beslutnings-dialoger (bekræft) */
+.mo .modal.gm-confirm,#gm-confirm-modal .modal{border-radius:20px}
+
+/* v3.15.0 — Korte beslutnings-dialoger */
+#gm-dialog-modal{background:rgba(19,33,26,.32)!important;backdrop-filter:none!important}
+#gm-dialog-modal .modal{width:460px!important;border-radius:20px!important;padding:24px 26px 0!important;box-shadow:0 24px 60px rgba(19,33,26,.2)!important;overflow:hidden}
+#gm-dialog-modal #gm-dialog-title{font-size:20px;font-weight:700;letter-spacing:-.01em;color:#13211A}
+#gm-dialog-modal #gm-dialog-message{font-size:14.5px;line-height:1.55;color:#3D4A41}
+#gm-dialog-modal .modal-actions{margin-top:18px;padding:14px 0 20px;border-top:1px solid #F0EDE6}
+#gm-dialog-modal .modal-actions .btn{height:40px;border-radius:10px;padding:0 16px;font-weight:600}
+#gm-dialog-modal .modal-actions .btn.primary{background:#003509;border-color:#003509;color:#fff}
+#gm-dialog-modal .modal-actions .btn.danger{background:#A32D2D;border-color:#A32D2D;color:#fff}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -6604,7 +6700,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.14.1 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.15.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10423,6 +10519,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   </div>
   <!-- v2.62.0 — Martin valgte forslag B (fast kundekort i siden) + Dashboard-fane
        med A's overblik og C's forløb/næste skridt. Se renderPdSide()/loadPdDashboard(). -->
+  <div class="pdx-head2" id="pdx-head2"></div>
+  <div class="pdx-steps" id="pdx-steps"></div>
   <aside class="pdx-side" id="pdx-side"></aside>
   <div class="pd-page-card" style="background:#fff;border-radius:var(--bly-r-lg);box-shadow:0 1px 3px rgba(15,17,24,.08);overflow:hidden">
     <!-- RUNDE EB (Martin: "forbedre respensivtitet i Projekter se min
@@ -10479,36 +10577,28 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     </div>
     <div style="padding:14px 22px 0">
       <div class="bly-segtabs" id="pd-tabs">
-        <button class="bly-segtab active" data-pdtab="dashboard" type="button">📊 Dashboard</button>
-        <button class="bly-segtab" data-pdtab="tasks" type="button">📅 Opgaver <em class="pdx-cnt" id="pdx-cnt-tasks"></em></button>
-        <!-- RUNDE L (Martins ønske #2) — Pipeline-visning af sagens EGNE opgaver
-             (ikke at forveksle med CRM-pipelinen for leads/sales) — se
-             renderPdPipeline()/pdPipelineCardHtml() og gantt_tasks.status. -->
-        <button class="bly-segtab" data-pdtab="pipeline" type="button">🗂 Pipeline</button>
-        <button class="bly-segtab" data-pdtab="photos" type="button">📷 Billeder & filer <em class="pdx-cnt" id="pdx-cnt-photos"></em></button>
-        <button class="bly-segtab" data-pdtab="time" type="button">⏱️ Tidsregistrering <em class="pdx-cnt" id="pdx-cnt-time"></em></button>
-        <!-- Budget-dashboard (sep. 2026, Martins ønske #3) — kun for rigtige admins, da den
-             viser løn-/akkord-omkostninger udregnet ud fra medarbejdernes lønsatser. -->
-        <button class="bly-segtab realadmin-only" data-pdtab="budget" type="button">💰 Budget</button>
-        <button class="bly-segtab" data-pdtab="materials" type="button">🧾 Materialer</button>
-        <button class="bly-segtab" data-pdtab="qa" type="button">📋 Kvalitetssikring</button>
-        <button class="bly-segtab" data-pdtab="contact" type="button">📇 Kontaktformular</button>
+        <button class="bly-segtab active" data-pdtab="dashboard" type="button">Overblik</button>
+        <button class="bly-segtab" data-pdtab="tasks" type="button">Plan <em class="pdx-cnt" id="pdx-cnt-tasks"></em></button>
+        <button class="bly-segtab realadmin-only" data-pdtab="budget" type="button">Økonomi</button>
+        <button class="bly-segtab" data-pdtab="photos" type="button">Billeder og filer <em class="pdx-cnt" id="pdx-cnt-photos"></em></button>
+        <button class="bly-segtab" data-pdtab="more" type="button">Mere</button>
       </div>
     </div>
     <div style="padding:16px 22px 22px">
       <div class="pdtabpage" id="pdtab-dashboard">
-        <div class="pdx-steps" id="pdx-steps"></div>
         <div class="pdx-grid3">
           <div class="pdx-card" id="pdx-eco"></div>
           <div class="pdx-card" id="pdx-next"></div>
           <div class="pdx-card" id="pdx-team"></div>
         </div>
+        <div id="pdx-rework-slot"></div>
         <div class="pdx-grid2">
           <div class="pdx-card"><div class="pdx-k">Forløb — hvad er sket</div><div id="pdx-feed" class="pdx-feed"><div class="pdx-empty">Henter…</div></div></div>
           <div class="pdx-card"><div class="pdx-k">Næste skridt</div><div id="pdx-todo" class="pdx-todo"></div></div>
         </div>
       </div>
       <div class="pdtabpage" id="pdtab-tasks" style="display:none">
+        <div class="pdx-subseg"><button type="button" class="on" data-pdx-tab="tasks">Tidslinje</button><button type="button" data-pdx-tab="pipeline">Tavle</button></div>
         <div class="bly-toolbar">
           <div class="bly-toolbar-left">
             <span class="bly-toolbar-title">Opgaver i sagen</span>
@@ -10572,11 +10662,22 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            render/drag-funktion (PD_PIPELINE_STATUS_META), ikke en konfigurerbar
            pipeline som CRM'et. -->
       <div class="pdtabpage" id="pdtab-pipeline" style="display:none">
+        <div class="pdx-subseg"><button type="button" data-pdx-tab="tasks">Tidslinje</button><button type="button" class="on" data-pdx-tab="pipeline">Tavle</button></div>
         <div class="bly-toolbar">
           <div class="bly-toolbar-left"><span class="bly-toolbar-title">Opgave-pipeline</span><span class="sub">Træk et kort til en anden fase for at ændre status</span></div>
           <div class="bly-toolbar-right"><button type="button" class="bly-btn outline small" id="pd-stages-btn" title="Tilføj, omdøb, farv og sorter denne sags faser">⚙️ Rediger faser</button></div>
         </div>
         <div class="crmp-board" id="pd-pipeline-board"></div>
+      </div>
+      <div class="pdtabpage" id="pdtab-more" style="display:none">
+        <div class="pdx-more-grid">
+          <button type="button" class="pdx-more-card" data-pdx-tab="time"><span class="ic">⏱</span><span><b>Tidsregistrering</b><small id="pdx-more-time">Timer på sagen</small></span><i>›</i></button>
+          <button type="button" class="pdx-more-card" data-pdx-tab="materials"><span class="ic">🧾</span><span><b>Materialer</b><small>Bestillinger og materialelister</small></span><i>›</i></button>
+          <button type="button" class="pdx-more-card" data-pdx-tab="qa"><span class="ic">✓</span><span><b>Kvalitetssikring</b><small>Skabeloner, formularer og dagbog</small></span><i>›</i></button>
+          <button type="button" class="pdx-more-card" data-pdx-tab="contact"><span class="ic">✉</span><span><b>Kontaktformular</b><small>Kundens svar og formularer</small></span><i>›</i></button>
+        </div>
+        <div class="pdx-card pdx-settings"><div class="pdx-h">Sagens indstillinger</div><div class="pdx-selects" id="pdx-selects"></div>
+          <div class="pdx-set-acts"><button type="button" class="pdx-btn" data-pdx="attach">🔗 Tilknyt tilbud</button><button type="button" class="pdx-btn" data-pdx-proxy="pd-send-portal-btn">Send kundelink</button><button type="button" class="pdx-btn" data-pdx="editcontact">Ret kontaktoplysninger</button><button type="button" class="pdx-btn danger" data-pdx-proxy="pd-delete-btn">Slet sagen</button></div></div>
       </div>
       <div class="pdtabpage" id="pdtab-photos" style="display:none">
         <!-- RETTELSE (okt. 2026, Martins ønske: "Gør så jeg også kan uploade
@@ -10624,6 +10725,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         </div>
       </div>
       <div class="pdtabpage" id="pdtab-time" style="display:none">
+        <button type="button" class="pdx-backmore" data-pdx-tab="more">← Mere</button>
         <!-- v2.67.2 — moderne tidsregistrering: sum pr. medarbejder øverst, og
              registreringerne som en tidslinje grupperet pr. dag (i stedet for en
              bred tabel med minutter og tekst-links til billeder). -->
@@ -10641,6 +10743,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            en oversigt over løn-/akkord-omkostning pr. medarbejder. Data fra
            GET /api/projects/:id/budget (adminOnly server-side). -->
       <div class="pdtabpage" id="pdtab-budget" style="display:none">
+        <div id="pdx-quotes-slot"></div>
         <div class="bly-toolbar">
           <div class="bly-toolbar-left"><span class="bly-toolbar-title">Budget &amp; fortjeneste</span></div>
           <div class="bly-toolbar-right"><button class="bly-btn outline small" id="pd-budget-toggle-btn" type="button">Skjul oversigt</button></div>
@@ -10725,6 +10828,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         </div>
       </div>
       <div class="pdtabpage" id="pdtab-materials" style="display:none">
+        <button type="button" class="pdx-backmore" data-pdx-tab="more">← Mere</button>
         <div class="bly-toolbar"><div class="bly-toolbar-left"><span class="bly-toolbar-title">Materialer</span></div></div>
         <table class="bly-table">
           <thead><tr><th>Dato</th><th>Medarbejder</th><th>Butik</th><th class="num">Pris</th><th>Note</th><th>Kvittering</th><th style="width:90px"></th></tr></thead>
@@ -10740,6 +10844,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            nyt system), så man kun ser ÉN ting ad gangen, ligesom forbilledet
            (Byggestyring-fanerne) Martin viste tidligere. Se switchPdQaSubTab(). -->
       <div class="pdtabpage" id="pdtab-qa" style="display:none">
+        <button type="button" class="pdx-backmore" data-pdx-tab="more">← Mere</button>
         <div class="bly-segtabs" id="pdqa-subtabs" style="margin-bottom:18px">
           <button class="bly-segtab active" data-qasub="templates" type="button">📋 Skabeloner</button>
           <button class="bly-segtab" data-qasub="submissions" type="button">✅ Formularer</button>
@@ -10808,6 +10913,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         </div>
       </div>
       <div class="pdtabpage" id="pdtab-contact" style="display:none">
+        <button type="button" class="pdx-backmore" data-pdx-tab="more">← Mere</button>
         <div class="bly-toolbar"><div class="bly-toolbar-left"><span class="bly-toolbar-title">Indsendte kontaktformularer</span></div></div>
         <div id="pd-contact-body"></div>
       </div>
@@ -38665,15 +38771,16 @@ function pdxOpenDd(btn){
   var was=document.getElementById('pdx-dd-menu');pdxCloseDd();if(was&&was.dataset.for===btn.dataset.pdxDd)return;
   function vis(id){var x=document.getElementById(id);return x&&x.style.display!=='none';}
   function lbl(id,fb){var x=document.getElementById(id);return x?(x.textContent.trim()||fb):fb;}
-  var items=btn.dataset.pdxDd==='docs'
+  var DOCS=[['pd-quote-link','📄 Se tilbud (PDF)'],['pd-quote-edit-btn','✎ Rediger tilbud / lav faktura'],['pd-attach-quote-btn','🔗 Tilknyt tilbud'],['pd-invoice-link','🧾 Se faktura']];
+  var items=btn.dataset.pdxDd==='all'?DOCS.concat([['pd-crm-link-btn',lbl('pd-crm-link-btn','Åbn handel')],['pd-send-portal-btn','🔗 Send kundelink'],['pd-delete-btn','🗑 Slet sagen']]):btn.dataset.pdxDd==='docs'
     ?[['pd-quote-link','📄 Se tilbud (PDF)'],['pd-quote-edit-btn','✎ Rediger tilbud / lav faktura'],['pd-attach-quote-btn','🔗 Tilknyt tilbud'],['pd-invoice-link','🧾 Se faktura']]
     :[['pd-crm-link-btn',lbl('pd-crm-link-btn','Åbn handel')],['pd-send-portal-btn','🔗 Send kundeportal'],['pd-delete-btn','🗑 Slet sagen']];
   items=items.filter(function(it){return vis(it[0]);});
-  if(btn.dataset.pdxDd==='more')items.unshift(['__rework','🔧 Registrér fejl & mangler']);
+  if(btn.dataset.pdxDd==='more'||btn.dataset.pdxDd==='all')items.unshift(['__rework','🔧 Registrér fejl & mangler']);
   var m=document.createElement('div');m.id='pdx-dd-menu';m.className='pdx-dd-menu';m.dataset.for=btn.dataset.pdxDd;
   m.innerHTML=items.length?items.map(function(it){return '<button type="button" data-pdx-proxy="'+it[0]+'"'+(it[0]==='pd-delete-btn'?' class="danger"':'')+'>'+esc(it[1])+'</button>';}).join(''):'<div class="pdx-empty" style="padding:8px 10px">Intet at vise</div>';
   document.body.appendChild(m);
-  var r=btn.getBoundingClientRect();m.style.left=Math.min(r.left,window.innerWidth-m.offsetWidth-8)+'px';m.style.top=(r.bottom+6)+'px';
+  var r=btn.getBoundingClientRect();m.style.left=Math.max(8,Math.min(r.left,window.innerWidth-m.offsetWidth-8))+'px';m.style.top=(r.bottom+6)+'px';
   setTimeout(function(){document.addEventListener('mousedown',function h(ev){if(!m.contains(ev.target)&&!btn.contains(ev.target)){pdxCloseDd();document.removeEventListener('mousedown',h,true);}},true);},0);
 }
 function pdxApplySideCollapsed(){
@@ -38725,12 +38832,28 @@ function renderPdSide(){
       +'<div id="pdx-kv-inv"><span>Faktureret</span><b>…</b></div>'
       +'<div id="pdx-kv-profit" style="display:none"><span>Fortjeneste</span><b>…</b></div>'
     +'</div></div>'
-    +pdxQuotesCard(d)
-    +pdxReworkCard(d)
-    +'<div class="pdx-card"><div class="pdx-k">Sagen</div><div class="pdx-selects" id="pdx-selects"></div>'
+    +'<div class="pdx-card"><div class="pdx-k">Sagen</div>'
     +'<div class="pdx-dd-row">'+(d.quote_id?'<button type="button" class="pdx-btn" data-pdx="attach" title="Tilføj et tilbud mere til sagen">＋ Tilbud</button>':'<button type="button" class="pdx-btn" data-pdx="attach">🔗 Tilknyt tilbud</button>')
     +'<div class="pdx-dd"><button type="button" class="pdx-btn" data-pdx-dd="more">⋯ Mere <span>▾</span></button></div></div></div>';
-  // Flyt fag-/status-vælgerne fra den gamle top-bjælke ind i kortet (beholder deres lyttere).
+  // v3.15.0 — idé 1: header i toppen, tilbud under Økonomi, fejl & mangler på Overblik, indstillinger under Mere.
+  var qs=document.getElementById('pdx-quotes-slot');if(qs)qs.innerHTML=pdxQuotesCard(d);
+  var rs=document.getElementById('pdx-rework-slot');if(rs)rs.innerHTML=pdxReworkCard(d);
+  var mt=document.getElementById('pdx-more-time');if(mt)mt.textContent=mins?(Math.round(mins/6)/10).toString().replace('.',',')+' timer registreret':'Ingen timer endnu';
+  var h2=document.getElementById('pdx-head2');
+  if(h2){
+    var stCls=/igang|i_gang|active/i.test(d.status)?'blue':(/done|afslut|faktur|betalt/i.test(d.status)?'green':(/planl/i.test(d.status)?'blue':'grey'));
+    h2.innerHTML='<button type="button" class="pdx2-back" data-pdx-proxy="pd-back-btn">← Projekter</button>'
+      +'<div class="pdx2-row"><div class="pdx2-t"><div class="pdx2-name"><h1>'+esc(name)+'</h1><span class="pdx2-pill '+stCls+'">'+esc(stage)+'</span></div>'
+      +'<div class="pdx2-sub">'+[d.job_number,d.project_type].filter(Boolean).map(esc).join(' · ')
+        +(addr?'<a href="https://maps.google.com/?q='+encodeURIComponent(addr)+'" target="_blank" rel="noopener">'+esc(addr)+'</a>':'')
+        +(phone?'<a href="'+telHref+'">'+esc(phone)+'</a>':'<button type="button" data-pdx="editcontact">+ telefon</button>')
+        +(mail?'<span>'+esc(mail)+'</span>':'')+'</div></div>'
+      +'<div class="pdx2-acts">'+(phone?'<a class="pdx2-b" href="'+telHref+'">Ring</a>':'')
+        +'<button type="button" class="pdx2-b" data-pdx="mail"'+(mail?'':' disabled')+'>Mail</button>'
+        +'<button type="button" class="pdx2-b" data-pdx="portal">Kundelink</button>'
+        +'<button type="button" class="pdx2-b pri" data-pdx="invoice"'+(d.quote_id?'':' disabled')+'>Fakturér</button>'
+        +'<button type="button" class="pdx2-b ic" data-pdx-dd="all" aria-label="Mere" title="Mere">⋯</button></div></div>';
+  }
   var selBox=document.getElementById('pdx-selects');
   keepSel.forEach(function(x){if(x&&selBox)selBox.appendChild(x);});
   var c1=document.getElementById('pdx-cnt-tasks');if(c1)c1.textContent=tasks.length||'';
@@ -38942,8 +39065,9 @@ function renderPdDashboard(){
   });
 })();
 function switchPdTab(name){
-  document.querySelectorAll('#pd-tabs .bly-segtab').forEach(function(b){b.classList.toggle('active',b.dataset.pdtab===name);});
-  ['dashboard','tasks','pipeline','photos','time','budget','materials','qa','contact'].forEach(function(t){document.getElementById('pdtab-'+t).style.display=t===name?'':'none';});
+  var top={pipeline:'tasks',time:'more',materials:'more',qa:'more',contact:'more'}[name]||name;
+  document.querySelectorAll('#pd-tabs .bly-segtab').forEach(function(b){b.classList.toggle('active',b.dataset.pdtab===top);});
+  ['dashboard','tasks','pipeline','photos','time','budget','materials','qa','contact','more'].forEach(function(t){var el=document.getElementById('pdtab-'+t);if(el)el.style.display=t===name?'':'none';});
   if(name==='dashboard')loadPdDashboard();
   if(name==='budget'&&me.role==='admin')loadPdBudget();
   // RUNDE L (#2) — Pipeline-kortene skal altid være friske når man rent
