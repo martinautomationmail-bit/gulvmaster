@@ -6493,6 +6493,27 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #pd-task-detail-modal .modal-actions .btn{height:40px;border-radius:10px;padding:0 16px;font-weight:600;border-color:#E5E1D8;background:#fff;color:#13211A}
 #pd-task-detail-modal #pdtd-capacity-btn{background:#fff!important;color:#13211A!important;border:1px solid #E5E1D8!important}
 #pd-task-detail-modal .modal-actions .btn.primary{background:#003509!important;border-color:#003509!important;color:#fff!important}
+
+/* v3.16.0 — Overblik A */
+#pdtab-dashboard .pdx-grid3,#pdtab-dashboard .pdx-grid2{display:none!important}
+.pdx-ov{display:flex;flex-direction:column;gap:16px}
+.ov-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ov-tile{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ov-tile small{font-size:12.5px;color:#5F6B62}.ov-tile b{font-size:22px;font-weight:700;letter-spacing:-.01em;color:#13211A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-tile span{font-size:12.5px;color:#5F6B62}
+.ov-tile.pos b{color:#1C6B33}.ov-tile.neg b{color:#A32D2D}.ov-tile.warn span{color:#B4540A;font-weight:600}
+.ov-cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.ov-cols{grid-template-columns:1fr}}
+.ov-card{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:16px 20px}
+.ov-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.ov-h b{font-size:16px;color:#13211A}
+.ov-link{background:none;border:0;padding:0;font:600 13px inherit;font-family:inherit;color:#003509;cursor:pointer}.ov-more{margin-top:10px}
+.ov-row{display:flex;gap:14px;align-items:center;padding:10px 8px;border-top:1px solid #F4F1EA;cursor:pointer;border-radius:10px}
+.ov-row:hover{background:#FBFAF7}.ov-row.today{background:#EEF5F0;border-top-color:transparent}
+.ov-d{width:40px;text-align:center;flex-shrink:0}.ov-d small{display:block;font-size:10.5px;font-weight:700;color:#5F6B62;letter-spacing:.03em}.ov-row.today .ov-d small{color:#003509}.ov-d b{font-size:20px;color:#13211A}
+.ov-m{flex:1;min-width:0}.ov-m b{display:block;font-size:14.5px;font-weight:600;color:#13211A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-m span{display:block;font-size:12.5px;color:#5F6B62}.ov-m span.warn{color:#B4540A}
+.ov-book{background:#003509;color:#fff;font-size:12.5px;font-weight:600;border-radius:9px;padding:7px 12px}
+.ov-ev{padding:10px 0;border-top:1px solid #F4F1EA}.ov-ev b{display:block;font-size:14px;font-weight:600;color:#13211A}.ov-ev span{display:block;font-size:12.5px;color:#5F6B62;margin-top:1px}
+.ov-empty{font-size:13.5px;color:#8A9A8E;padding:10px 0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -6732,7 +6753,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.15.1 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.16.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10618,6 +10639,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     </div>
     <div style="padding:16px 22px 22px">
       <div class="pdtabpage" id="pdtab-dashboard">
+        <div id="pdx-ov" class="pdx-ov"></div>
         <div class="pdx-grid3">
           <div class="pdx-card" id="pdx-eco"></div>
           <div class="pdx-card" id="pdx-next"></div>
@@ -39004,6 +39026,55 @@ async function loadPdDashboard(){
   pdxDash=r[0]&&!r[0].error?r[0]:null;pdxBudget=r[1]&&!r[1].error?r[1]:null;
   renderPdDashboard();
 }
+// v3.16.0 — Overblik A (simpel): 4 tal, kommende opgaver, seneste vigtige
+function pdxShortName(n){n=String(n||'Opgave').replace(/\s+/g,' ').trim();var cut=n.search(/\s[-–]\s|\(|"|“|\.\s/);if(cut>8)n=n.slice(0,cut).trim();return n.length>48?n.slice(0,46).trim()+'…':n;}
+function renderPdOverviewA(d,x,b,tasks,total,inv,paid,done,booked,q,accepted){
+  var el=document.getElementById('pdx-ov');if(!el)return;
+  var today=iso(new Date());
+  function dd(s){if(!s)return '';var t=date(String(s).slice(0,10));return t.getDate()+'/'+(t.getMonth()+1);}
+  var notBooked=tasks.filter(function(t){return !pdxTaskDone(t)&&!t.has_booking;}).length;
+  var tiles=[
+    ['Pris',q?pdxKr(total):'—',q?(accepted?'Tilbud godkendt'+(q.signed_at?' '+pdxDate(q.signed_at):''):'Tilbud ikke godkendt endnu'):'Intet tilbud på sagen',''],
+    b?['Fortjeneste',pdxKr(b.projected_profit),Number(b.projected_margin||0).toFixed(0)+' % af prisen ekskl. moms',b.projected_profit>=0?'pos':'neg']:['Timer',((d.time_entries||[]).reduce(function(s2,t){return s2+(Number(t.minutes)||0);},0)/60).toFixed(1).replace('.',',')+' t','Registreret på sagen',''],
+    ['Faktureret',pdxKr(inv),total?(inv>=total-1?'Alt er faktureret':'Mangler '+pdxKr(Math.max(0,total-inv))):'',''],
+    ['Opgaver',done+' af '+tasks.length+' færdige',notBooked?notBooked+' mangler en dato':(tasks.length?'Alle er booket':'Ingen opgaver endnu'),notBooked?'warn':'']
+  ];
+  var open=tasks.filter(function(t){return !pdxTaskDone(t);}).sort(function(a,c){
+    var ab=(a.bookings||[])[0],cb=(c.bookings||[])[0];
+    return String((ab&&ab.start_date)||a.start_date||'9').localeCompare(String((cb&&cb.start_date)||c.start_date||'9'));});
+  var rows=open.slice(0,7).map(function(t){
+    var bk=(t.bookings||[]).filter(function(z){return z.start_date;});
+    var who=bk.map(function(z){return String(z.user_name||'').split(' ')[0];}).filter(function(v,i,a){return v&&a.indexOf(v)===i;});
+    var s0=bk.length?bk.map(function(z){return String(z.start_date).slice(0,10);}).sort()[0]:(t.start_date?String(t.start_date).slice(0,10):'');
+    var e0=bk.length?bk.map(function(z){return String(z.end_date||z.start_date).slice(0,10);}).sort().slice(-1)[0]:(t.end_date?String(t.end_date).slice(0,10):'');
+    var dt=s0?(e0&&e0!==s0?dd(s0)+'–'+dd(e0):dd(s0)):'Ingen dato';
+    var D=s0?date(s0):null,dn=D?['søn','man','tir','ons','tor','fre','lør'][D.getDay()].toUpperCase():'';
+    var isToday=s0&&s0<=today&&(e0||s0)>=today;
+    return '<div class="ov-row'+(isToday?' today':'')+'" data-pdx-task="'+esc(t.id)+'"><div class="ov-d"><small>'+(isToday?'I DAG':esc(dn||'—'))+'</small><b>'+(D?D.getDate():'?')+'</b></div>'
+      +'<div class="ov-m"><b>'+esc(pdxShortName(t.name))+'</b><span class="'+(t.has_booking?'':'warn')+'">'+(t.has_booking?esc(who.join(', ')||'Booket')+' · '+esc(dt):'Ikke booket · '+esc(dt))+'</span></div>'
+      +(t.has_booking?'':'<span class="ov-book">Book</span>')+'</div>';
+  }).join('');
+  // Seneste vigtige: saml gentagelser
+  var ev=(x&&x.events)||[],groups=[],seen={};
+  ev.forEach(function(e){
+    var key=String(e.title||'').replace(/TIL-\d{4}-\d+|FAK-\d{4}-\d+|\d+/g,'#').replace(/".*"/,'"…"');
+    if(seen[key]){seen[key].n++;seen[key].first=e;return;}
+    var g={e:e,n:1,first:e,key:key};seen[key]=g;groups.push(g);
+  });
+  var feed=groups.slice(0,6).map(function(g){
+    var e=g.e,t=String(e.title||'');
+    if(g.n>1&&/rettet/i.test(t))t='Tilbuddet blev rettet '+g.n+' gange';
+    else if(g.n>1&&/åbnet af kunden/i.test(t))t='Kunden åbnede tilbuddet '+g.n+' gange';
+    else if(g.n>1&&/ booket på /.test(t))t=t.split(' booket på ')[0]+' booket på '+g.n+' opgaver';
+    else if(g.n>1)t=t+' ('+g.n+'×)';
+    var when=e.at?(String(e.at).slice(0,10)===today?'I dag':pdxDate(e.at)):'';
+    var tt=t.replace(/"([^"]{40})[^"]*"/,'"$1…"');
+    return '<div class="ov-ev"><b>'+esc(tt)+'</b><span>'+esc([e.sub&&g.n===1?String(e.sub).slice(0,80):'',when].filter(Boolean).join(' · '))+'</span></div>';
+  }).join('');
+  el.innerHTML='<div class="ov-tiles">'+tiles.map(function(t){return '<div class="ov-tile'+(t[3]?' '+t[3]:'')+'"><small>'+esc(t[0])+'</small><b>'+esc(t[1])+'</b><span>'+esc(t[2])+'</span></div>';}).join('')+'</div>'
+    +'<div class="ov-cols"><div class="ov-card"><div class="ov-h"><b>Kommende</b><button type="button" class="ov-link" data-pdx-tab="tasks">Hele planen</button></div>'+(rows||'<div class="ov-empty">Alle opgaver er færdige</div>')+(open.length>7?'<button type="button" class="ov-link ov-more" data-pdx-tab="tasks">+ '+(open.length-7)+' flere</button>':'')+'</div>'
+    +'<div class="ov-card"><div class="ov-h"><b>Seneste vigtige</b></div>'+(feed||'<div class="ov-empty">Intet sket endnu</div>')+'</div></div>';
+}
 function renderPdDashboard(){
   var d=pjCurrent,x=pdxDash;if(!d)return;
   var tasks=(d.tasks||[]).filter(function(t){return !t.is_group;});
@@ -39054,6 +39125,7 @@ function renderPdDashboard(){
   document.getElementById('pdx-feed').innerHTML=ev.length?ev.slice(0,40).map(function(e){var ic=ICON[e.kind]||['•','#F3F4F6'];
     return '<div class="pdx-ev"><span class="pdx-ic" style="background:'+ic[1]+'">'+ic[0]+'</span><div><b>'+esc(e.title)+'</b>'+(e.sub?'<div class="pdx-sub">'+esc(e.sub)+'</div>':'')+(e.photos?'<div class="pdx-evph">'+e.photos.map(function(u){return '<img src="'+esc(u)+'" loading="lazy" alt="">';}).join('')+'</div>':'')+'<div class="pdx-t">'+esc(pdxWhen(e))+'</div></div></div>';
   }).join(''):(x?'<div class="pdx-empty">Intet registreret på sagen endnu</div>':'<div class="pdx-empty">Kunne ikke hente forløbet</div>');
+  renderPdOverviewA(d,x,b,tasks,total,inv,paid,done,booked,q,accepted);
   // Næste skridt
   var qaNeed=(d.qa_template_ids||[]).length,qaHave=(d.qa_submissions||[]).length;
   var todo=[
