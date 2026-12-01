@@ -31218,6 +31218,9 @@ const sprog = require('./sprog')(app, { pool, pgOne, auth, asyncRoute, rootDir: 
 const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_APP_URL, callAnthropicJSONMulti, sendPushToUser });
 // v3.0.0 — Samtaler: fælles indbakke (IMAP/SMTP) samlet i tråde pr. kunde — porteret fra Arkitekt & Boligrenovering-portalen
 const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl });
+// v3.4.0 — leverandørfakturaer fra debitor@ (se supplierinv.js)
+const supinv = require('./supplierinv')(app, { pool, pgOne, auth, panelAccess, asyncRoute, storedFileUrl, aiCallModelWithTools, projectQuotes, costAllocQuoteId, enc: mailbox._test.enc, dec: mailbox._test.dec });
+app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'supinv-ui.js')); });
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
 app.get('/navb-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'navb-ui.js')); });
 app.get('/refimages-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'refimages-ui.js')); });
@@ -32176,7 +32179,8 @@ async function start() {
   notes.startJobs(cron);
   await refimages.initSchema();
   await mailbox.initSchema();
-  mailbox.startJobs();
+  await supinv.initSchema();
+  supinv.startJobs(); mailbox.startJobs();
   cron.schedule('* * * * *', () => runScheduledDocSends().catch(e => console.error('Planlagt afsendelse:', e.message)));
   setTimeout(() => autoTagTaskTrades().catch(e => console.error('AI-fag-tagging:', e.message)), 30000);
   cron.schedule('*/15 * * * *', () => autoTagTaskTrades().catch(() => {}));
