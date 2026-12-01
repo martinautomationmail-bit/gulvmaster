@@ -6461,6 +6461,38 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #gm-dialog-modal .modal-actions .btn{height:40px;border-radius:10px;padding:0 16px;font-weight:600}
 #gm-dialog-modal .modal-actions .btn.primary{background:#003509;border-color:#003509;color:#fff}
 #gm-dialog-modal .modal-actions .btn.danger{background:#A32D2D;border-color:#A32D2D;color:#fff}
+
+/* v3.15.1 — Opgave-sidepanelet i den rolige stil (som mockup'en) */
+#pd-task-detail-modal .modal{padding:0!important}
+#pd-task-detail-modal .gd-head{background:#fff!important;border:0!important;border-bottom:1px solid #F0EDE6!important;border-radius:0!important;padding:22px 26px 16px!important;margin:0!important;display:flex;gap:12px;align-items:flex-start}
+#pd-task-detail-modal .gd-head-icon{display:none!important}
+#pd-task-detail-modal .gd-head-title{font-size:12.5px!important;font-weight:500!important;color:#5F6B62!important;text-transform:none!important;letter-spacing:0!important;margin-bottom:4px}
+#pd-task-detail-modal .gd-name-input{font-size:20px!important;font-weight:700!important;letter-spacing:-.01em;color:#13211A!important;border:1px solid transparent!important;background:transparent!important;padding:4px 6px!important;margin-left:-6px;border-radius:8px!important;width:100%;box-shadow:none!important}
+#pd-task-detail-modal .gd-name-input:hover{border-color:#E5E1D8!important}
+#pd-task-detail-modal .gd-name-input:focus{border-color:#003509!important;box-shadow:0 0 0 3px #EEF5F0!important;outline:0}
+#pd-task-detail-modal .modal-body-pad{padding:6px 26px 20px!important;display:flex;flex-direction:column;gap:0;background:#fff!important}
+#pd-task-detail-modal .pdtd-card{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:18px 0!important;margin:0!important;border-bottom:1px solid #F0EDE6!important}
+#pd-task-detail-modal .form-label{font-size:12.5px!important;font-weight:600!important;color:#5F6B62!important;text-transform:none!important;letter-spacing:0!important;margin-bottom:7px!important}
+#pd-task-detail-modal .form-group{margin-bottom:14px}
+#pd-task-detail-modal .input,#pd-task-detail-modal select,#pd-task-detail-modal .tld-status-select,#pd-task-detail-modal #pdtd-daterange-btn{height:42px;border:1px solid #E5E1D8!important;border-radius:10px!important;background:#fff!important;font-size:14px;color:#13211A;box-shadow:none!important}
+#pd-task-detail-modal textarea.input{height:auto;min-height:96px;padding:10px 12px}
+#pd-task-detail-modal input[type=range]{accent-color:#003509}
+#pd-task-detail-modal .pdtd-subhint{display:flex;align-items:center;gap:12px}
+#pd-task-detail-modal .pdtd-subhint-ic{display:none}
+#pd-task-detail-modal .pdtd-subhint-t b{font-size:14px;color:#13211A}#pd-task-detail-modal .pdtd-subhint-t span{font-size:12.5px;color:#5F6B62}
+#pd-task-detail-modal .pdtd-subhint-btn,#pd-task-detail-modal .btn.small{height:36px;border-radius:10px!important;border:1px solid #E5E1D8!important;background:#fff!important;color:#13211A!important;font-weight:600;padding:0 13px}
+#pd-task-detail-modal .pdtd-kundekort{background:#FBFAF7!important;border:1px solid #F0EDE6!important;border-radius:14px!important;padding:14px 16px!important;margin-top:18px;box-shadow:none!important}
+#pd-task-detail-modal .pdtd-kundekort-title{font-size:14px;font-weight:700;color:#13211A}
+#pd-task-detail-modal .pdtd-kundekort-sub{font-size:12.5px;color:#5F6B62}
+#pd-task-detail-modal .pdtd-kundekort-icon{display:none}
+#pd-task-detail-modal .pdtd-kundekort-row{padding:8px 0;border-top:1px solid #F0EDE6;background:none!important}
+#pd-task-detail-modal .pdtd-kundekort-row-label{font-size:12px;color:#8A9A8E;text-transform:none;letter-spacing:0;font-weight:500}
+#pd-task-detail-modal .pdtd-kundekort-row-value,#pd-task-detail-modal .pdtd-kundekort-row-value a{font-size:14px;color:#13211A;font-weight:600}
+#pd-task-detail-modal .modal-actions{margin:0!important;padding:14px 26px 18px!important}
+#pd-task-detail-modal .modal-actions #pdtd-close-btn{margin-right:auto}
+#pd-task-detail-modal .modal-actions .btn{height:40px;border-radius:10px;padding:0 16px;font-weight:600;border-color:#E5E1D8;background:#fff;color:#13211A}
+#pd-task-detail-modal #pdtd-capacity-btn{background:#fff!important;color:#13211A!important;border:1px solid #E5E1D8!important}
+#pd-task-detail-modal .modal-actions .btn.primary{background:#003509!important;border-color:#003509!important;color:#fff!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -6700,7 +6732,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.15.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.15.1 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -11358,7 +11390,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            flytte én opgave videre. -->
       <div class="pdtd-card">
       <div class="form-group">
-        <label class="form-label">📌 Status i pipeline</label>
+        <label class="form-label">Status</label>
         <select id="pdtd-status-select" class="tld-status-select" style="width:100%">
           <option value="todo" style="background:#F1F5F9;color:#475569">📝 Ikke startet</option>
           <option value="in_progress" style="background:#DBEAFE;color:#1D4ED8">🔨 I gang</option>
@@ -11367,14 +11399,14 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         </select>
       </div>
       <div class="form-group" style="position:relative">
-        <label class="form-label">📅 Periode</label>
+        <label class="form-label">Periode</label>
         <input id="pdtd-start-input" type="hidden">
         <input id="pdtd-end-input" type="hidden">
         <button type="button" id="pdtd-daterange-btn" class="input" style="text-align:left;cursor:pointer;background:#fff">Vælg periode…</button>
         <div id="pdtd-daterange-pop" class="bly-period-pop" style="display:none;width:300px;left:0;right:auto"></div>
       </div>
       <div class="form-group">
-        <label class="form-label">📈 Fremdrift</label>
+        <label class="form-label">Fremdrift</label>
         <div style="display:flex;align-items:center;gap:10px">
           <input id="pdtd-progress-input" type="range" min="0" max="100" step="5" value="0" style="flex:1">
           <span id="pdtd-progress-value" style="font-size:12.5px;font-weight:700;color:var(--bly-ink);width:38px;text-align:right">0%</span>
@@ -11397,7 +11429,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            helt gentænkt som et rigtigt "kundekort" nederst (se
            .pdtd-kundekort-* herunder og i CSS'en ved #pd-task-detail-modal). -->
       <div class="pdtd-card">
-        <div class="form-group" style="margin-bottom:0"><label class="form-label">📝 Note</label><textarea id="pdtd-note-input" class="input" rows="3" placeholder="Fx særlige forhold på pladsen, adgang, aftaler med kunden..."></textarea></div>
+        <div class="form-group" style="margin-bottom:0"><label class="form-label">Note til holdet</label><textarea id="pdtd-note-input" class="input" rows="3" placeholder="Fx særlige forhold på pladsen, adgang, aftaler med kunden..."></textarea></div>
       </div>
       <!-- RUNDE S (Martins ønske: "hvis en underleverandør har lavet opgave at
            lægge deres faktura ind på opgaven ... i stedet for den bruger
@@ -11412,7 +11444,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
       </div>
       <div class="pdtd-card">
         <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">☑ Tjekpunkter</label>
+          <label class="form-label">Tjekpunkter</label>
           <div id="pdtd-checklist-items" style="margin-bottom:8px"></div>
           <div style="display:flex;gap:8px">
             <input id="pdtd-checklist-new" class="input" placeholder="Fx Tag billede før opstart" style="flex:1">
@@ -11433,9 +11465,9 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            (se openBookingNote/loadNoteTaskPhotos i employee.html). -->
       <div class="pdtd-card">
         <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">📷 Billeder til medarbejderen</label>
+          <label class="form-label">Billeder til medarbejderen</label>
           <div id="pdtd-photos-grid" class="pdtd-photos-grid"></div>
-          <button class="btn small" type="button" id="pdtd-add-photo-btn" style="margin-top:8px">📷 Vælg billede fra sagen</button>
+          <button class="btn small" type="button" id="pdtd-add-photo-btn" style="margin-top:8px">+ Vælg billede fra sagen</button>
         </div>
       </div>
       <!-- RUNDE L (Martins ønske #1 "flere data oplysninger") — hvem opgaven
@@ -11448,7 +11480,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            bookinger, med en "Vis alle (N) ▾"-chip til at folde resten ud, se
            renderPdtdBookings(). -->
       <div class="pdtd-card" id="pdtd-bookings-wrap" style="display:none">
-        <label class="form-label" style="margin-bottom:8px">👤 Booket på (<span id="pdtd-bookings-count">0</span>)</label>
+        <label class="form-label" style="margin-bottom:8px">Booket på (<span id="pdtd-bookings-count">0</span>)</label>
         <div id="pdtd-bookings-list" class="pdtd-booking-chips"></div>
       </div>
       <!-- RUNDE EB — "Kundekontakt" (gd-info-grid) erstattet af et rigtigt,
@@ -11456,7 +11488,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
            bevaret uændret. -->
       <div class="pdtd-kundekort">
         <div class="pdtd-kundekort-head">
-          <span class="pdtd-kundekort-avatar">🧑‍💼</span>
+          
           <div>
             <div class="pdtd-kundekort-title">Kundekort</div>
             <div class="pdtd-kundekort-sub" id="pdtd-jobnumber">Intet sagsnummer</div>
@@ -11480,7 +11512,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     </div>
     <div class="modal-actions">
       <button class="btn" id="pdtd-close-btn">Luk</button>
-      <button class="btn" id="pdtd-capacity-btn" type="button">📊 Tilføj til Kapacitetsbordet</button>
+      <button class="btn" id="pdtd-capacity-btn" type="button">Tilføj til Kapacitet</button>
       <button class="btn primary" id="pdtd-save-btn" type="button">Gem</button>
     </div>
   </div>
