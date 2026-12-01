@@ -18,6 +18,68 @@
 #opgavepool-panel .pa-ico:hover{border-color:#C9C4B8!important}
 #opgavepool-panel .pa-add{background:#003509!important;border-color:#003509!important;color:#fff!important}
 #opgavepool-panel .pa-add:hover{background:#0B4A16!important}
+
+/* v3.11.0 — Handler/Projekter design A */
+.cdr-ah{font-size:16px!important;font-weight:700!important;letter-spacing:-.01em;margin-bottom:10px!important}
+.cdr-cnt{font-size:12px;font-weight:600;color:#8A9A8E;background:#F4F2EC;border-radius:999px;padding:1px 8px}
+.cdr-add{margin-left:auto;color:#003509!important;font-weight:600;font-size:13px!important}
+.cdr-list{border-top:1px solid #F0EDE6}
+.cdr-row{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid #F0EDE6;text-decoration:none;color:#13211A;border-radius:8px;transition:background .12s}
+.cdr-row:last-child{border-bottom:0}
+.cdr-row:hover{background:#FBFAF7}
+.cdr-ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cdr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cdr-m b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdr-m small{font-size:12px;color:#8A9A8E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdr-amt{font-weight:700;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cdr-pill .cdx-pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.cdr-arr{color:#C9C4B8;font-size:13px;width:14px;text-align:center}.cdr-row:hover .cdr-arr{color:#003509}
+.cdr-none{color:#8A9A8E;font-size:13px;padding:14px 4px}
+
+/* v3.11.0 — Opfølgninger design F */
+.cpf-people{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;margin-bottom:12px}
+.cpf-p{flex:0 0 132px;display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff;border:1px solid #ECE8DF;border-radius:14px;padding:12px 8px 10px;cursor:pointer;font-family:inherit;color:#13211A;transition:border-color .12s,box-shadow .12s}
+.cpf-p:hover{border-color:#C9C4B8}
+.cpf-p.on{border:2px solid #003509;padding:11px 7px 9px;box-shadow:0 4px 14px rgba(0,53,9,.08)}
+.cpf-p.drop-on{border:2px dashed #003509;background:#EEF5F0}
+.cpf-all{width:34px;height:34px;border-radius:50%;background:#F4F2EC;color:#13211A;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cpf-pn{font-size:13px;font-weight:600;margin-top:2px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpf-pv{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.cpf-ps{font-size:11.5px;color:#8A9A8E}.cpf-ps.over{color:#A32D2D;font-weight:600}
+.cpf-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cpf-chip{border:1px solid #E5E1D8;background:#fff;border-radius:999px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;color:#13211A;cursor:pointer;display:inline-flex;gap:6px}
+.cpf-chip span{color:#8A9A8E;font-weight:500}.cpf-chip.on{background:#003509;border-color:#003509;color:#fff}.cpf-chip.on span{color:#CFE3D4}
+.cpf-list{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:6px 16px 10px}
+.cpf-gh{font-size:12px;font-weight:700;color:#5F6B62;margin:12px 0 2px;display:flex;gap:6px;align-items:center}.cpf-gh span{font-weight:500;color:#8A9A8E}.cpf-gh.over{color:#A32D2D}
+.cpf-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid #F0EDE6;cursor:grab}
+.cpf-row:hover{background:#FBFAF7}.cpf-row.done .cpf-m b{text-decoration:line-through;color:#8A9A8E}
+.cpf-row input[type=checkbox]{width:17px;height:17px;accent-color:#003509;flex-shrink:0}
+.cpf-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cpf-m b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cpf-m b i{font-style:normal}
+.cpf-m a{font-size:12px;color:#003509;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpf-who{flex-shrink:0;display:flex}.cpf-noav{width:24px;height:24px;border-radius:50%;background:#F4F2EC;color:#8A9A8E;display:flex;align-items:center;justify-content:center;font-size:11px}
+.cpf-row .cptb-del{opacity:0}.cpf-row:hover .cptb-del{opacity:1}
+.cpf-empty{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:36px;text-align:center;color:#8A9A8E;font-size:13px}.cpf-empty b{display:block;color:#13211A;font-size:15px;margin-bottom:4px}
+
+/* v3.11.0 — ugepile over Medarbejder-kolonnen + Opgavepool kan foldes ind */
+@media(min-width:1001px){
+#page-plan{--pool-w:340px}
+#page-plan .board-layout{grid-template-columns:var(--pool-w) minmax(0,1fr)}
+#page-plan .gmx-head{display:grid;grid-template-columns:var(--pool-w) minmax(0,1fr);column-gap:14px;align-items:center}
+#page-plan .gmx-head .gmx-tools{justify-content:flex-start}
+#page-plan .gmx-head #plan-find{margin-left:auto}
+#page-plan.pool-collapsed{--pool-w:52px}
+#page-plan.pool-collapsed .gmx-head{grid-template-columns:auto minmax(0,1fr);column-gap:24px}
+#page-plan.pool-collapsed #opgavepool-panel .panel-body{display:none}
+#page-plan.pool-collapsed #opgavepool-panel{cursor:pointer;padding-left:0!important;padding-right:0!important;min-height:220px}
+#page-plan.pool-collapsed #opgavepool-panel .pa-head{flex-direction:column;align-items:center;gap:12px;padding:12px 0!important;border:0}
+#page-plan.pool-collapsed #opgavepool-panel .pa-head .panel-title{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px}
+#page-plan.pool-collapsed #opgavepool-panel .pa-count{margin:0;writing-mode:vertical-rl;transform:rotate(180deg)}
+#page-plan.pool-collapsed .pa-collapse{order:-1;transform:rotate(180deg)}
+}
+#opgavepool-panel .pa-collapse{display:none;width:28px;height:28px;border-radius:8px;border:1px solid #E5E1D8;background:#fff;color:#5F6B62;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;align-self:center}
+#opgavepool-panel .pa-collapse:hover{border-color:#C9C4B8;color:#13211A}
+@media(min-width:1001px){#opgavepool-panel .pa-collapse{display:inline-flex}#opgavepool-panel .pa-head{align-items:center!important}}
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -6458,7 +6520,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.10.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.11.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9062,8 +9124,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <div class="cda-pane" data-cda-pane="deals" hidden>
     <div style="max-width:760px">
       <div class="cdx-card cdx-assoc">
-        <div class="cdx-ah">🤝 Handler <span class="cdx-cnt" id="cd-opps-count"></span><button type="button" class="cdx-add" id="cdx-newopp-toggle">+ Ny handel</button></div>
-        <div class="sub" style="margin:-2px 0 6px">Alle handler og leads der er lavet på kunden. Klik åbner i ny fane.</div>
+        <div class="cdx-ah cdr-ah">Handler <span class="cdr-cnt" id="cd-opps-count"></span><button type="button" class="cdx-add cdr-add" id="cdx-newopp-toggle">+ Ny handel</button></div>
         <div id="cdx-newopp-box" hidden>
           <div class="cdx-newopp-sel">
             <select id="cd-newopp-type" class="select"><option value="opportunity">Salg</option><option value="lead">Lead</option></select>
@@ -9090,8 +9151,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <div class="cda-pane" data-cda-pane="projects" hidden>
     <div style="max-width:760px">
       <div class="cdx-card cdx-assoc">
-        <div class="cdx-ah">🏗️ Projekter <span class="cdx-cnt" id="cd-projects-count"></span></div>
-        <div class="sub" style="margin:-2px 0 6px">Sager oprettes automatisk, når et tilbud godkendes. Klik åbner i ny fane.</div>
+        <div class="cdx-ah cdr-ah">Projekter <span class="cdr-cnt" id="cd-projects-count"></span></div>
         <div id="cd-projects-body"></div>
       </div>
     </div>
@@ -9583,17 +9643,17 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
      klikke ind på hvert enkelt lead/opportunity. -->
 <section class="page" id="page-crmp-tasks">
   <div class="bly-pagehead">
-    <div><h2>⏰ Opfølgninger</h2><div class="sub">Alle opgaver på tværs af leads og sales, samlet ét sted</div></div>
+    <div><h2>Opfølgninger</h2><div class="sub">Hvem har hvad — klik på en person for at se deres opgaver</div></div>
   </div>
   <!-- RUNDE J #319 (Martins ønske: "Lav Billy style med de forskellige collums
        i toppen som filtre. Fx brug I dag, Næste uge Færdige") — samme
        klikbare kort-filter-mønster som Fakturaer/Tilbud (.bly-kpi-card, se
        renderQzInvoiceStatusFilter), i stedet for den gamle "Vis også
        afsluttede"-afkrydsning. Se cptFilterRender()/cptFilter. -->
-  <div class="bly-kpi-row" id="cpt-filter-row" style="grid-template-columns:repeat(auto-fit,minmax(115px,1fr));margin-bottom:14px"></div>
+  <div class="cpf-people" id="cpt-people"></div><div id="cpt-filter-row" class="cpf-chips"></div>
   <div class="bly-toolbar">
     <div class="bly-toolbar-left">
-      <select id="cpt-assignee-filter" class="select" style="width:auto"><option value="">Vælg ansvarlig — alle</option></select>
+      <select id="cpt-assignee-filter" class="select" style="display:none"><option value="">Vælg ansvarlig — alle</option></select>
     </div>
     <div class="bly-toolbar-right"><span class="bly-toolbar-count" id="cpt-count"></span></div>
   </div>
@@ -10724,7 +10784,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
          delte .btn/.search/.panel-klasser andre (ældre) steder i appen bruger. -->
     <aside class="panel" id="opgavepool-panel">
       <div class="panel-head pa-head">
-        <span class="panel-title">Opgavepool</span><span class="pa-count" id="pa-count"></span>
+        <span class="panel-title">Opgavepool</span><span class="pa-count" id="pa-count"></span><button type="button" class="pa-collapse" id="pa-collapse" title="Fold opgavepool ind/ud" aria-label="Fold opgavepool ind"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
       </div>
       <div class="panel-body">
         <div class="pa-bar"><div class="pool-search-wrap pa-search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="plan-search" class="search" placeholder="Søg kunde eller opgave"></div>
@@ -33191,12 +33251,12 @@ function safeJsonParseClient(t){try{return JSON.parse(t);}catch(e){return {};}}
 function cdxRenderDeals(){
   var oc=document.getElementById('cd-opps-count');
   oc.textContent=(cdOpps.length+cdLeads.length)||'';
-  document.getElementById('cd-opps-body').innerHTML=cdOpps.length?cdOpps.map(function(o){
-    return '<a class="cdx-li" href="#crmp-detail/opportunity/'+o.id+'" target="_blank" rel="noopener" title="Åbner i ny fane"><div class="m"><b>'+esc(o.name)+'</b><span class="sub">'+esc(o.pipeline_name)+' · '+cdxPill(o.stage_name,o.stage_color)+(o.owner_id&&cdxUserName(o.owner_id)?' · 👤 '+esc(cdxUserName(o.owner_id)):'')+(o.created_at?' · '+esc(fmtDaDate(o.created_at)):'')+'</span></div><span class="amt">'+(o.value!=null?krFmt(o.value):'')+'</span><span class="cdx-ext">↗</span></a>';
-  }).join(''):(cdLeads.length?'':'<div class="cdx-none">Ingen handler endnu</div>');
-  document.getElementById('cd-leads-body').innerHTML=cdLeads.length?'<div class="cdx-sublbl">🧲 Leads</div>'+cdLeads.map(function(l){
-    return '<a class="cdx-li" href="#crmp-detail/lead/'+l.id+'" target="_blank" rel="noopener" title="Åbner i ny fane"><div class="m"><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.pipeline_name)+' · '+cdxPill(l.stage_name,l.stage_color)+(l.created_at?' · '+esc(fmtDaDate(l.created_at)):'')+'</span></div><span class="sub" style="font-size:11px">'+esc(l.source||'')+'</span><span class="cdx-ext">↗</span></a>';
-  }).join(''):'';
+  // v3.11.0 — design A: rene rækker med ikon + status-pille (leads og salg samlet)
+  var rows=cdLeads.map(function(l){return {t:l.created_at,h:cdxRowA('#crmp-detail/lead/'+l.id,'lead',l.name,['Lead',l.created_at?fmtDaDate(l.created_at):'',l.source||''],cdxPill(l.stage_name,l.stage_color),'')};})
+    .concat(cdOpps.map(function(o){var who=o.owner_id&&cdxUserName(o.owner_id);return {t:o.created_at,h:cdxRowA('#crmp-detail/opportunity/'+o.id,'sale',o.name,['Salg',who?who.split(' ')[0]:'',o.created_at?fmtDaDate(o.created_at):''],cdxPill(o.stage_name,o.stage_color),o.value!=null&&+o.value?krFmt(o.value):'')};}));
+  rows.sort(function(a,b){return String(b.t||'').localeCompare(String(a.t||''));});
+  document.getElementById('cd-opps-body').innerHTML=rows.length?'<div class="cdr-list">'+rows.map(function(r){return r.h;}).join('')+'</div>':'<div class="cdr-none">Ingen handler endnu</div>';
+  document.getElementById('cd-leads-body').innerHTML='';
   cdxRenderHeader();
   cdxFillTaskEntities();
   cdRenderQuotes();
@@ -33228,8 +33288,21 @@ function cdxRenderInvoices(){
     return '<a class="cdx-li" href="#qz-invoices/faktura/'+x.id+'" target="_blank" rel="noopener" title="Åbner i ny fane"><div class="m"><b>'+esc(x.invoice_number||'Faktura')+'</b><span class="sub">'+qzStatusDot(QZ_INVOICE_STATUS,x.status)+' · '+(x.due_date?'Forfald '+esc(fmtDaDate(x.due_date)):esc(x.job_name||''))+esc(extra)+'</span>'+(rest>0&&x.status!=='paid'&&x.status!=='draft'?'<span class="sub" style="color:#B91C1C;font-weight:700">Rest '+krFmt(rest)+'</span>':'')+'</div><span class="amt">'+krFmt(x.total)+'</span><span class="cdx-ext">↗</span></a>';
   }).join(''):'<div class="cdx-none">Ingen fakturaer endnu</div>';
 }
+var CDR_ICON={lead:['#FCEBEB','#A32D2D','<path d="M6 3v7a6 6 0 0 0 12 0V3"/><path d="M6 3h4v7a2 2 0 0 0 4 0V3h4"/>'],sale:['#EEF5F0','#003509','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'],project:['#FAEEDA','#854F0B','<path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M9 21v-6h6v6"/>']};
+var CDR_PST={planlagt:'#3B6D11',i_gang:'#185FA5',in_progress:'#185FA5',done:'#5F5E5A',faktureret:'#3B6D11',archived:'#888780',ikke_udfoert:'#A32D2D'};
+function cdxRowA(href,kind,title,subParts,pill,amt){
+  var ic=CDR_ICON[kind];
+  return '<a class="cdr-row" href="'+href+'" target="_blank" rel="noopener" title="Åbner i ny fane"><span class="cdr-ic" style="background:'+ic[0]+';color:'+ic[1]+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ic[2]+'</svg></span>'
+    +'<span class="cdr-m"><b>'+esc(title||'(uden navn)')+'</b><small>'+esc(subParts.filter(Boolean).join(' · '))+'</small></span>'
+    +(amt?'<span class="cdr-amt">'+amt+'</span>':'')+'<span class="cdr-pill">'+(pill||'')+'</span><span class="cdr-arr">↗</span></a>';
+}
 function cdxRenderProjects(){
   document.getElementById('cd-projects-count').textContent=cdProjects.length||'';
+  document.getElementById('cd-projects-body').innerHTML=cdProjects.length?'<div class="cdr-list">'+cdProjects.map(function(p){
+    return cdxRowA('#project-detail/'+p.id,'project',p.name,['Projekt',p.job_number||'',p.created_at?'oprettet '+fmtDaDate(p.created_at):''],cdxPill(pjStageLabel(p.status),CDR_PST[p.status]||'#185FA5'),'');
+  }).join('')+'</div>':'<div class="cdr-none">Oprettes automatisk, når et tilbud bliver accepteret</div>';
+}
+function cdxRenderProjects_old(){
   document.getElementById('cd-projects-body').innerHTML=cdProjects.length?cdProjects.map(function(p){
     return '<a class="cdx-li" href="#project-detail/'+p.id+'" target="_blank" rel="noopener" title="Åbner i ny fane"><div class="m"><b>'+esc(p.name)+(p.job_number?' <span style="font-weight:500;color:var(--bly-sub);font-size:11.5px">'+esc(p.job_number)+'</span>':'')+'</b><span class="sub">'+esc(pjStageLabel(p.status))+(p.created_at?' · oprettet '+esc(fmtDaDate(p.created_at)):'')+'</span></div><span class="cdx-ext">↗</span></a>';
   }).join(''):'<div class="cdx-none">Oprettes når et tilbud accepteres</div>';
@@ -36651,6 +36724,19 @@ function initCrmpTasksModule(){
   if(!cptInitialized){
     cptInitialized=true;
     document.getElementById('cpt-assignee-filter').addEventListener('change',cptRender);
+    var pp=document.getElementById('cpt-people');
+    pp.addEventListener('click',function(e){var b=e.target.closest('[data-cpt-person]');if(!b)return;document.getElementById('cpt-assignee-filter').value=b.dataset.cptPerson;cptRender();});
+    pp.addEventListener('dragover',function(e){var c=e.target.closest('[data-cpt-person]');if(!c||!window._cptDrag)return;e.preventDefault();pp.querySelectorAll('.drop-on').forEach(function(x){if(x!==c)x.classList.remove('drop-on');});c.classList.add('drop-on');});
+    pp.addEventListener('dragleave',function(e){var c=e.target.closest('[data-cpt-person]');if(c&&!c.contains(e.relatedTarget))c.classList.remove('drop-on');});
+    pp.addEventListener('drop',async function(e){
+      var c=e.target.closest('[data-cpt-person]');var id=window._cptDrag;if(!c||!id)return;e.preventDefault();c.classList.remove('drop-on');
+      var to=c.dataset.cptPerson||null;if(!to){toast('Træk til en person','ℹ️');return;}
+      var t=cptTasks.find(function(x){return String(x.id)===String(id);});if(!t||String(t.assigned_to||'')===String(to))return;
+      var u=(users||[]).find(function(x){return String(x.id)===to;});
+      var r=await api('/api/crm/tasks/'+id,{method:'PUT',body:JSON.stringify({assigned_to:to})});
+      if(r&&r.ok===false)toast(r.error||'Kunne ikke flytte','❌');else toast('Givet til '+(u?u.name:'ingen'),'✓');
+      cptLoad();
+    });
     document.getElementById('cpt-filter-row').addEventListener('click',function(e){
       var b=e.target.closest('[data-cpt-filter]');
       if(!b)return;
@@ -36686,20 +36772,33 @@ function cptBucketMatch(t,bucket){
   return true;
 }
 function cptRenderFilterRow(assigneeRows){
+  // v3.11.0 — design F: personkort øverst + små status-chips
   var box=document.getElementById('cpt-filter-row');
-  var buckets=[
-    {key:'open',dot:'var(--bly-dot-total)',label:'Alle'},
-    {key:'today',dot:'var(--bly-dot-unpaid)',label:'I dag'},
-    {key:'week',dot:'var(--bly-dot-draft)',label:'Næste uge'},
-    {key:'done',dot:'var(--bly-dot-paid)',label:'Færdige'}
-  ];
+  var buckets=[{key:'open',label:'Åbne'},{key:'today',label:'I dag'},{key:'week',label:'Næste 7 dage'},{key:'done',label:'Færdige'}];
   box.innerHTML=buckets.map(function(b){
     var n=assigneeRows.filter(function(t){return cptBucketMatch(t,b.key);}).length;
-    var active=cptFilter===b.key;
-    return '<button class="bly-kpi-card'+(active?' active':'')+'" data-cpt-filter="'+b.key+'" type="button">'
-      +'<div class="bly-kpi-label"><span class="bly-kpi-dot" style="background:'+b.dot+'"></span>'+esc(b.label)+'</div>'
-      +'<div class="bly-kpi-value">'+n+'</div></button>';
+    return '<button class="cpf-chip'+(cptFilter===b.key?' on':'')+'" data-cpt-filter="'+b.key+'" type="button">'+esc(b.label)+'<span>'+n+'</span></button>';
   }).join('');
+  cptRenderPeople();
+}
+function cptPeopleList(){
+  var today=iso(new Date()),map={};
+  cptTasks.forEach(function(t){var k=t.assigned_to?String(t.assigned_to):'';if(!map[k])map[k]={k:k,open:0,over:0};if(!t.done){map[k].open++;if(t.due_date&&t.due_date<today)map[k].over++;}});
+  return Object.keys(map).map(function(k){var c=map[k];var u=k?(users||[]).find(function(x){return String(x.id)===k;}):null;c.u=u||{name:k?'Ukendt':'Ingen ansvarlig',color:'#94A3B8',initials:k?'?':'–'};return c;})
+    .sort(function(a,b){return (!a.k)-(!b.k)||b.open-a.open||String(a.u.name).localeCompare(String(b.u.name),'da');});
+}
+function cptRenderPeople(){
+  var box=document.getElementById('cpt-people');if(!box)return;
+  var sel=document.getElementById('cpt-assignee-filter').value;
+  var ppl=cptPeopleList(),tot=ppl.reduce(function(a,c){return a+c.open;},0),tover=ppl.reduce(function(a,c){return a+c.over;},0);
+  function card(k,av,name,open,over){
+    var on=sel===k;
+    return '<button type="button" class="cpf-p'+(on?' on':'')+'" data-cpt-person="'+esc(k)+'" data-cpt-col="'+esc(k)+'">'+av
+      +'<span class="cpf-pn">'+esc(name)+'</span><span class="cpf-pv">'+open+'</span>'
+      +'<span class="cpf-ps'+(over?' over':'')+'">'+(over?over+' forfalden'+(over===1?'':'e'):(open?'alt i tide':'intet åbent'))+'</span></button>';
+  }
+  box.innerHTML=card('','<span class="cpf-all">Alle</span>','Hele holdet',tot,tover)
+    +ppl.filter(function(c){return c.k!=='';}).map(function(c){return card(c.k,planAltAvatar(c.u,34),String(c.u.name).split(' ')[0],c.open,c.over);}).join('');
 }
 function cptRender(){
   var filterId=document.getElementById('cpt-assignee-filter').value;
@@ -36720,36 +36819,28 @@ function cptDueChip(t){
   return '<label class="cptb-due '+cls+'" title="Skift dato">'+lbl+(t.due_time?' · '+esc(t.due_time):'')+'<input type="date" data-task-id="'+t.id+'" data-action="cpt-due-date" value="'+esc(t.due_date||'')+'"></label>';
 }
 function cptRenderBoard(rows,assigneeRows){
+  // v3.11.0 — design F: liste for valgt person, grupperet efter tid
   var box=document.getElementById('cpt-body');
-  document.getElementById('cpt-count').textContent=rows.length?rows.length+' opgave(r)':'';
   var filterId=document.getElementById('cpt-assignee-filter').value;
-  var today=iso(new Date());
-  // Kolonner: alle der har opgaver (også færdige), så man altid kan trække til dem.
-  var ids=[];
-  (filterId?assigneeRows:cptTasks).filter(function(t){return !t.done||rows.indexOf(t)>-1;}).forEach(function(t){var k=t.assigned_to?String(t.assigned_to):'';if(ids.indexOf(k)<0)ids.push(k);});
-  var cols=ids.map(function(k){
-    var u=k?(users||[]).find(function(x){return String(x.id)===k;}):null;
-    var list=rows.filter(function(t){return (t.assigned_to?String(t.assigned_to):'')===k;}).sort(function(a,b){
-      return (a.done-b.done)||String(a.due_date||'9999').localeCompare(String(b.due_date||'9999'))||String(a.due_time||'').localeCompare(String(b.due_time||''))||((b.priority?1:0)-(a.priority?1:0));
-    });
-    return {k:k,u:u||{name:k?'Ukendt':'Ingen ansvarlig',color:'#94A3B8',initials:k?'?':'–'},list:list,over:list.filter(function(t){return !t.done&&t.due_date&&t.due_date<today;}).length};
-  }).filter(function(c){return c.list.length||!filterId;});
-  cols.sort(function(a,b){return (!a.k)-(!b.k)||b.list.length-a.list.length||String(a.u.name).localeCompare(String(b.u.name),'da');});
-  if(!cols.length||!rows.length&&cols.every(function(c){return !c.list.length;})){box.innerHTML='<div class="bly-rowcard-empty">Ingen opfølgninger fundet</div>';return;}
-  var LIMIT=8;
-  box.innerHTML='<div class="cptb-board" style="grid-template-columns:repeat('+cols.length+',minmax(280px,1fr))">'+cols.map(function(c){
-    var shown=cptExpanded[c.k]?c.list:c.list.slice(0,LIMIT);
-    return '<div class="cptb-col" data-cpt-col="'+esc(c.k)+'">'
-      +'<div class="cptb-colh">'+planAltAvatar(c.u,30)+'<b>'+esc(c.u.name)+'</b><span class="cptb-cnt">'+(c.over?'<em>'+c.over+' bagud</em>':'')+c.list.length+'</span></div>'
-      +'<div class="cptb-cards">'
-      +(shown.length?shown.map(function(t){
-        return '<div class="cptb-card'+(t.done?' done':'')+(t.priority?' prio':'')+'" draggable="true" data-cpt-card="'+t.id+'">'
-          +'<div class="cptb-t"><input type="checkbox" data-task-id="'+t.id+'" data-action="cpt-toggle"'+(t.done?' checked':'')+'><span>'+(t.priority?'<i title="Høj prioritet">⚡</i> ':'')+esc(t.title)+'</span>'
-          +'<button type="button" class="cptb-del" data-task-id="'+t.id+'" data-action="cpt-delete" title="Slet">✕</button></div>'
-          +'<div class="cptb-m"><a href="#crmp-detail/'+t.entity_type+'/'+t.entity_id+'" onclick="openCrmpDetail(\''+t.entity_type+'\','+t.entity_id+');return false;">'+esc(t.entity_name||'(slettet)')+'</a>'+cptDueChip(t)+'</div></div>';
-      }).join(''):'<div class="cptb-empty">Intet her — træk en opgave hertil</div>')
-      +(c.list.length>LIMIT?'<button type="button" class="cptb-more" data-cpt-more="'+esc(c.k)+'">'+(cptExpanded[c.k]?'Vis færre':'+ '+(c.list.length-LIMIT)+' flere')+'</button>':'')
-      +'</div></div>';
+  var today=iso(new Date()),in7=iso(new Date(Date.now()+7*86400000));
+  if(!rows.length){box.innerHTML='<div class="cpf-empty"><b>Ingen opfølgninger her</b>'+(filterId?'Træk en opgave over på et personkort for at give den videre.':'')+'</div>';return;}
+  rows=rows.slice().sort(function(a,b){return (a.done-b.done)||String(a.due_date||'9999').localeCompare(String(b.due_date||'9999'))||String(a.due_time||'').localeCompare(String(b.due_time||''))||((b.priority?1:0)-(a.priority?1:0));});
+  var groups=cptFilter==='done'?[['Færdige',rows]]:[
+    ['Forfaldne',rows.filter(function(t){return t.due_date&&t.due_date<today;}),'over'],
+    ['I dag',rows.filter(function(t){return t.due_date===today;})],
+    ['Næste 7 dage',rows.filter(function(t){return t.due_date>today&&t.due_date<=in7;})],
+    ['Senere',rows.filter(function(t){return t.due_date>in7;})],
+    ['Uden dato',rows.filter(function(t){return !t.due_date;})]];
+  box.innerHTML='<div class="cpf-list">'+groups.filter(function(g){return g[1].length;}).map(function(g){
+    return '<div class="cpf-gh'+(g[2]?' '+g[2]:'')+'">'+g[0]+'<span>'+g[1].length+'</span></div>'+g[1].map(function(t){
+      var u=t.assigned_to?(users||[]).find(function(x){return String(x.id)===String(t.assigned_to);}):null;
+      return '<div class="cpf-row'+(t.done?' done':'')+'" draggable="true" data-cpt-card="'+t.id+'">'
+        +'<input type="checkbox" data-task-id="'+t.id+'" data-action="cpt-toggle"'+(t.done?' checked':'')+'>'
+        +'<div class="cpf-m"><b>'+(t.priority?'<i title="Høj prioritet">⚡</i> ':'')+esc(t.title)+'</b><a href="#crmp-detail/'+t.entity_type+'/'+t.entity_id+'" onclick="openCrmpDetail(\''+t.entity_type+'\','+t.entity_id+');return false;">'+esc(t.entity_name||'(slettet)')+'</a></div>'
+        +(!filterId?'<span class="cpf-who" title="'+esc(u?u.name:'Ingen ansvarlig')+'">'+(u?planAltAvatar(u,24):'<span class="cpf-noav">–</span>')+'</span>':'')
+        +cptDueChip(t)
+        +'<button type="button" class="cptb-del" data-task-id="'+t.id+'" data-action="cpt-delete" title="Slet">✕</button></div>';
+    }).join('');
   }).join('')+'</div>';
 }
 (function(){
@@ -36767,8 +36858,8 @@ function cptRenderBoard(rows,assigneeRows){
       var due=e.target.closest('.cptb-due input');if(due&&due.showPicker){try{due.showPicker();}catch(x){}}
     });
     var dragId=null;
-    box.addEventListener('dragstart',function(e){var c=e.target.closest('[data-cpt-card]');if(!c)return;dragId=c.dataset.cptCard;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);}catch(x){}setTimeout(function(){c.classList.add('dragging');box.classList.add('is-dragging');},0);});
-    box.addEventListener('dragend',function(){box.classList.remove('is-dragging');box.querySelectorAll('.dragging,.drop-on').forEach(function(x){x.classList.remove('dragging','drop-on');});dragId=null;});
+    box.addEventListener('dragstart',function(e){var c=e.target.closest('[data-cpt-card]');if(!c)return;dragId=c.dataset.cptCard;window._cptDrag=dragId;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);}catch(x){}setTimeout(function(){c.classList.add('dragging');box.classList.add('is-dragging');},0);});
+    box.addEventListener('dragend',function(){window._cptDrag=null;document.querySelectorAll('#cpt-people .drop-on').forEach(function(x){x.classList.remove('drop-on');});box.classList.remove('is-dragging');box.querySelectorAll('.dragging,.drop-on').forEach(function(x){x.classList.remove('dragging','drop-on');});dragId=null;});
     box.addEventListener('dragover',function(e){var col=e.target.closest('[data-cpt-col]');if(!col||!dragId)return;e.preventDefault();box.querySelectorAll('.drop-on').forEach(function(x){if(x!==col)x.classList.remove('drop-on');});col.classList.add('drop-on');});
     box.addEventListener('drop',async function(e){
       var col=e.target.closest('[data-cpt-col]');if(!col||!dragId)return;e.preventDefault();
@@ -49243,6 +49334,17 @@ if('serviceWorker' in navigator){
     navigator.serviceWorker.register('/sw.js').catch(function(){});
   });
 }
+</script>
+<script>
+// v3.11.0 — Opgavepool kan foldes ind (huskes i browseren)
+(function(){function pg(){return document.getElementById('page-plan');}
+ function set(c){var p=pg();if(!p)return;p.classList.toggle('pool-collapsed',c);try{localStorage.setItem('gm_pool_collapsed',c?'1':'');}catch(e){}}
+ function init(){var p=pg(),b=document.getElementById('pa-collapse');if(!p||!b)return;
+  try{if(localStorage.getItem('gm_pool_collapsed')==='1')p.classList.add('pool-collapsed');}catch(e){}
+  b.addEventListener('click',function(e){e.stopPropagation();set(!pg().classList.contains('pool-collapsed'));});
+  document.getElementById('opgavepool-panel').addEventListener('click',function(e){if(pg().classList.contains('pool-collapsed')&&!e.target.closest('#pa-collapse'))set(false);});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();
 </script>
 </body>
 </html>
