@@ -11750,6 +11750,92 @@ function searchLikeEscape(text) {
   return String(text).replace(/([\\%_])/g, '\\$1');
 }
 
+// v3.2.0 — HURTIG KUNDESØGNING til topbjælken (Martin: "søgefeltet ... er ret
+// langsomt ... måske den bare skal søge i kunder og vise kunden vs hele handler,
+// leads, projekter osv."). Den gamle /api/search kørte TRE tunge fuzzy-søgninger
+// (word_similarity på navn+adresse over alle rækker) pr. tastetryk — ~0,4 s alene
+// i databasen for opportunities. Her:
+//   1) Billigt, præcist match FØRST: kundens navn/email/adresse/telefon, kundens
+//      ekstra kontaktkanaler, og kontakterne (som leads/handler hænger på) inkl.
+//      handlens navn — alt peger tilbage på customer_id.
+//   2) Kun hvis det giver for få hits: fuzzy på kundenavn alene med %-operatoren,
+//      som kan bruge trigram-indekset (idx_customers_name_trgm).
+//   3) Kundens leads/handler/projekter/tilbud hentes samlet for de fundne kunder,
+//      så dropdownen kan vise dem uden ekstra kald.
+// /api/search består uændret (bruges af "Se alle resultater"-siden m.fl.).
+app.get('/api/search/customers', auth, asyncRoute(async (req, res) => {
+  const term = String(req.query.q || '').trim();
+  const out = { q: term, customers: [] };
+  if (term.length < 2) return res.json(out);
+  const u = await pgOne('SELECT id, role, active, is_finance_admin, panel_role_id FROM users WHERE id=$1', [req.user.id]);
+  if (!u || !u.active) return res.status(403).json({ error: 'Ingen adgang' });
+  const pages = u.role === 'admin' ? null : await computeUserPanelPages(u);
+  const may = key => pages === null || pages.includes(key);
+  if (!may('customers') && !may('crmp_leads') && !may('crmp_sales')) return res.json(out);
+  const LIMIT = Math.min(Math.max(parseInt(req.query.limit, 10) || 8, 1), 30);
+  const esc = searchLikeEscape(term);
+  const prefix = esc + '%', contains = '%' + esc + '%';
+  const digits = term.replace(/[^0-9]/g, '');
+  const digitPat = digits.length >= 3 ? '%' + digits + '%' : '';
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(term);
+  const emailPat = isEmail ? esc : contains;
+  const phone = col => `($4 <> '' AND regexp_replace(COALESCE(${col},''),'[^0-9]','','g') LIKE $4)`;
+  // rank 0 = navnet starter med søgeteksten (eller eksakt e-mail), 1 = indeholder/andet felt
+  const hits = await pool.query(`
+    WITH m AS (
+      SELECT c.id, CASE WHEN c.name ILIKE $2 OR ($6::boolean AND COALESCE(c.email,'') ILIKE $5) THEN 0 ELSE 1 END AS r
+        FROM customers c
+       WHERE $1::text IS NOT NULL AND (c.name ILIKE $3 OR COALESCE(c.email,'') ILIKE $5 OR COALESCE(c.address,'') ILIKE $3 OR ${phone('c.phone')})
+      UNION ALL
+      SELECT ct.customer_id, CASE WHEN ct.name ILIKE $2 THEN 0 ELSE 1 END
+        FROM crm_contacts ct
+       WHERE ct.customer_id IS NOT NULL AND (ct.name ILIKE $3 OR COALESCE(ct.email,'') ILIKE $5 OR COALESCE(ct.address,'') ILIKE $3 OR ${phone('ct.phone')})
+      UNION ALL
+      SELECT ct.customer_id, 1
+        FROM crm_opportunities o JOIN crm_contacts ct ON ct.id=o.contact_id
+       WHERE ct.customer_id IS NOT NULL AND o.name ILIKE $3
+      UNION ALL
+      SELECT CASE WHEN cc.owner_type='customer' THEN cc.owner_id ELSE ct.customer_id END, CASE WHEN $6 THEN 0 ELSE 1 END
+        FROM contact_channels cc LEFT JOIN crm_contacts ct ON cc.owner_type='contact' AND ct.id=cc.owner_id
+       WHERE cc.owner_type IN ('customer','contact')
+         AND ((cc.kind='email' AND COALESCE(cc.value,'') ILIKE $5) OR (cc.kind='phone' AND ${phone('cc.value')}))
+    )
+    SELECT c.id, c.name, c.email, c.phone, c.address, c.is_company, MIN(m.r) AS r
+      FROM m JOIN customers c ON c.id=m.id
+     GROUP BY c.id
+     ORDER BY MIN(m.r), c.name
+     LIMIT ${LIMIT}`, [term, prefix, contains, digitPat, emailPat, isEmail]);
+  let rows = hits.rows;
+  if (rows.length < LIMIT && searchTrgmReady && !digitPat && !isEmail && term.length >= 3) {
+    const have = rows.map(r => r.id);
+    const fz = await pool.query(`SELECT id, name, email, phone, address, is_company, 2 AS r
+        FROM customers WHERE name % $1 AND NOT (id = ANY($2::int[]))
+       ORDER BY similarity(name, $1) DESC LIMIT ${LIMIT - rows.length}`, [term, have]);
+    rows = rows.concat(fz.rows);
+  }
+  if (!rows.length) return res.json(out);
+  const ids = rows.map(r => r.id);
+  const [leads, opps, projs, quotes] = await Promise.all([
+    may('crmp_leads') ? pool.query(`SELECT l.id, l.name, ct.customer_id, s.name AS stage, s.color
+        FROM crm_leads l JOIN crm_contacts ct ON ct.id=l.contact_id LEFT JOIN crm_stages s ON s.id=l.stage_id
+       WHERE ct.customer_id = ANY($1) ORDER BY l.updated_at DESC NULLS LAST`, [ids]) : { rows: [] },
+    may('crmp_sales') ? pool.query(`SELECT o.id, o.name, o.value, ct.customer_id, s.name AS stage, s.color
+        FROM crm_opportunities o JOIN crm_contacts ct ON ct.id=o.contact_id LEFT JOIN crm_stages s ON s.id=o.stage_id
+       WHERE ct.customer_id = ANY($1) ORDER BY o.updated_at DESC NULLS LAST`, [ids]) : { rows: [] },
+    may('projects') ? pool.query(`SELECT id, name, status, customer_id FROM projects WHERE customer_id = ANY($1) ORDER BY id DESC`, [ids]) : { rows: [] },
+    may('quotes') ? pool.query(`SELECT id, quote_number, job_name, status, total, customer_id FROM quotes WHERE customer_id = ANY($1) ORDER BY id DESC`, [ids]) : { rows: [] }
+  ]);
+  const group = (list, cid) => list.rows.filter(x => x.customer_id === cid).slice(0, 6);
+  const count = (list, cid) => list.rows.filter(x => x.customer_id === cid).length;
+  out.customers = rows.map(c => ({
+    id: c.id, name: c.name, email: c.email, phone: c.phone, address: c.address, is_company: c.is_company, fuzzy: c.r === 2,
+    counts: { leads: count(leads, c.id), opportunities: count(opps, c.id), projects: count(projs, c.id), quotes: count(quotes, c.id) },
+    leads: group(leads, c.id), opportunities: group(opps, c.id), projects: group(projs, c.id), quotes: group(quotes, c.id)
+  }));
+  out.can_open_customer = may('customers');
+  res.json(out);
+}));
+
 app.get('/api/search', auth, asyncRoute(async (req, res) => {
   const term = String(req.query.q || '').trim();
   const empty = { q: term, fuzzy: searchTrgmReady, customers: [], leads: [], opportunities: [] };

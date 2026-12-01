@@ -1275,6 +1275,28 @@ input.bly-search-lg{padding:13px 16px 13px 40px;font-size:14px;background-size:1
    brugte — bare gjort til rigtige klasser og udvidet til alle sektioner.
    Selve søgningen: se renderGlobalSearchResults + GET /api/search. */
 #global-search-results{padding:6px;border:1px solid var(--bly-border-soft);border-radius:var(--bly-r-md,12px);box-shadow:0 12px 32px rgba(15,17,24,.14)}
+/* v3.2.0 — kundesøgning med detaljepanel */
+#global-search-results.gsx-wide{width:780px!important;max-height:520px!important;overflow:hidden!important;padding:0}
+.gsx-wrap{display:flex;min-height:0}
+#global-search-results.gsx-wide .gsx-wrap{height:100%;max-height:518px}
+.gsx-left{flex:1 1 52%;min-width:0;overflow:auto;padding:6px}
+.gsx-right{flex:1 1 48%;min-width:0;overflow:auto;border-left:1px solid var(--bly-border-soft);background:#FAFCFA;padding:14px 14px 10px}
+#global-search-results .gsx-c.on{background:#EEF5F0}
+.gsx-arrow{color:#9AAE9F;font-size:18px;padding-left:4px}
+.gsx-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.gsx-chips span{font-size:10.5px;font-weight:600;color:#3D5A44;background:#EEF5F0;border-radius:999px;padding:1px 7px}
+#global-search-results .gsx-c.on .gsx-chips span{background:#fff}
+.gsx-head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.gsx-av{width:38px;height:38px;border-radius:10px;background:#003509;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.gsx-name{font-weight:700;font-size:15px;color:#13211A}.gsx-sub{font-size:11.5px;color:#6B7C6F;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsx-open{display:inline-block;font-size:12.5px;font-weight:700;color:#003509;cursor:pointer;margin:0 0 10px;padding:5px 10px;border:1px solid #CFDCD2;border-radius:8px;background:#fff}.gsx-open:hover{border-color:#003509}
+.gsx-grp{margin-top:10px}.gsx-grp-t{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:#5E7D64;margin-bottom:4px;display:flex;gap:6px;align-items:center}.gsx-grp-t span{background:#E3ECE5;border-radius:999px;padding:0 6px;color:#3D5A44}
+.gsx-it{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:13px}.gsx-it:hover{background:#EEF5F0}
+.gsx-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.gsx-it-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#13211A;font-weight:500}.gsx-it-r{font-size:11.5px;color:#6B7C6F;white-space:nowrap}
+.gsx-more{font-size:12px;color:#003509;font-weight:600;padding:4px 8px;cursor:pointer}
+.gsx-none{font-size:13px;color:#6B7C6F;padding:6px 0}
+.gsx-mob{display:none}
+@media(max-width:760px){#global-search-results.gsx-wide{width:auto!important;overflow:auto!important;max-height:calc(100vh - 124px)!important}.gsx-right{display:none}.gsx-mob{display:block;padding:0 10px}.gsx-mob:empty{display:none}.gsx-mob .gsx-head{display:none}.gsx-arrow{transform:rotate(90deg)}}
 #global-search-results .gs-section{padding:9px 10px 3px;display:flex;align-items:center;gap:7px}
 #global-search-results .gs-section+.gs-section,#global-search-results .gs-row+.gs-section{border-top:1px solid var(--bly-border-soft);margin-top:5px;padding-top:11px}
 #global-search-results .gs-section-title{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:var(--bly-sub,var(--muted))}
@@ -6312,7 +6334,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.1.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.2.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -6509,7 +6531,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
        #global-search-input i CSS'en). -->
   <div class="nav-center">
     <div class="navdrop" id="globalsearch">
-      <input id="global-search-input" placeholder="🔍 Søg sag, kunde eller medarbejder..." autocomplete="off">
+      <input id="global-search-input" placeholder="🔍 Søg kunde — navn, telefon, email eller adresse" autocomplete="off">
       <!-- Bredden er nu lidt større end selve søgefeltet (460 mod 420), så
            resultatrækkerne har plads til både navn og en hel sekundærlinje
            med telefon + adresse uden at den bliver klippet. -->
@@ -28959,7 +28981,7 @@ async function bind(){
     var q=e.target.value.trim();
     var resEl=document.getElementById('global-search-results');
     if(!q){resEl.style.display='none';return;}
-    globalSearchTimer=setTimeout(function(){runGlobalSearch(q);},140);
+    globalSearchTimer=setTimeout(function(){runGlobalSearch(q);},gsCache[q]?0:180);
   });
   document.getElementById('global-search-input').addEventListener('focus',function(e){
     if(e.target.value.trim())runGlobalSearch(e.target.value.trim());
@@ -28968,10 +28990,16 @@ async function bind(){
   // dedikeret søgeresultat-side med ALLE resultater, i stedet for kun at blive i
   // den korte dropdown-forhåndsvisning.
   document.getElementById('global-search-input').addEventListener('keydown',function(e){
+    var resEl0=document.getElementById('global-search-results');
+    var cs=(gsServer&&gsServer.q===e.target.value.trim()&&gsServer.data&&gsServer.data.customers)||[];
+    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&cs.length&&resEl0.style.display!=='none'){
+      e.preventDefault();gsActive=(gsActive+(e.key==='ArrowDown'?1:-1)+cs.length)%cs.length;gsPaintActive(resEl0,cs);return;}
+    if(e.key==='Escape'){resEl0.style.display='none';return;}
     if(e.key!=='Enter')return;
     e.preventDefault();
     var q=e.target.value.trim();
     if(q.length<2)return;
+    if(cs.length&&resEl0.style.display!=='none'&&gsServer.data.can_open_customer!==false){resEl0.style.display='none';e.target.value='';openCustomerDetail(cs[gsActive].id);return;}
     document.getElementById('global-search-results').style.display='none';
     lastSearchQuery=q;
     switchPage('search-results');
@@ -28979,22 +29007,30 @@ async function bind(){
   document.addEventListener('click',function(e){
     if(!e.target.closest('#globalsearch'))document.getElementById('global-search-results').style.display='none';
   });
+  // v3.2.0 — HURTIG KUNDESØGNING (Martin: "søgefeltet ... er ret langsomt ...
+  // måske den bare skal søge i kunder og vise kunden vs hele handler, leads,
+  // projekter osv. og så kan man derfra finde den"). Dropdownen søger nu KUN i
+  // kunder via GET /api/search/customers (ét hurtigt kald i stedet for tre tunge
+  // fuzzy-søgninger) og viser til højre den markerede kundes handler, leads,
+  // projekter og tilbud. Pil op/ned skifter kunde, Enter åbner kunden.
+  // Svar caches pr. søgetekst, så backspace/gentagne søgninger er øjeblikkelige.
+  var gsCache={};
+  var gsActive=0;
   function runGlobalSearch(q){
     var seq=++gsSeq;
-    // Tegn de øjeblikkelige (lokale) resultater først, med en lille
-    // "søger..."-linje nederst så det er tydeligt at der kommer mere.
+    if(q.length<2){gsPending=false;gsServer={q:q,data:{customers:[]}};renderGlobalSearchResults(q);return;}
+    if(gsCache[q]){gsPending=false;gsServer={q:q,data:gsCache[q]};gsActive=0;renderGlobalSearchResults(q);return;}
     gsPending=true;
     renderGlobalSearchResults(q);
-    if(q.length<2){gsPending=false;renderGlobalSearchResults(q);return;}
-    api('/api/search?q='+encodeURIComponent(q)).then(function(r){
-      if(seq!==gsSeq)return; // et nyere søgeord er skrevet i mellemtiden
-      gsServer={q:q,data:(r&&!r.error)?r:{customers:[],leads:[],opportunities:[]}};
-      gsPending=false;
+    api('/api/search/customers?q='+encodeURIComponent(q)).then(function(r){
+      var data=(r&&!r.error)?r:{customers:[]};
+      gsCache[q]=data;
+      if(seq!==gsSeq)return;
+      gsServer={q:q,data:data};gsPending=false;gsActive=0;
       renderGlobalSearchResults(q);
     }).catch(function(){
       if(seq!==gsSeq)return;
-      gsPending=false;
-      renderGlobalSearchResults(q);
+      gsPending=false;renderGlobalSearchResults(q);
     });
   }
   // Én række i dropdownen, Billy-stil: firkantet ikon/initialer, fed titel,
@@ -29021,92 +29057,102 @@ async function bind(){
   function gsInitials(name){
     return String(name||'?').trim().split(/\s+/).map(function(w){return w[0];}).slice(0,2).join('').toUpperCase()||'?';
   }
-  // RUNDE I (sep. 2026, Martins ønske): "Sager & opgaver"-resultater er fjernet fra
-  // selve HEADER-dropdownen — de rykkede før direkte ind i Dagligplanlægning
-  // (switchPage('plan') nedenfor), hvilket Martin oplevede som at dropdownen "viste
-  // resultater fra Kapacitet og Dagligplanlægning". Sager/opgaver kan stadig findes
-  // via Enter → den nye dedikerede søgeresultat-side (se renderSearchResultsPage),
-  // hvor det er et bevidst sideskift og ikke en overraskelse midt i en hurtig søgning.
+  function gsStatusDa(st){return({draft:'Kladde',sent:'Sendt',accepted:'Accepteret',declined:'Afvist',converted:'Konverteret',active:'Aktiv',done:'Færdig',archived:'Arkiveret'})[st]||st||'';}
+  function gsDetailHtml(c){
+    if(!c)return '';
+    function grp(title,list,total,mk){
+      if(!list||!list.length)return '';
+      return '<div class="gsx-grp"><div class="gsx-grp-t">'+esc(title)+'<span>'+total+'</span></div>'+list.map(mk).join('')+(total>list.length?'<div class="gsx-more" data-gsx="customer" data-id="'+c.id+'">+ '+(total-list.length)+' mere på kunden</div>':'')+'</div>';
+    }
+    function item(kind,id,name,right,dot){
+      return '<div class="gsx-it" data-gsx="'+kind+'" data-id="'+id+'">'+(dot?'<span class="gsx-dot" style="background:'+esc(dot)+'"></span>':'')+'<span class="gsx-it-n">'+esc(name||'(uden navn)')+'</span><span class="gsx-it-r">'+esc(right||'')+'</span></div>';
+    }
+    var k=c.counts||{};
+    var body=grp('Handler',c.opportunities,k.opportunities||0,function(o){return item('opportunity',o.id,o.name,[o.value!=null?krFmt(Number(o.value)):'',o.stage||''].filter(Boolean).join(' · '),o.color);})
+      +grp('Leads',c.leads,k.leads||0,function(l){return item('lead',l.id,l.name,l.stage||'',l.color);})
+      +grp('Projekter',c.projects,k.projects||0,function(p){return item('project',p.id,p.name,gsStatusDa(p.status));})
+      +grp('Tilbud',c.quotes,k.quotes||0,function(t){return item('quote',t.id,(t.quote_number?t.quote_number+' · ':'')+(t.job_name||'Tilbud'),[t.total!=null?krFmt(Number(t.total)):'',gsStatusDa(t.status)].filter(Boolean).join(' · '));});
+    return '<div class="gsx-head"><div class="gsx-av">'+(c.is_company?'🏢':esc(gsInitials(c.name)))+'</div><div style="min-width:0"><div class="gsx-name">'+esc(c.name)+'</div><div class="gsx-sub">'+[c.phone,c.email,c.address].filter(Boolean).map(esc).join(' · ')+'</div></div></div>'
+      +(gsServer.data&&gsServer.data.can_open_customer!==false?'<div class="gsx-open" data-gsx="customer" data-id="'+c.id+'">Åbn kundekort →</div>':'')
+      +(body||'<div class="gsx-none">Ingen handler, leads, projekter eller tilbud endnu.</div>');
+  }
   function renderGlobalSearchResults(q){
     var ql=q.toLowerCase();
     var resEl=document.getElementById('global-search-results');
-    var userResults=users.filter(function(u){
+    var userResults=q.length<1?[]:users.filter(function(u){
       var hay=((u.name||'')+' '+(u.email||'')+' '+(u.phone||'')+' '+(u.trade||'')).toLowerCase();
       return hay.indexOf(ql)>-1;
-    }).slice(0,5);
-    // ── Fra serveren: kunder, leads, opportunities ──
-    var srv=(gsServer.q===q&&gsServer.data)?gsServer.data:{customers:[],leads:[],opportunities:[]};
-    var customers=srv.customers||[],leads=srv.leads||[],opps=srv.opportunities||[];
-
-    var html='';
-    // Rækkefølge efter Martins ønske: Kunde, Leads, Opportunity — og medarbejdere
-    // til sidst, da de sjældnest er det man leder efter i praksis.
+    }).slice(0,4);
+    var srv=(gsServer.q===q&&gsServer.data)?gsServer.data:{customers:[]};
+    var customers=srv.customers||[];
+    if(gsActive>=customers.length)gsActive=Math.max(0,customers.length-1);
+    var left='';
     if(customers.length){
-      html+=gsSection('Kunder',customers.length);
-      html+=customers.map(function(c){
-        return gsRow({action:'customer',id:c.id,avatar:c.is_company?'🏢':gsInitials(c.name),avatarBg:'#ECFDF5',avatarFg:'#047857',
-          name:c.name,
-          meta:[c.phone||'',c.address||'',(!c.phone&&!c.address)?(c.email||''):'']});
-      }).join('');
-    }
-    if(leads.length){
-      html+=gsSection('Leads',leads.length);
-      html+=leads.map(function(l){
-        return gsRow({action:'lead',id:l.id,avatar:gsInitials(l.name),avatarBg:'#FFF7ED',avatarFg:'#C2410C',
-          name:l.name,
-          meta:[l.phone||'',l.address||'',(!l.phone&&!l.address)?(l.email||''):''],
-          stage:l.stage_name||'',stageColor:l.stage_color});
-      }).join('');
-    }
-    if(opps.length){
-      html+=gsSection('Opportunities',opps.length);
-      html+=opps.map(function(o){
-        return gsRow({action:'opportunity',id:o.id,avatar:gsInitials(o.contact_name||o.name),avatarBg:'#EFF6FF',avatarFg:'#1D4ED8',
-          name:o.name,
-          meta:[o.contact_name||'',o.contact_phone||'',o.contact_address||''],
-          value:(o.value===null||o.value===undefined)?'':krFmt(Number(o.value)),
-          stage:o.stage_name||'',stageColor:o.stage_color});
+      left+=gsSection('Kunder',customers.length);
+      left+=customers.map(function(c,i){
+        var k=c.counts||{};
+        var chips=[k.opportunities?k.opportunities+(k.opportunities===1?' handel':' handler'):'',k.leads?k.leads+(k.leads===1?' lead':' leads'):'',k.projects?k.projects+(k.projects===1?' projekt':' projekter'):'',k.quotes?k.quotes+' tilbud':''].filter(Boolean);
+        return '<div class="gs-row gsx-c'+(i===gsActive?' on':'')+'" data-gsx-i="'+i+'">'
+          +'<div class="gs-avatar" style="background:#EEF5F0;color:#003509">'+(c.is_company?'🏢':esc(gsInitials(c.name)))+'</div>'
+          +'<div class="gs-main"><div class="gs-name">'+esc(c.name||'(uden navn)')+'</div><div class="gs-meta">'+esc([c.phone,c.address].filter(Boolean).join(' · ')||c.email||'')+'</div>'
+          +(chips.length?'<div class="gsx-chips">'+chips.map(function(t){return '<span>'+esc(t)+'</span>';}).join('')+'</div>':'')+'</div>'
+          +'<div class="gsx-arrow">›</div></div>'
+          +'<div class="gsx-mob">'+(i===gsActive?gsDetailHtml(c):'')+'</div>';
       }).join('');
     }
     if(userResults.length){
-      html+=gsSection('Medarbejdere',userResults.length);
-      html+=userResults.map(function(u){
-        return gsRow({action:'user',id:u.id,avatar:gsInitials(u.name),avatarBg:'#F5F3FF',avatarFg:'#6D28D9',
-          name:u.name,
-          meta:[u.trade||(u.worker_type==='vendor'?'Vendor':'Medarbejder'),u.phone||'',u.email||'']});
+      left+=gsSection('Medarbejdere',userResults.length);
+      left+=userResults.map(function(u){
+        return gsRow({action:'user',id:u.id,avatar:gsInitials(u.name),avatarBg:'#F5F3FF',avatarFg:'#6D28D9',name:u.name,meta:[u.trade||(u.worker_type==='vendor'?'Vendor':'Medarbejder'),u.phone||'']});
       }).join('');
     }
-    if(!html){
-      html=gsPending
-        ? '<div class="gs-loading"><span class="gs-spinner"></span>Søger efter "'+esc(q)+'"...</div>'
-        : '<div class="gs-empty">Intet fundet for "'+esc(q)+'"<small>Søger i kunder, leads, opportunities og medarbejdere — på navn, telefon, email og adresse.</small></div>';
-    }else if(gsPending){
-      html+='<div class="gs-loading"><span class="gs-spinner"></span>Søger i kunder, leads og opportunities...</div>';
+    if(!left){
+      left=gsPending?'<div class="gs-loading"><span class="gs-spinner"></span>Søger efter "'+esc(q)+'"...</div>'
+        :'<div class="gs-empty">Ingen kunder fundet for "'+esc(q)+'"<small>Søger på kundens navn, telefon, email og adresse — også på handlens navn.</small></div>';
+    }else if(gsPending&&!customers.length){
+      left='<div class="gs-loading"><span class="gs-spinner"></span>Søger i kunder...</div>'+left;
     }
-    // Fast fod i bunden af dropdownen: samme sted man kommer hen ved at trykke
-    // Enter i feltet (se keydown-lytteren nedenfor) — så det også er tydeligt at
-    // klikke sig til fra musen, og ikke kun for dem der tilfældigvis trykker Enter.
-    html+='<div class="gs-row gs-see-all" data-gs-action="see-all"><div class="gs-main" style="padding:2px 0"><div class="gs-name" style="color:var(--bly-primary,#4F46E5);font-weight:600">Se alle resultater for "'+esc(q)+'" →</div></div></div>';
-    resEl.innerHTML=html;
+    left+='<div class="gs-row gs-see-all" data-gs-action="see-all"><div class="gs-main" style="padding:2px 0"><div class="gs-name" style="color:#003509;font-weight:600">Se alle resultater for "'+esc(q)+'" →</div></div></div>';
+    var hasDetail=customers.length>0;
+    resEl.classList.toggle('gsx-wide',hasDetail);
+    resEl.innerHTML='<div class="gsx-wrap"><div class="gsx-left">'+left+'</div>'+(hasDetail?'<div class="gsx-right">'+gsDetailHtml(customers[gsActive])+'</div>':'')+'</div>';
     resEl.style.display='block';
-    // Klik → åbn præcis den samme detaljevisning som resten af appen bruger
-    // (openCustomerDetail / openCrmpDetail / openUser skifter selv side og
-    // sætter hash), så der ikke opstår en anden navigationsvej sideløbende.
-    resEl.querySelectorAll('.gs-row').forEach(function(el){
+    function closeGs(){resEl.style.display='none';document.getElementById('global-search-input').value='';}
+    resEl.querySelectorAll('.gsx-c').forEach(function(el){
+      var i=Number(el.dataset.gsxI);
+      el.addEventListener('mouseenter',function(){if(window.matchMedia('(hover:hover)').matches&&gsActive!==i){gsActive=i;gsPaintActive(resEl,customers);}});
+      el.addEventListener('click',function(){
+        if(window.matchMedia('(max-width:760px)').matches&&gsActive!==i){gsActive=i;renderGlobalSearchResults(q);return;}
+        if(srv.can_open_customer===false){gsActive=i;renderGlobalSearchResults(q);return;}
+        closeGs();openCustomerDetail(customers[i].id);
+      });
+    });
+    gsBindDetail(resEl,closeGs);
+    resEl.querySelectorAll('[data-gs-action]').forEach(function(el){
       el.addEventListener('click',function(){
         var id=el.dataset.gsId,action=el.dataset.gsAction;
-        if(action==='see-all'){
-          lastSearchQuery=q;
-          document.getElementById('global-search-results').style.display='none';
-          switchPage('search-results');
-          return;
-        }
-        document.getElementById('global-search-results').style.display='none';
-        document.getElementById('global-search-input').value='';
-        if(action==='customer')openCustomerDetail(Number(id));
-        else if(action==='lead')openCrmpDetail('lead',Number(id));
-        else if(action==='opportunity')openCrmpDetail('opportunity',Number(id));
-        else if(action==='user')openUser(id);
+        if(action==='see-all'){lastSearchQuery=q;resEl.style.display='none';switchPage('search-results');return;}
+        closeGs();
+        if(action==='user')openUser(id);
+      });
+    });
+  }
+  function gsPaintActive(resEl,customers){
+    resEl.querySelectorAll('.gsx-c').forEach(function(el){el.classList.toggle('on',Number(el.dataset.gsxI)===gsActive);});
+    var r=resEl.querySelector('.gsx-right');if(r){r.innerHTML=gsDetailHtml(customers[gsActive]);gsBindDetail(r,function(){resEl.style.display='none';document.getElementById('global-search-input').value='';});}
+    var on=resEl.querySelector('.gsx-c.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});
+  }
+  function gsBindDetail(root,closeGs){
+    root.querySelectorAll('[data-gsx]').forEach(function(el){
+      el.addEventListener('click',function(e){
+        e.stopPropagation();
+        var id=Number(el.dataset.id),k=el.dataset.gsx;
+        closeGs();
+        if(k==='customer')openCustomerDetail(id);
+        else if(k==='lead')openCrmpDetail('lead',id);
+        else if(k==='opportunity')openCrmpDetail('opportunity',id);
+        else if(k==='project')window.openProjectDetail(id);
+        else if(k==='quote')window.openQuoteEditorSafe(id);
       });
     });
   }
