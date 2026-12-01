@@ -30721,6 +30721,8 @@ app.get('/kunde/:token', asyncRoute(async (req, res) => {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
   const tokenRow = await pgOne('SELECT job_name FROM customer_portal_tokens WHERE token=$1', [req.params.token]);
   if (!tokenRow) return res.status(404).send(portalNotFoundPage());
+  // v3.14.0 — ny kundeside (app-design). Den gamle vises stadig med ?gammel=1.
+  if (!('gammel' in req.query)) return kundeside.render(req, res, tokenRow);
   const settingsRow = await pgOne("SELECT value FROM app_settings WHERE key='company_name'");
   const companyName = settingsRow?.value || 'Gulv Master Enterprise';
 
@@ -31255,7 +31257,7 @@ app.get('/kunde/:token/tilbud/:quoteId/pdf', asyncRoute(async (req, res) => {
   const tokenRow = await pgOne('SELECT job_name FROM customer_portal_tokens WHERE token=$1', [req.params.token]);
   if (!tokenRow) return res.status(404).send(portalNotFoundPage());
   const quote = await loadQuoteFull(req.params.quoteId);
-  if (!quote || String(quote.job_name || '').trim().toLowerCase() !== String(tokenRow.job_name || '').trim().toLowerCase()) {
+  if (!quote || !(await portalOwnsDoc(tokenRow, quote.job_name, quote.project_id, quote.id))) {
     return res.status(404).send(portalNotFoundPage());
   }
   const company = await getCompanyInfo();
@@ -31275,7 +31277,7 @@ app.get('/kunde/:token/faktura/:invoiceId/pdf', asyncRoute(async (req, res) => {
   const tokenRow = await pgOne('SELECT job_name FROM customer_portal_tokens WHERE token=$1', [req.params.token]);
   if (!tokenRow) return res.status(404).send(portalNotFoundPage());
   const invoice = await loadInvoiceFull(req.params.invoiceId);
-  if (!invoice || String(invoice.job_name || '').trim().toLowerCase() !== String(tokenRow.job_name || '').trim().toLowerCase()) {
+  if (!invoice || !(await portalOwnsDoc(tokenRow, invoice.job_name, invoice.project_id, invoice.quote_id))) {
     return res.status(404).send(portalNotFoundPage());
   }
   const company = await getCompanyInfo();
@@ -31289,6 +31291,41 @@ app.get('/kunde/:token/faktura/:invoiceId/pdf', asyncRoute(async (req, res) => {
   doc.pipe(res);
   drawDocumentPdf(doc, 'invoice', invoice, company, attachmentImages);
   doc.end();
+}));
+
+// v3.14.0 — ny kundeside (se kundeside.js) + kreditnota-PDF via kundelinket
+// Et dokument hører til kundelinket hvis job_name matcher, ELLER hvis det hører til
+// den sag (projects.name = linkets navn) via project_id / sagens primære tilbud.
+async function portalOwnsDoc(tokenRow, jobName, projectId, quoteId) {
+  const jn = String(tokenRow.job_name || '').trim().toLowerCase();
+  if (String(jobName || '').trim().toLowerCase() === jn) return true;
+  const p = await pgOne('SELECT id, quote_id FROM projects WHERE lower(trim(name))=$1 ORDER BY created_at DESC LIMIT 1', [jn]);
+  if (!p) return false;
+  if (projectId && Number(projectId) === Number(p.id)) return true;
+  if (quoteId) {
+    if (Number(quoteId) === Number(p.quote_id)) return true;
+    const q = await pgOne('SELECT project_id FROM quotes WHERE id=$1', [quoteId]);
+    if (q && Number(q.project_id) === Number(p.id)) return true;
+  }
+  return false;
+}
+const kundeside = require('./kundeside')({ pool, pgOne, getCompanyInfo, portalNotFoundPage });
+app.get('/kunde/:token/kreditnota/:id/pdf', asyncRoute(async (req, res) => {
+  const tokenRow = await pgOne('SELECT job_name FROM customer_portal_tokens WHERE token=$1', [req.params.token]);
+  if (!tokenRow) return res.status(404).send(portalNotFoundPage());
+  const cn = await pgOne('SELECT * FROM credit_notes WHERE id=$1', [req.params.id]);
+  if (!cn) return res.status(404).send(portalNotFoundPage());
+  const invoice = await loadInvoiceFull(cn.invoice_id);
+  if (!invoice || !(await portalOwnsDoc(tokenRow, invoice.job_name, invoice.project_id, invoice.quote_id))) return res.status(404).send(portalNotFoundPage());
+  const company = await getCompanyInfo();
+  cn.lines = (await pool.query('SELECT * FROM credit_note_lines WHERE credit_note_id=$1 ORDER BY position ASC, id ASC', [cn.id])).rows;
+  const attachmentRows = (await pool.query('SELECT * FROM document_attachments WHERE doc_type=$1 AND doc_id=$2 ORDER BY created_at ASC, id ASC', ['credit_note', cn.id])).rows;
+  const attachments = await fetchAttachmentImages(attachmentRows);
+  let buf = await renderCreditNotePdfBuffer(cn, invoice, company, attachments);
+  buf = await appendPdfAttachments(buf, await fetchAttachmentPdfs(attachmentRows));
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `inline; filename="${cn.credit_note_number}.pdf"`);
+  res.send(buf);
 }));
 
 // SPROG — dansk/engelsk (se sprog.js)
