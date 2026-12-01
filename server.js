@@ -19508,6 +19508,28 @@ app.put('/api/rework-reports/:id', auth, asyncRoute(async (req, res) => {
     } catch (e) { console.error('Rapport-notifikation fejlede:', e.message); }
   }
 }));
+// v3.7.0 — FEJL & MANGLER-OVERSIGT (Martin: fælles "Besøg ▾" i menuen under
+// Planlægning med Kundebesøg og Fejl & mangler). Alle sagers fejl & mangler på én
+// liste: sag, status, hvem der er booket hvornår, seneste rapport og udgift.
+app.get('/api/rework-overview', auth, panelAccessAny(['plan', 'projects']), asyncRoute(async (req, res) => {
+  const r = await pool.query(`
+    SELECT rw.id, rw.project_id, rw.title, rw.description, rw.status, rw.extra_cost::float AS extra_cost, rw.created_at, rw.updated_at,
+           p.name AS project_name, p.job_number, p.customer_address,
+           b.start_date AS booked_date, b.start_time AS booked_time, bu.name AS booked_name,
+           (SELECT COUNT(*)::int FROM rework_reports rr WHERE rr.rework_id=rw.id) AS reports,
+           lr.all_ok AS last_ok, lr.followup_text AS last_followup, lr.done_text AS last_done, lr.created_at AS last_report_at, lu.name AS last_report_by,
+           cu.name AS created_by_name
+      FROM project_rework rw
+      JOIN projects p ON p.id = rw.project_id
+      LEFT JOIN LATERAL (SELECT pb.start_date, pb.start_time, pb.user_id FROM planning_bookings pb WHERE pb.task_id = rw.gantt_task_id ORDER BY pb.start_date DESC LIMIT 1) b ON true
+      LEFT JOIN users bu ON bu.id = b.user_id
+      LEFT JOIN LATERAL (SELECT * FROM rework_reports rr WHERE rr.rework_id=rw.id ORDER BY rr.created_at DESC, rr.id DESC LIMIT 1) lr ON true
+      LEFT JOIN users lu ON lu.id = lr.user_id
+      LEFT JOIN users cu ON cu.id = rw.created_by
+     ORDER BY CASE rw.status WHEN 'followup' THEN 0 WHEN 'open' THEN 1 ELSE 2 END, rw.created_at DESC
+     LIMIT 500`);
+  res.json(r.rows);
+}));
 app.put('/api/rework/:id', auth, panelAccessAny(['plan', 'projects']), asyncRoute(async (req, res) => {
   const cur = await pgOne('SELECT * FROM project_rework WHERE id=$1', [req.params.id]);
   if (!cur) return res.status(404).json({ error: 'Ikke fundet' });
@@ -31222,6 +31244,7 @@ const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_AP
 const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl });
 // v3.4.0 — leverandørfakturaer fra debitor@ (se supplierinv.js)
 require('./home')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages }); // v3.6.0 forside 2.0
+app.get('/rework-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'rework-ui.js')); });
 app.get('/home-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'home-ui.js')); });
 const supinv = require('./supplierinv')(app, { pool, pgOne, auth, panelAccess, asyncRoute, storedFileUrl, aiCallModelWithTools, projectQuotes, costAllocQuoteId, enc: mailbox._test.enc, dec: mailbox._test.dec });
 app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'supinv-ui.js')); });

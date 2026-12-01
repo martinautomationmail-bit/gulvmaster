@@ -6117,9 +6117,10 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="/mailbox-ui.js?v=1" defer></script>
 <script src="/refimages-ui.js?v=1" defer></script>
-<script src="/navb-ui.js?v=5" defer></script>
+<script src="/navb-ui.js?v=6" defer></script>
 <script src="/supinv-ui.js?v=1" defer></script>
 <script src="/home-ui.js?v=2" defer></script>
+<script src="/rework-ui.js?v=1" defer></script>
 </head>
 <body>
 <div id="app" style="display:none">
@@ -6206,7 +6207,8 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
              hertil fra CRM-dropdown'en (lå der fra den oprindelige "hvem er ude
              hvornår"-tilføjelse). data-page/href uændret, kun placeringen i
              menuen er ny. -->
-        <a class="navdrop-item" href="#kundebesog" data-page="kundebesog" id="kundebesog-tab-btn">📅 Kundebesøg</a>
+        <a class="navdrop-item" href="#kundebesog" data-page="kundebesog" id="kundebesog-tab-btn" data-nav-parent="Besøg">📅 Kundebesøg</a>
+        <a class="navdrop-item" href="#rework" data-page="rework" data-nav-parent="Besøg">🔧 Fejl &amp; mangler</a>
       </div>
     </div>
     <!-- Gantt boede her tidligere — flyttet ned under Projekter som en fane
@@ -6341,7 +6343,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.6.2 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.7.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -11402,6 +11404,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
 <section class="page" id="page-kb-images"></section>
 <!-- v3.4.0 — Tilbud & Faktura › Leverandørfakturaer (supinv-ui.js) -->
 <section class="page" id="page-supinv"></section>
+<!-- v3.7.0 — Planlægning › Besøg › Fejl & mangler (rework-ui.js) -->
+<section class="page" id="page-rework"></section>
 
 <!-- VIDENSCENTER — DOKUMENTER (træningsmateriale). Kategori-chips foroven
      (samme "chip"-filter-mønster som mail-log-filters), dokument-kort i et
@@ -13219,7 +13223,7 @@ function meHasSettingsPage(){return meHasPanelPage('notif-settings')||meHasPanel
 // sin egen fane (se applyTlTabsVisibility/applyTplTabsVisibility).
 function meHasTasklistPage(){return meHasPanelPage('tasklist')||meHasPanelPage('completed');}
 function meHasTemplatesPage(){return meHasPanelPage('templates')||meHasPanelPage('email-templates');}
-function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='mail-inbox')k='mail';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes'||k==='kb-images')k='knowledge';if(k==='testplan')k='plan';if(k==='supinv')k='finance';return k;}
+function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='mail-inbox')k='mail';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes'||k==='kb-images')k='knowledge';if(k==='testplan')k='plan';if(k==='supinv')k='finance';if(k==='rework')k='plan';return k;}
 // Skjuler/viser hver enkelt sidebar-genvej efter den indloggede brugers samlede
 // panel_pages (rolle + evt. is_finance_admin-bundt + personlige undtagelser,
 // beregnet server-side i /api/auth/me). role==='admin' ser som altid alt.
@@ -28468,7 +28472,7 @@ if(window.ResizeObserver){
 // ('qz-invoices','qz-pending-invoicing','qz-products','qz-templates',
 // 'qz-timetrack') er nu ÆGTE selvstændige sider i stedet for interne faner
 // under 'quotes' — se HEADER_COMMENT-noten ved #page-quotes i HTML'en.
-var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','mail'];
+var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail'];
 // RUNDE P — de 6 sider Tilbud & Faktura-gruppen nu består af, brugt af
 // switchPage() nedenfor til at dispatche til initQuotesModule() m.fl. for alle
 // seks uden en lang if-kæde.
@@ -28669,6 +28673,7 @@ function switchPage(page,skipHash){
   if(page==='kb-docs'){if(guardPage('knowledge','Videnscenter'))return;kbDocsInit();}
   // RUNDE DP — Videnscenter > Noter. Deler samme adgangsnøgle ('knowledge').
   if(page==='kb-notes'){if(guardPage('knowledge','Videnscenter'))return;if(window.NOTES)window.NOTES.init();}
+  if(page==='rework'){if(guardPageAny(['plan','projects'],'Planlægning'))return;var rwRoot=document.getElementById('page-rework'),rwGo=function(){if(window.REWORK)window.REWORK.open(rwRoot);else setTimeout(rwGo,150);};rwGo();}
   if(page==='supinv'){if(guardPage('finance','Økonomi'))return;var siRoot=document.getElementById('page-supinv'),siGo=function(){if(window.SUPINV)window.SUPINV.open(siRoot);else setTimeout(siGo,150);};siGo();}
   if(page==='kb-images'){if(guardPage('knowledge','Videnscenter'))return;var riRoot=document.getElementById('page-kb-images'),riGo=function(){if(window.REFIMG)window.REFIMG.open(riRoot);else setTimeout(riGo,150);};riGo();}
   // RUNDE CU — "Mails"-siden.
@@ -37874,7 +37879,7 @@ async function rwSave(){
   var b=document.getElementById('rw-save');b.disabled=true;
   var r=await api('/api/projects/'+rwCtx.projectId+'/rework',{method:'POST',body:JSON.stringify(body)});
   if(r&&r.ok){
-    closeModal('rw-modal');toast(r.warning||('Fejl & mangler oprettet'+(body.user_id?' og booket ✓':' — ligger i opgavepoolen')),'🔧');
+    closeModal('rw-modal');try{window.dispatchEvent(new Event('gm-rework-changed'));}catch(e){}toast(r.warning||('Fejl & mangler oprettet'+(body.user_id?' og booket ✓':' — ligger i opgavepoolen')),'🔧');
     rwProjects=null;
     if(typeof loadAll==='function'&&document.getElementById('page-plan')&&document.getElementById('page-plan').classList.contains('active'))await loadAll();
     if(pjCurrent&&pjCurrent.id===rwCtx.projectId){await openProjectDetail(pjCurrent.id);}
@@ -45937,7 +45942,7 @@ window.qeOpenCaseModal=qeOpenCaseModal;
 window.openCustomerDetail=openCustomerDetail;
 window.openInvoiceDetail=openInvoiceDetail;
 window.openProductModal=openProductModal;
-window.openProjectDetail=openProjectDetail;
+window.openProjectDetail=openProjectDetail;window.openReworkModal=openReworkModal;
 window.openQaTemplateModal=openQaTemplateModal;
 window.openQuoteEditor=openQuoteEditor;
 window.openQuoteEditorSafe=openQuoteEditorSafe;
