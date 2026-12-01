@@ -6117,7 +6117,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="/mailbox-ui.js?v=1" defer></script>
 <script src="/refimages-ui.js?v=1" defer></script>
-<script src="/navb-ui.js?v=4" defer></script>
+<script src="/navb-ui.js?v=5" defer></script>
 <script src="/supinv-ui.js?v=1" defer></script>
 <script src="/home-ui.js?v=2" defer></script>
 </head>
@@ -6196,7 +6196,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
          som før (data-page uændret), kun placeringen i rækkefølgen er ny. -->
     <div class="navdrop tab-navdrop" id="plan-subdrop">
       <div class="stab-row">
-        <a class="tab active" href="#plan" data-page="plan"><span class="stab-icon">📅</span><span class="stab-label">Dagligplanlægning</span></a>
+        <a class="tab active" href="#plan" data-page="plan" data-nav-label="Dagligplanlægning"><span class="stab-icon">📅</span><span class="stab-label">Planlægning</span></a>
         <button class="nb navdrop-btn navdrop-caret" data-action="tab-caret-toggle" type="button">▾</button>
       </div>
       <div class="navdrop-menu">
@@ -6341,7 +6341,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.6.1 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.6.2 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10695,8 +10695,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
 <!-- KAPACITET -->
 <section class="page" id="page-testplan">
   <div class="tp-top">
-    <div><h1 class="tp-h1">🧪 Testplan</h1><div class="tp-sub">Planlæg måneder frem uden at røre noget. Intet her ændrer Daglig planlægning, sender beskeder eller vises for medarbejderne. <b><span id="tp-planned-n">0</span></b> opgaver lagt i testplanen.</div></div>
-    <button class="btn" id="tp-reset" type="button">↺ Nulstil testplan</button>
+    <div><h1 class="tp-h1">Testplan</h1><span id="tp-planned-n" hidden>0</span></div>
+    <button class="btn" id="tp-reset" type="button" hidden style="display:none">↺ Nulstil testplan</button>
   </div>
   <div class="tp-bar">
     <span class="tp-badge">🧪 Testplan</span>
