@@ -80,6 +80,90 @@
 #opgavepool-panel .pa-collapse{display:none;width:28px;height:28px;border-radius:8px;border:1px solid #E5E1D8;background:#fff;color:#5F6B62;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;align-self:center}
 #opgavepool-panel .pa-collapse:hover{border-color:#C9C4B8;color:#13211A}
 @media(min-width:1001px){#opgavepool-panel .pa-collapse{display:inline-flex}#opgavepool-panel .pa-head{align-items:center!important}}
+
+/* v3.12.0 — kundekortet: ens, rolig stil på alle faner */
+#page-customer-detail .cda-tabs{border-bottom:1px solid #ECE8DF;gap:28px}
+#page-customer-detail .cda-tabs button{font-size:14px;color:#6B7C6F;outline:0}
+#page-customer-detail .cda-tabs button:hover{color:#13211A}
+#page-customer-detail .cda-tabs button.on{color:#13211A;box-shadow:inset 0 -2px 0 #003509}
+#page-customer-detail .cda-tabs button:focus-visible{box-shadow:inset 0 -2px 0 #003509,0 0 0 3px #EEF5F0;border-radius:4px}
+#page-customer-detail .cda-tabs em{font-size:12px;color:#8A9A8E}
+#page-customer-detail .cda-pane{max-width:1100px}
+#page-customer-detail .cda-pane>div[style*="max-width:760px"]{max-width:1100px!important}
+#page-customer-detail .cdx-card{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:20px 22px;box-shadow:none}
+#page-customer-detail .cdx-ah,#page-customer-detail .cdx-ph{display:flex;align-items:center;gap:8px;font-size:16px!important;font-weight:700!important;letter-spacing:-.01em;color:#13211A;margin:0 0 12px!important}
+#page-customer-detail .cdx-ph .sub,#page-customer-detail .cdx-cnt{font-size:12px;font-weight:600;color:#8A9A8E;background:#F4F2EC;border-radius:999px;padding:1px 8px;border:0}
+#page-customer-detail .cdx-ph .sub:empty,#page-customer-detail .cdx-cnt:empty{display:none}
+#page-customer-detail .cdx-add{margin-left:auto;color:#003509!important;font-weight:600;font-size:13px!important;background:none;border:0;cursor:pointer}
+#page-customer-detail .cdx-k{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#8A9A8E;text-transform:uppercase;margin-bottom:10px}
+#page-customer-detail .cdx-li{border:0;border-top:1px solid #F0EDE6;border-radius:0;margin:0;padding:12px 6px;font-size:13.5px}
+#page-customer-detail .cdx-li:first-of-type{border-top:0}
+#page-customer-detail .cdx-li:hover{background:#FBFAF7;border-color:#F0EDE6}
+#page-customer-detail .cdx-li .m b{font-size:14px;font-weight:600}
+#page-customer-detail .cdx-li .m .sub{font-size:12px;color:#8A9A8E;margin-top:2px}
+#page-customer-detail .cdx-li .amt{font-size:13.5px;font-weight:700}
+#page-customer-detail .cdx-ext{color:#C9C4B8}
+#page-customer-detail .cdx-none,#page-customer-detail .crmpx-empty,#page-customer-detail .cdx-empty{color:#8A9A8E;font-size:13px;padding:6px 0;background:none;border:0}
+/* Kundebesøg */
+#page-customer-detail .crmpx-visit-card{background:#fff;border:1px solid #ECE8DF;border-radius:14px;padding:16px 18px;transition:border-color .12s}
+#page-customer-detail .crmpx-visit-card:hover{border-color:#C9C4B8}
+#page-customer-detail #cd-visits-panel{background:transparent;border:0;padding:0}
+#page-customer-detail .crmpx-visit-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#page-customer-detail .crmpx-visit-date{font-size:15px;font-weight:700;color:#13211A;display:flex;align-items:center;gap:8px}
+#page-customer-detail .crmpx-visit-by{font-size:12.5px;color:#8A9A8E}
+.vtag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px}.vtag.k{background:#E6F1FB;color:#0C447C}.vtag.q{background:#EEEDFE;color:#3C3489}
+#page-customer-detail .crmpx-visit-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+#page-customer-detail .crmpx-visit-kv-item{background:#FBFAF7;border:1px solid #F0EDE6;border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}
+#page-customer-detail .crmpx-visit-kv-item span{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8A9A8E}
+#page-customer-detail .crmpx-visit-kv-item b{font-size:13.5px;font-weight:600;color:#13211A}
+#page-customer-detail .crmpx-visit-note{background:none;border:0;padding:0;max-height:340px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.gm-md{font-size:13.5px;line-height:1.6;color:#2B3A30}
+.gm-md h4{font-size:15px;font-weight:700;margin:4px 0 6px;color:#13211A}.gm-md h5{font-size:13.5px;font-weight:700;margin:12px 0 4px;color:#13211A}
+.gm-md p{margin:0 0 6px}.gm-md ul{margin:0 0 8px;padding-left:18px}.gm-md li{margin:2px 0}
+.gm-md table{border-collapse:collapse;margin:6px 0 10px;font-size:12.5px}.gm-md th,.gm-md td{border-bottom:1px solid #F0EDE6;padding:5px 14px 5px 0;text-align:left}.gm-md th{font-weight:700;color:#5F6B62}
+#page-customer-detail .crmpx-visit-photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#page-customer-detail .crmpx-visit-thumb img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+#page-customer-detail .crmpx-qg{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font-size:12.5px;font-weight:600;color:#5F6B62;background:#F4F2EC;border-radius:999px;padding:5px 12px;cursor:pointer}
+#page-customer-detail .crmpx-qg.on{background:#EEF5F0;color:#003509}
+#page-customer-detail .crmpx-qg input{accent-color:#003509}
+/* Aktivitet */
+#page-customer-detail .cdx-comp{padding:0;overflow:hidden}
+#page-customer-detail .cdx-ctabs{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid #F0EDE6}
+#page-customer-detail .cdx-ctabs button{border:0;background:none;padding:8px 12px 10px;font:600 13.5px inherit;font-family:inherit;color:#6B7C6F;cursor:pointer;border-radius:0;box-shadow:none}
+#page-customer-detail .cdx-ctabs button.on{color:#13211A;box-shadow:inset 0 -2px 0 #003509}
+#page-customer-detail .cdx-ta{border:0!important;padding:16px 20px!important;font-size:14px;min-height:90px;outline:0;box-shadow:none!important;width:100%;resize:vertical;background:#fff}
+#page-customer-detail .cdx-cfoot{background:#FBFAF7;border-top:1px solid #F0EDE6;padding:10px 14px 10px 20px;display:flex;align-items:center;justify-content:space-between}
+#page-customer-detail .cdx-cfoot .sub{font-size:12.5px;color:#8A9A8E}
+#page-customer-detail .bly-btn:not(.outline){background:#003509;border-color:#003509}
+#page-customer-detail .bly-btn:not(.outline):hover{background:#0B4A16}
+#page-customer-detail .cdx-feed-head b{font-size:16px;font-weight:700}
+#page-customer-detail .cdx-mailpane,#page-customer-detail #cdx-task-form{padding:16px 20px}
+#page-customer-detail .cdx-in{border:1px solid #E5E1D8;border-radius:10px;height:38px;padding:0 12px;font-size:13.5px;background:#fff}
+#page-customer-detail .cdx-in:focus{border-color:#003509;outline:0;box-shadow:0 0 0 3px #EEF5F0}
+/* Kundekort-popup (Redigér kunde) */
+#crm-modal .modal{width:560px!important;max-width:calc(100vw - 32px);border-radius:20px;padding:28px 30px 22px;border:0;box-shadow:0 24px 60px rgba(19,33,26,.18)}
+#crm-modal h3{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0 0 16px;color:#13211A}
+#crm-modal .form-label{font-size:12.5px;font-weight:600;color:#5F6B62;text-transform:none;letter-spacing:0;margin-bottom:6px}
+#crm-modal .opt-tag{font-size:11px;font-weight:500;color:#8A9A8E;text-transform:none;letter-spacing:0;background:none}
+#crm-modal .input,#crm-modal .select{height:42px;border:1px solid #E5E1D8;border-radius:10px;font-size:14px;padding:0 12px;background:#fff;box-shadow:none}
+#crm-modal textarea.input{height:auto;min-height:96px;padding:10px 12px;font-family:inherit;line-height:1.5}
+#crm-modal .input:focus,#crm-modal .select:focus{border-color:#003509;outline:0;box-shadow:0 0 0 3px #EEF5F0}
+#crm-modal .form-group{margin-bottom:14px}
+#crm-modal .form-row{gap:12px}
+#crm-modal label[for],#crm-modal label:has(#crmc-is-company){display:inline-flex!important;align-items:center;gap:8px;background:#F4F2EC;border-radius:999px;padding:6px 12px 6px 10px;font-size:13px;font-weight:600;color:#13211A;text-transform:none;letter-spacing:0}
+#crm-modal #crmc-is-company{accent-color:#003509;width:15px!important;height:15px}
+#crm-modal .modal-actions{display:flex;gap:8px;justify-content:flex-end;border-top:1px solid #F0EDE6;margin-top:8px;padding-top:16px}
+#crm-modal .modal-actions .btn{height:40px;border-radius:10px;padding:0 18px;font-weight:600;font-size:14px}
+#crm-modal .modal-actions #crmc-delete{margin-right:auto;background:none;border:0;color:#A32D2D;padding:0 4px}
+#crm-modal .modal-actions #crmc-delete:hover{text-decoration:underline}
+#crm-modal .modal-actions .btn.primary{background:#003509;border-color:#003509;color:#fff}
+#crm-modal .modal-actions .btn.primary:hover{background:#0B4A16}
+
+#page-customer-detail .cdx-otasks{background:#FBFAF7;border:1px solid #F0EDE6;border-radius:12px;padding:10px 14px;margin:6px 0 10px}
+#page-customer-detail .cdx-otasks .cdx-k{color:#5F6B62;margin:2px 0 4px}
+#page-customer-detail .cdx-ot{border-top:1px solid #F0EDE6;padding:8px 0;font-size:13px}
+#page-customer-detail .cdx-ot input{accent-color:#003509}
+#page-customer-detail .cdx-fchips button{border-radius:999px}
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -6520,7 +6604,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.11.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.12.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9115,7 +9199,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <!-- KUNDEBESØG -->
   <div class="cda-pane" data-cda-pane="visits" hidden>
     <div class="cdx-card" id="cd-visits-panel">
-      <h3 class="cdx-ph">📅 Kundebesøg <span class="sub" id="cd-visits-count"></span></h3>
+      <h3 class="cdx-ph">Kundebesøg <span class="sub" id="cd-visits-count"></span></h3>
       <div id="cd-visits-list" style="margin-top:10px"></div>
     </div>
   </div>
@@ -9161,10 +9245,10 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <div class="cda-pane" data-cda-pane="activity" hidden>
     <div class="cdx-card cdx-comp" id="cd-notes-panel">
       <div class="cdx-ctabs" id="cdx-ctabs">
-        <button type="button" class="on" data-cdx-tab="note">📝 Note</button>
-        <button type="button" data-cdx-tab="mail">✉️ Mail</button>
-        <button type="button" data-cdx-tab="task">✅ Opgave</button>
-        <button type="button" data-cdx-tab="call">📞 Log opkald</button>
+        <button type="button" class="on" data-cdx-tab="note">Note</button>
+        <button type="button" data-cdx-tab="mail">Mail</button>
+        <button type="button" data-cdx-tab="task">Opgave</button>
+        <button type="button" data-cdx-tab="call">Log opkald</button>
         <span class="sub" id="cd-notes-count" style="display:none"></span>
       </div>
       <div class="cdx-cpane" data-cdx-pane="note">
@@ -9202,11 +9286,11 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <!-- MAILS -->
   <div class="cda-pane" data-cda-pane="mails" hidden>
     <div class="cdx-card" id="cd-emails-panel" style="display:none">
-      <h3 class="cdx-ph" id="cd-emails-toggle" style="cursor:pointer;user-select:none">📧 Alle mails <span class="sub" id="cd-emails-count"></span> <span id="cd-emails-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▾ Skjul</span></h3>
+      <h3 class="cdx-ph" id="cd-emails-toggle" style="cursor:pointer;user-select:none">Alle mails <span class="sub" id="cd-emails-count"></span> <span id="cd-emails-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▾ Skjul</span></h3>
       <div id="cd-emails-list"></div>
     </div>
     <div class="cdx-card" id="cd-files-panel" style="display:none">
-      <h3 class="cdx-ph" id="cd-files-toggle" style="cursor:pointer;user-select:none">📎 Filer <span class="sub" id="cd-files-count"></span> <span id="cd-files-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▸ Vis</span></h3>
+      <h3 class="cdx-ph" id="cd-files-toggle" style="cursor:pointer;user-select:none">Filer <span class="sub" id="cd-files-count"></span> <span id="cd-files-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▸ Vis</span></h3>
       <div id="cd-files-wrap" hidden>
         <div style="display:flex;justify-content:flex-end;margin:10px 0">
           <button class="bly-btn outline small" type="button" data-cu-upload="cd" title="Upload billeder, PDF'er og andre filer — vælg mange på én gang, eller træk dem ind">⬆ Upload filer</button>
@@ -9224,12 +9308,12 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <div class="cda-pane" data-cda-pane="docs" hidden>
     <div class="cda-grid2">
       <div class="cdx-card cdx-assoc">
-        <div class="cdx-ah">📄 Tilbud <span class="cdx-cnt" id="cd-quotes-count"></span><button type="button" class="cdx-add" id="cdx-quote-add">+ Lav tilbud</button></div>
+        <div class="cdx-ah">Tilbud <span class="cdx-cnt" id="cd-quotes-count"></span><button type="button" class="cdx-add" id="cdx-quote-add">+ Lav tilbud</button></div>
         <input type="text" id="cd-quotes-search" class="cdx-in cdx-qsearch" placeholder="🔍 Find tilbud…" style="display:none">
         <div id="cd-quotes-body"></div>
       </div>
       <div class="cdx-card cdx-assoc">
-        <div class="cdx-ah">🧾 Fakturaer <span class="cdx-cnt" id="cd-invoices-count"></span><button type="button" class="cdx-add" id="cd-newinvoice-btn">+ Lav faktura</button></div>
+        <div class="cdx-ah">Fakturaer <span class="cdx-cnt" id="cd-invoices-count"></span><button type="button" class="cdx-add" id="cd-newinvoice-btn">+ Lav faktura</button></div>
         <div id="cd-invoices-body"></div>
       </div>
     </div>
@@ -9238,7 +9322,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <!-- AUTOMATIK -->
   <div class="cda-pane" data-cda-pane="more" hidden>
     <div class="cdx-card" id="cd-automation-panel">
-      <h3 class="cdx-ph" id="cd-automation-toggle" style="cursor:pointer;user-select:none">🔔 Automatik <span class="sub" id="cd-automation-count"></span> <span id="cd-automation-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▾ Skjul</span></h3>
+      <h3 class="cdx-ph" id="cd-automation-toggle" style="cursor:pointer;user-select:none">Automatik <span class="sub" id="cd-automation-count"></span> <span id="cd-automation-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▾ Skjul</span></h3>
       <div id="cd-automation-list" style="margin-top:10px"></div>
     </div>
   </div>
@@ -10225,7 +10309,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
       <div class="form-group"><label class="form-label">E-mail</label><input id="crmc-email" class="input"></div>
     </div>
     <div class="form-group"><label class="form-label">Adresse</label><input id="crmc-address" class="input"></div>
-    <div class="form-group"><label class="form-label">Noter <span class="opt-tag">valgfrit</span></label><textarea id="crmc-notes" class="input" rows="2" style="resize:vertical"></textarea></div>
+    <div class="form-group"><label class="form-label">Noter <span class="opt-tag">valgfrit</span></label><textarea id="crmc-notes" class="input" rows="4" style="resize:vertical"></textarea></div>
     <div id="crmc-lead-fields">
       <div class="hint" style="margin:2px 0 8px" id="crmc-lead-fields-hint">En ny kunde opretter automatisk et lead eller en opportunity i den valgte pipeline — udfyld hvor kunden kommer fra og hvilken slags opgave det drejer sig om.</div>
       <!-- RUNDE K (fortsat, sep. 2026, Martins ønske) — "ved oprettelse af en ny kunde kan
@@ -33320,7 +33404,7 @@ function cdxRenderOpenTasks(){
   var open=cdTasks.filter(function(t){return !t.done;});
   if(!open.length||(cdxFilter!=='all'&&cdxFilter!=='task')){el.innerHTML='';return;}
   var today=iso(new Date());
-  el.innerHTML='<div class="cdx-otasks"><div class="cdx-k">✅ Åbne opgaver ('+open.length+')</div>'+open.map(function(t){
+  el.innerHTML='<div class="cdx-otasks"><div class="cdx-k">Åbne opgaver ('+open.length+')</div>'+open.map(function(t){
     var late=t.due_date&&t.due_date<today;
     var when=t.due_date?(cdxDayLabel(cdxDate(t.due_date))+(t.due_time?' '+String(t.due_time).slice(0,5):'')):'Ingen dato';
     return '<label class="cdx-ot"><input type="checkbox" data-cdx-task="'+t.id+'"><span style="flex:1">'+(t.priority?'⚡ ':'')+'<b>'+esc(t.title)+'</b> <span class="sub">· '+esc(t.entity_name||'')+'</span></span><span class="sub" style="'+(late?'color:#B91C1C;font-weight:700':'')+'">'+esc(when)+(t.assigned_name?' · '+esc(t.assigned_name):'')+'</span></label>';
@@ -36227,6 +36311,24 @@ var crmpxVisitsCache=[],crmpxVisitEditingTaskId=null;
 // #crmpxv-who, og sendes med ved Gem så et helt NYT besøg (udfyldt første
 // gang fra admin, ikke medarbejder-appen) også får dem gemt med det samme.
 var crmpxVisitModalSource='crmp',crmpxVisitCurrentWho=null,crmpxVisitPhotos=[];
+// v3.12.0 — lille markdown-visning til besøgsnoter (AI-skrevne rapporter med #, -, tabeller, **fed**)
+function gmMiniMd(t){
+  t=String(t||'').replace(/\\([\\`*_{}\[\]()#+\-.!|>~])/g,'$1').replace(/\r/g,'');
+  var lines=t.split('\n'),out=[],list=false,tbl=[];
+  function inl(x){return esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>');}
+  function flushT(){if(!tbl.length)return;var rows=tbl.filter(function(r){return !/^\s*\|?\s*:?-{2,}/.test(r);}).map(function(r){return r.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(function(c){return c.trim();});});
+    out.push('<table>'+rows.map(function(r,i){return '<tr>'+r.map(function(c){return i?'<td>'+inl(c)+'</td>':'<th>'+inl(c)+'</th>';}).join('')+'</tr>';}).join('')+'</table>');tbl=[];}
+  lines.forEach(function(l){
+    if(/^\s*\|/.test(l)){if(list){out.push('</ul>');list=false;}tbl.push(l);return;}flushT();
+    var m;
+    if((m=l.match(/^\s*(#{1,6})\s+(.*)$/))){if(list){out.push('</ul>');list=false;}out.push('<h'+(m[1].length<=1?4:5)+'>'+inl(m[2])+'</h'+(m[1].length<=1?4:5)+'>');}
+    else if((m=l.match(/^\s*[-*•]\s+(.*)$/))){if(!list){out.push('<ul>');list=true;}out.push('<li>'+inl(m[1])+'</li>');}
+    else if(!l.trim()){if(list){out.push('</ul>');list=false;}}
+    else{if(list){out.push('</ul>');list=false;}out.push('<p>'+inl(l)+'</p>');}
+  });
+  flushT();if(list)out.push('</ul>');
+  return out.join('');
+}
 async function crmpxLoadVisits(customerId,listElId,countElId){
   // RUNDE AT (okt. 2026) — listElId/countElId tilføjet så funktionen også kan
   // genbruges af den klassiske kunde-detaljeside (cd-visits-list/cd-visits-count,
@@ -36249,7 +36351,7 @@ async function crmpxLoadVisits(customerId,listElId,countElId){
       return {l:f.label,val:vrfDisplayValue(f,f.builtin?v[f.key]:cv[f.key])};
     }).filter(function(x){return x.val;});
     var kvHtml=kv.length?'<div class="crmpx-visit-kv">'+kv.map(function(x){return '<div class="crmpx-visit-kv-item"><span>'+esc(x.l)+'</span><b>'+esc(x.val)+'</b></div>';}).join('')+'</div>':'';
-    var noteHtml=v.notes?'<div class="crmpx-visit-note">'+esc(v.notes).replace(/\n/g,'<br>')+'</div>':'';
+    var noteHtml=v.notes?'<div class="crmpx-visit-note gm-md">'+gmMiniMd(v.notes)+'</div>':'';
     var photos=Array.isArray(v.photo_urls)?v.photo_urls:[];
     // RUNDE BG — ikke længere et link der åbner det rå billede i en ny fane:
     // hele kortet åbner nu i stedet den store redigerbare popup (se
@@ -36257,9 +36359,9 @@ async function crmpxLoadVisits(customerId,listElId,countElId){
     var photosHtml=photos.length?'<div class="crmpx-visit-photos">'+photos.map(function(url){return '<span class="crmpx-visit-thumb"><img src="'+esc(url)+'" loading="lazy"></span>';}).join('')+'</div>':'';
     // RUNDE DA — lille type-mærke (Kundebesøg/Kvalitetskontrol), så man kan se
     // forskellen i en liste der nu kan indeholde begge typer.
-    var typeTag=v.visit_type==='kvalitetskontrol'?'🔍 Kvalitetskontrol':'🏠 Kundebesøg';
+    var typeTag=v.visit_type==='kvalitetskontrol'?'<span class="vtag q">Kvalitetskontrol</span>':'<span class="vtag k">Kundebesøg</span>';
     return '<div class="crmpx-visit-card" data-task-id="'+esc(v.task_id)+'" title="Klik for at se/rette besøgsrapporten">'
-      +'<div class="crmpx-visit-head"><span class="crmpx-visit-date">📅 '+esc(fmtDaDate((v.submitted_at||'').slice(0,10)))+' · '+typeTag+'</span><span class="crmpx-visit-by">'+esc(v.filled_by_name||'')+'</span></div>'
+      +'<div class="crmpx-visit-head"><span class="crmpx-visit-date">'+esc(fmtDaDate((v.submitted_at||'').slice(0,10)))+' '+typeTag+'</span><span class="crmpx-visit-by">'+esc(v.filled_by_name||'')+'</span></div>'
       +kvHtml+noteHtml+photosHtml
       +(!kv.length&&!noteHtml&&!photosHtml?'<div class="crmpx-empty">Ingen detaljer udfyldt</div>':'')
       +'<label class="crmpx-qg'+(v.quote_given_at?' on':'')+'" data-crmpx-qg="'+esc(v.task_id)+'" title="Kryds af når kunden har fået et opdateret tilbud efter besøget"><input type="checkbox"'+(v.quote_given_at?' checked':'')+'> Opdateret tilbud givet'+(v.quote_given_at?' <span>· '+esc(fmtDaDate(String(v.quote_given_at).slice(0,10)))+'</span>':'')+'</label>'
@@ -49340,7 +49442,7 @@ if('serviceWorker' in navigator){
 (function(){function pg(){return document.getElementById('page-plan');}
  function set(c){var p=pg();if(!p)return;p.classList.toggle('pool-collapsed',c);try{localStorage.setItem('gm_pool_collapsed',c?'1':'');}catch(e){}}
  function init(){var p=pg(),b=document.getElementById('pa-collapse');if(!p||!b)return;
-  try{if(localStorage.getItem('gm_pool_collapsed')==='1')p.classList.add('pool-collapsed');}catch(e){}
+  p.classList.add('pool-collapsed'); // v3.12.0 — altid foldet ind som udgangspunkt (Martins ønske)
   b.addEventListener('click',function(e){e.stopPropagation();set(!pg().classList.contains('pool-collapsed'));});
   document.getElementById('opgavepool-panel').addEventListener('click',function(e){if(pg().classList.contains('pool-collapsed')&&!e.target.closest('#pa-collapse'))set(false);});
  }
