@@ -6809,6 +6809,82 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #page-crmp-detail .crx-note .cd-note-actions{opacity:0;transition:opacity .12s}
 #page-crmp-detail .crx-note:hover .cd-note-actions{opacity:1}
 #page-crmp-detail .crx-note .cd-note-actions .qz-icon-btn{border:0!important;background:transparent!important;color:#8A9A8E}
+
+/* v3.20.0 — Kanban B */
+#proj-kanban-board.pkb-board{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;align-items:start;overflow:visible!important}
+.pkb-col{min-width:0;display:flex;flex-direction:column;gap:10px}
+.pkb-head{display:flex;align-items:center;gap:8px;border-bottom:2px solid;padding:2px 2px 9px}
+.pkb-head b{font-size:15px;color:#13211A}
+.pkb-n{font-size:12px;font-weight:600;color:#5F5E5A;background:#F1EFE8;border-radius:999px;padding:2px 9px}
+.pkb-sum{margin-left:auto;font-size:12.5px;color:#5F6B62;white-space:nowrap}
+.pkb-list{display:flex;flex-direction:column;gap:10px}
+.pkb-card{background:#fff;border:1px solid #ECE8DF;border-radius:14px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:5px;transition:box-shadow .12s}
+.pkb-card:hover{box-shadow:0 6px 18px rgba(19,33,26,.08)}
+.pkb-top{display:flex;align-items:center;gap:8px}
+.pkb-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.pkb-name{flex:1;min-width:0;font-size:14.5px;color:#13211A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkb-kr{font-size:13.5px;color:#13211A;white-space:nowrap}
+.pkb-meta,.pkb-sub{font-size:12.5px;color:#5F6B62}
+.pkb-when{font-size:12.5px;font-weight:600;color:#3E4A42}.pkb-when.late{color:#A32D2D}
+.pkb-bar{height:4px;border-radius:9px;background:#F0EDE6;margin-top:3px}.pkb-bar i{display:block;height:4px;border-radius:9px;background:#003509}
+.pkb-btn{margin-top:6px;height:34px;border-radius:9px;border:1px solid var(--c);background:#fff;color:var(--c);font:600 13px 'DM Sans',sans-serif;cursor:pointer}
+.pkb-btn:hover{background:#FBFAF7}.pkb-btn.pri{background:#003509;border-color:#003509;color:#fff}
+.pkb-empty{font-size:13px;color:#8A9A8E;padding:14px;border:1.5px dashed #E5E1D8;border-radius:12px;text-align:center}
+/* Gantt B — pr. medarbejder */
+.pjr-modes-row{display:flex;margin-bottom:12px}
+.pjr-modes{display:inline-flex;background:#F4F2EC;border-radius:12px;padding:4px;gap:2px}
+.pjr-modes button{border:0;background:transparent;border-radius:9px;padding:8px 14px;font:600 13.5px 'DM Sans',sans-serif;color:#5F6B62;cursor:pointer}
+.pjr-modes button.on{background:#fff;color:#13211A;box-shadow:0 1px 2px rgba(19,33,26,.08)}
+.pjr-tool{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.pjr-nav{width:38px;height:38px;border-radius:10px;border:1px solid #E5E1D8;background:#fff;font-size:18px;cursor:pointer}
+.pjr-today{height:38px;border-radius:10px;border:1px solid #E5E1D8;background:#fff;font:600 13px 'DM Sans',sans-serif;padding:0 12px;cursor:pointer}
+#pjr-label{font-size:15px;margin-left:6px;color:#13211A}
+.pjr-legend{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#5F6B62}.pjr-legend i{width:10px;height:10px;border-radius:3px;background:var(--c);margin-left:8px}
+.pjr-board{--pjr-w:calc((100% - 0px)/28);background:#fff;border:1px solid #ECE8DF;border-radius:16px;overflow:hidden}
+.pjr-row{display:flex;border-top:1px solid #F4F1EA}.pjr-row.pjr-head{border-top:0;border-bottom:1px solid #ECE8DF}
+.pjr-who{width:240px;flex-shrink:0;padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:13.5px}
+.pjr-head .pjr-who{font-size:12px;font-weight:600;color:#5F6B62;align-items:flex-end}
+.pjr-who b{display:block;font-weight:600;color:#13211A}.pjr-who small{display:block;font-size:12px;color:#5F6B62}.pjr-who small.free{color:#1C6B33;font-weight:600}.pjr-who small.full{color:#A32D2D;font-weight:600}
+.pjr-av{width:30px;height:30px;border-radius:50%;background:#EEF5F0;color:#003509;font-weight:700;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.pjr-days{flex:1;display:flex;position:relative;min-width:0;--pjr-w:calc(100% / 28)}
+.pjr-d{flex:1;text-align:center;padding:7px 0;font-size:11px;color:#5F6B62;min-width:0}.pjr-d b{display:block;font-size:12.5px;color:#13211A}
+.pjr-d.we,.pjr-cell.we{background:#F7F5F0}.pjr-d.td b{color:#fff;background:#003509;border-radius:6px;margin:0 3px}
+.pjr-cell{flex:1;border-left:1px solid #F4F1EA;min-width:0}.pjr-cell.td{background:#EEF5F0}
+.pjr-bar{position:absolute;height:26px;border-radius:7px;border:0;background:var(--c);color:#fff;font:600 12px 'DM Sans',sans-serif;padding:0 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.pjr-bar.cap{background:#fff;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.pjr-bar:hover{filter:brightness(1.08)}
+.pjr-hint{font-size:13px;color:#5F6B62;margin-top:10px}
+/* Popup A — gantt-opgave som sidepanel */
+#gantt-detail-modal{justify-content:flex-end!important;align-items:stretch!important;padding:0!important}
+#gantt-detail-modal .modal{max-width:480px!important;width:480px!important;height:100vh;max-height:100vh!important;border-radius:0!important;margin:0!important;display:flex;flex-direction:column;padding:0!important;animation:gm-slide .2s ease}
+#gantt-detail-modal .gd-head{display:flex!important;align-items:flex-start;gap:10px;background:#fff!important;border-bottom:1px solid #F0EDE6;padding:20px 24px 16px!important;margin:0!important}
+#gantt-detail-modal .gd-head-icon{display:none!important}
+#gantt-detail-modal .gd-head-title{font-size:12.5px!important;color:#5F6B62!important;text-transform:none!important;letter-spacing:0!important;font-weight:500!important}
+#gantt-detail-modal .gd-name-input{font-size:20px!important;font-weight:700!important;border:1px solid transparent!important;background:transparent!important;padding:2px 6px!important;margin-left:-7px;width:100%;box-shadow:none!important}
+#gantt-detail-modal .gd-name-input:hover,#gantt-detail-modal .gd-name-input:focus{border-color:#E5E1D8!important;background:#fff!important}
+#gantt-detail-modal .modal-body-pad{flex:1;overflow-y:auto;padding:18px 24px!important}
+#gantt-detail-modal .form-label{font-size:12.5px!important;font-weight:600!important;color:#5F6B62!important;text-transform:none!important;letter-spacing:0!important}
+#gantt-detail-modal .form-label .muted-sm{display:none}
+#gantt-detail-modal .input{height:40px;border-radius:10px!important;border:1px solid #E5E1D8!important;font:400 14px 'DM Sans',sans-serif!important}
+#gd-days-label{font-size:13px;color:#5F6B62;margin:-6px 0 14px}
+#gd-trade-input{display:none!important}
+.gd-seg{display:flex;flex-wrap:wrap;gap:6px}
+.gd-seg button,.gd-steps button{height:34px;border-radius:9px;border:1px solid #E5E1D8;background:#fff;font:600 13px 'DM Sans',sans-serif;color:#13211A;padding:0 12px;cursor:pointer}
+.gd-seg button.on,.gd-steps button.on{background:#003509;border-color:#003509;color:#fff}
+.gd-steps{display:flex;gap:6px}.gd-steps button{flex:1;padding:0}
+#gantt-detail-modal .gd-progress-row{display:none!important}
+#gantt-detail-modal .gd-info-grid{display:flex!important;flex-direction:column;gap:0;background:transparent!important;border:0!important;padding:0!important;border-top:1px solid #F0EDE6!important;margin-top:8px;padding-top:12px!important}
+#gantt-detail-modal .gd-info-grid>div{display:flex;align-items:center;gap:10px;padding:7px 0}
+#gantt-detail-modal .gd-info-label{font-size:0!important;width:32px;height:32px;border-radius:9px;background:#F4F2EC;flex-shrink:0;background-repeat:no-repeat;background-position:center}
+#gantt-detail-modal .gd-info-grid>div:nth-child(1) .gd-info-label{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233E4A42' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'/%3E%3C/svg%3E")}
+#gantt-detail-modal .gd-info-grid>div:nth-child(2) .gd-info-label{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233E4A42' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 7l9 6 9-6'/%3E%3C/svg%3E")}
+#gantt-detail-modal .gd-info-grid>div:nth-child(3) .gd-info-label{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233E4A42' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z'/%3E%3Ccircle cx='12' cy='9' r='2.5'/%3E%3C/svg%3E")}
+#gantt-detail-modal .gd-info-value{font-size:14px!important;font-weight:500!important;color:#13211A!important}
+#gantt-detail-modal .gd-info-value.empty{color:#8A9A8E!important}
+#gantt-detail-modal .modal-actions{margin:0!important;padding:14px 24px!important;border-top:1px solid #F0EDE6;background:#fff;align-items:center}
+#gd-save-status{flex:1;font-size:12.5px;color:#1C6B33}
+#gantt-detail-modal #gantt-detail-close,#gantt-detail-modal #gd-save-btn{display:none!important}
+.gd-x{width:38px;height:38px;border-radius:10px;border:1px solid #E5E1D8;background:#fff;cursor:pointer;font-size:14px;flex-shrink:0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7048,7 +7124,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.19.1 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.20.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -11639,15 +11715,18 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     <div class="gd-head">
       <span class="gd-head-icon">📋</span>
       <div style="flex:1"><div class="gd-head-title"><span id="gd-job-label"></span><span class="gd-type-badge" id="gd-type-badge" style="display:none"></span></div><input id="gd-name-input" class="gd-name-input"></div>
+      <button type="button" class="gd-x" aria-label="Luk" title="Luk (Esc)" onclick="gdClose()">✕</button>
     </div>
     <div class="modal-body-pad">
       <div class="form-row">
         <div class="form-group"><label class="form-label">Startdato</label><input id="gd-start-input" type="date" class="input"></div>
         <div class="form-group"><label class="form-label">Slutdato</label><input id="gd-end-input" type="date" class="input"></div>
       </div>
-      <div class="form-group"><label class="form-label">Fag på opgaven <span class="muted-sm" style="font-weight:400">— bruges af fag-filteret i Gantt og Testplan</span></label><select id="gd-trade-input" class="input"></select></div>
+      <div id="gd-days-label"></div>
+      <div class="form-group"><label class="form-label">Fag på opgaven <span class="muted-sm" style="font-weight:400">— bruges af fag-filteret i Gantt og Testplan</span></label><select id="gd-trade-input" class="input"></select><div class="gd-seg" id="gd-trade-seg"></div></div>
       <div class="form-group"><label class="form-label">Fremgang</label>
         <div class="gd-progress-row"><input id="gd-progress-input" type="range" min="0" max="100" step="5"><span class="gd-progress-pct" id="gd-progress-pct-label">0%</span></div>
+        <div class="gd-steps" id="gd-prog-steps"><button type="button" data-v="0">0 %</button><button type="button" data-v="25">25 %</button><button type="button" data-v="50">50 %</button><button type="button" data-v="75">75 %</button><button type="button" data-v="100">Færdig</button></div>
       </div>
       <div class="gd-info-grid">
         <div><div class="gd-info-label">📞 Kundetelefon</div><div id="gd-phone" class="gd-info-value"></div></div>
@@ -11657,10 +11736,11 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
       <div id="gd-desc-wrap" style="display:none;margin-top:14px"><div class="gd-info-label">Beskrivelse</div><div id="gd-desc" class="gd-info-value" style="white-space:pre-wrap"></div></div>
     </div>
     <div class="modal-actions">
+      <span id="gd-save-status"></span>
       <button class="btn" id="gantt-detail-close">Luk</button>
       <!-- Afløser den tidligere "Åbn i JobTread ↗": springer nu til sagens egen
            detaljeside i appen (openProjectDetail), som er der alt om sagen står. -->
-      <button class="btn" id="gd-open-project">Åbn sagen ↗</button>
+      <button class="btn" id="gd-open-project">Åbn sagen</button>
       <button class="btn primary" id="gd-save-btn">Gem ændringer</button>
     </div>
   </div>
@@ -39885,7 +39965,7 @@ var PJ_AUTO_RULE_HELP={
   running:'Automatisk: sager der er startet og hvis tidslinje ikke er slut endnu',
   overdue:'Automatisk: tidslinjen er slut, men sagen er ikke sat til Afsluttet. Afslut sagen eller ret datoerne.'
 };
-function renderPjKanban(list){
+function renderPjKanbanOld(list){
   var board=document.getElementById('proj-kanban-board');
   var stages=pjShowArchived?pjAllStagesSorted():pjNonArchivedStages();
   board.innerHTML=stages.map(function(s){
@@ -39941,6 +40021,165 @@ function renderPjKanban(list){
   });
 }
 var pjKanbanDragId=null;
+// v3.20.0 — Kanban B: kolonner efter næste handling
+var PJK_B_COLS=[
+  {k:'plan',t:'Skal planlægges',c:'#B4540A',btn:'Book hold'},
+  {k:'ready',t:'Klar til start',c:'#2563EB',btn:'Åbn sagen'},
+  {k:'run',t:'I gang',c:'#7C3AED',btn:'Se plan'},
+  {k:'inv',t:'Skal faktureres',c:'#003509',btn:'Lav faktura'},
+  {k:'hold',t:'På hold',c:'#8A9A8E',btn:'Åbn sagen'}
+];
+function pjkBucket(p){
+  var today=iso(new Date());
+  var ds=String(p.gantt_start||'').slice(0,10),de=String(p.gantt_end||'').slice(0,10)||ds;
+  var st=String(p.status||'');
+  if(st==='archived'||st==='ikke_udfoert')return null;
+  var ended=st==='done'||st==='faktureret'||(de&&de<today);
+  if(ended)return pjRemaining(p)>1?'inv':null;
+  if(/hold|pause/i.test(st))return 'hold';
+  if(!p.task_count||Number(p.unbooked_task_count||0)>0||!ds)return 'plan';
+  if(ds>today)return 'ready';
+  return 'run';
+}
+function pjkBCardHtml(p,col){
+  var price=pjPrice(p);
+  var ds=String(p.gantt_start||'').slice(0,10),de=String(p.gantt_end||'').slice(0,10);
+  function dd(x){var d=date(x);return d.getDate()+'/'+(d.getMonth()+1)+(d.getFullYear()!==new Date().getFullYear()?'-'+String(d.getFullYear()).slice(2):'');}
+  var when=col.k==='inv'?(de?'Sluttede '+dd(de):'Afsluttet'):col.k==='run'?(de?'Til '+dd(de):'I gang'):ds?('Start '+dd(ds)+(de&&de!==ds?' → '+dd(de):'')):'Ingen datoer';
+  var sub=col.k==='plan'?(p.task_count?(Number(p.unbooked_task_count||0)+' af '+p.task_count+' opgaver mangler hold'):'Ingen opgaver endnu'):(p.task_count?(p.done_task_count||0)+' af '+p.task_count+' opgaver færdige':'');
+  if(col.k==='inv'){var rem=pjRemaining(p);sub=(pjInvoiced(p)>0?'Rest ':'')+krFmt(rem)+' mangler at blive faktureret';}
+  var ptc=projectTypeColor(p.project_type)||'#CBD5E1';
+  var pct=p.task_count?Math.round((p.done_task_count||0)*100/p.task_count):0;
+  var canBtn=!(col.k==='inv'&&!p.quote_id);
+  return '<div class="pkb-card" data-id="'+p.id+'">'
+    +'<div class="pkb-top"><span class="pkb-dot" style="background:'+esc(ptc)+'"></span><b class="pkb-name">'+esc(p.name)+'</b><b class="pkb-kr">'+(price!=null?krFmt(price):'')+'</b></div>'
+    +'<div class="pkb-meta">'+esc([p.project_type,p.job_number].filter(Boolean).join(' · '))+'</div>'
+    +'<div class="pkb-when'+(col.k==='inv'?' late':'')+'">'+esc(when)+'</div>'
+    +(sub?'<div class="pkb-sub">'+esc(sub)+'</div>':'')
+    +(col.k==='run'?'<div class="pkb-bar"><i style="width:'+Math.max(pct,3)+'%"></i></div>':'')
+    +(canBtn?'<button type="button" class="pkb-btn'+(col.k==='inv'?' pri':'')+'" data-pkb-act="'+col.k+'" style="--c:'+col.c+'">'+(col.k==='inv'&&pjInvoiced(p)>0?'Lav restfaktura':esc(col.btn))+'</button>':'')
+    +'</div>';
+}
+function renderPjKanban(list){
+  var board=document.getElementById('proj-kanban-board');
+  var groups={};PJK_B_COLS.forEach(function(c){groups[c.k]=[];});
+  list.forEach(function(p){var k=pjkBucket(p);if(k)groups[k].push(p);});
+  Object.keys(groups).forEach(function(k){groups[k].sort(function(a,b){return String(a.gantt_start||'9999').localeCompare(String(b.gantt_start||'9999'));});});
+  board.classList.add('pkb-board');
+  board.innerHTML=PJK_B_COLS.filter(function(c){return c.k!=='hold'||groups.hold.length;}).map(function(c){
+    var items=groups[c.k],sum=items.reduce(function(s2,p){return s2+(pjPrice(p)||0);},0);
+    return '<div class="pkb-col"><div class="pkb-head" style="border-color:'+c.c+'"><b>'+esc(c.t)+'</b><span class="pkb-n">'+items.length+'</span><span class="pkb-sum">'+krFmt(sum)+'</span></div>'
+      +'<div class="pkb-list">'+(items.map(function(p){return pjkBCardHtml(p,c);}).join('')||'<div class="pkb-empty">Intet her lige nu</div>')+'</div></div>';
+  }).join('');
+  var byId={};list.forEach(function(p){byId[p.id]=p;});
+  board.onclick=function(e){
+    var card=e.target.closest('.pkb-card');if(!card)return;
+    var id=Number(card.dataset.id),p=byId[id],b=e.target.closest('[data-pkb-act]');
+    if(b){
+      e.stopPropagation();var k=b.dataset.pkbAct;
+      if(k==='inv'&&p&&p.quote_id){openQuoteEditorSafe(p.quote_id);return;}
+      Promise.resolve(openProjectDetail(id)).then(function(){if(k==='plan'||k==='run')setTimeout(function(){try{switchPdTab('tasks');}catch(_){}} ,350);});
+      return;
+    }
+    openProjectDetail(id);
+  };
+  board.oncontextmenu=function(e){var card=e.target.closest('.pkb-card');if(card)pjKanbanCtxMenu(e,Number(card.dataset.id));};
+}
+// v3.20.0 — Gantt B: pr. medarbejder
+var pjrStart=null,pjrMode='sag';
+function pjrMonday(d){d=new Date(d);var w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);d.setHours(0,0,0,0);return d;}
+function pjrColor(t,u){
+  var s=String((t&&(t.trade||t.type_guess))||(u&&u.trade)||'').toLowerCase();
+  if(/slib/.test(s))return '#3B8C4A';if(/læg|laeg|tømr|toemr/.test(s))return '#2563EB';if(/mal/.test(s))return '#C78A1C';return '#7C3AED';
+}
+async function renderPjResource(){
+  var el=document.getElementById('pjr-board');if(!el)return;
+  if(!users.length||!bookings.length){el.innerHTML='<div class="pkb-empty">Henter…</div>';await loadAll();}
+  if(!pjrStart)pjrStart=pjrMonday(new Date());
+  var DAYS=28,days=[];for(var i=0;i<DAYS;i++){var d=new Date(pjrStart);d.setDate(d.getDate()+i);days.push(d);}
+  var isoDays=days.map(function(d){return iso(d);}),idx={};isoDays.forEach(function(x,i){idx[x]=i;});
+  var today=iso(new Date());
+  var wd=['Sø','Ma','Ti','On','To','Fr','Lø'];
+  var lab=document.getElementById('pjr-label');if(lab)lab.textContent=days[0].getDate()+'/'+(days[0].getMonth()+1)+' – '+days[DAYS-1].getDate()+'/'+(days[DAYS-1].getMonth()+1)+' · uge '+weekNo(days[0])+'–'+weekNo(days[DAYS-1]);
+  var team=users.filter(function(u){return u.active&&userBookable(u)&&u.worker_type!=='vendor';}).sort(function(a,b){return String(a.trade||'').localeCompare(String(b.trade||''),'da')||a.name.localeCompare(b.name,'da');});
+  var head='<div class="pjr-row pjr-head"><div class="pjr-who">Medarbejder</div><div class="pjr-days">'+days.map(function(d,i){var we=d.getDay()===0||d.getDay()===6;return '<div class="pjr-d'+(we?' we':'')+(isoDays[i]===today?' td':'')+'"><small>'+wd[d.getDay()]+'</small><b>'+d.getDate()+'</b></div>';}).join('')+'</div></div>';
+  var workdays=days.filter(function(d){return d.getDay()>0&&d.getDay()<6;}).length;
+  var rows=team.map(function(u){
+    var bs=bookings.filter(function(b){return +b.user_id===+u.id;}).map(function(b){
+      var wds=(planWorkDates(b)||[]).filter(function(x){return idx[x]!=null;});
+      if(!wds.length)return null;
+      var t=tasks.find(function(x){return String(x.id)===String(b.task_id);});
+      return {b:b,t:t,s:idx[wds[0]],e:idx[wds[wds.length-1]],n:wds.length};
+    }).filter(Boolean).sort(function(a,c){return a.s-c.s;});
+    var lanes=[];bs.forEach(function(x){var l=0;while(lanes[l]!=null&&lanes[l]>=x.s)l++;lanes[l]=x.e;x.l=l;});
+    var used={};bs.forEach(function(x){(planWorkDates(x.b)||[]).forEach(function(d){if(idx[d]!=null)used[d]=1;});});
+    var busy=Object.keys(used).length,nl=Math.max(1,lanes.length);
+    var bars=bs.map(function(x){
+      var nm=x.t?(x.t.customer_name||x.t.job_name||x.t.name):'Booking';
+      var c=pjrColor(x.t,u),cap=isCapacityBooking(x.b);
+      return '<button type="button" class="pjr-bar'+(cap?' cap':'')+'" data-pjr-b="'+x.b.id+'" title="'+esc(nm+(x.t&&x.t.name?' — '+x.t.name:''))+'" style="left:calc('+x.s+' * var(--pjr-w) + 2px);width:calc('+(x.e-x.s+1)+' * var(--pjr-w) - 4px);top:'+(8+x.l*32)+'px;--c:'+c+'">'+esc(nm)+'</button>';
+    }).join('');
+    var bg=days.map(function(d,i){var we=d.getDay()===0||d.getDay()===6;return '<div class="pjr-cell'+(we?' we':'')+(isoDays[i]===today?' td':'')+'"></div>';}).join('');
+    var ini=u.name.split(/\s+/).map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();
+    return '<div class="pjr-row"><div class="pjr-who"><span class="pjr-av">'+esc(ini)+'</span><div><b>'+esc(u.name)+'</b><small class="'+(busy>=workdays?'full':busy===0?'free':'')+'">'+esc(u.trade||'')+(u.trade?' · ':'')+busy+'/'+workdays+' dage</small></div></div><div class="pjr-days pjr-track" style="height:'+(nl*32+16)+'px">'+bg+bars+'</div></div>';
+  }).join('');
+  el.innerHTML=head+(rows||'<div class="pkb-empty">Ingen medarbejdere</div>');
+}
+function pjrSetMode(m){
+  pjrMode=m;
+  document.querySelectorAll('#pjr-modes button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});
+  var g=document.getElementById('projtab-gantt');
+  [].slice.call(g.children).forEach(function(c){if(c.id==='pjr-wrap'||c.id==='pjr-modes-row')return;if(m==='res'){if(c.dataset.pjrHid==null){c.dataset.pjrHid=c.style.display||'';}c.style.display='none';}else if(c.dataset.pjrHid!=null){c.style.display=c.dataset.pjrHid;delete c.dataset.pjrHid;}});
+  document.getElementById('pjr-wrap').style.display=m==='res'?'':'none';
+  if(m==='res')renderPjResource();
+}
+function pjrInit(){
+  var g=document.getElementById('projtab-gantt');if(!g||document.getElementById('pjr-wrap'))return;
+  g.insertAdjacentHTML('afterbegin','<div id="pjr-modes-row" class="pjr-modes-row"><div class="pjr-modes" id="pjr-modes"><button type="button" data-m="sag" class="on">Pr. sag</button><button type="button" data-m="res">Pr. medarbejder</button></div></div>');
+  g.insertAdjacentHTML('beforeend','<div id="pjr-wrap" style="display:none"><div class="pjr-tool"><button type="button" class="pjr-nav" data-pjr-nav="-7" aria-label="Forrige uge">‹</button><button type="button" class="pjr-nav" data-pjr-nav="7" aria-label="Næste uge">›</button><button type="button" class="pjr-today" data-pjr-nav="0">I dag</button><b id="pjr-label"></b><span style="flex:1"></span><span class="pjr-legend"><i style="--c:#3B8C4A"></i>Gulvslibning<i style="--c:#2563EB"></i>Gulvlægning<i style="--c:#C78A1C"></i>Maler<i style="--c:#7C3AED"></i>Andet</span></div><div class="pjr-board" id="pjr-board"></div><div class="pjr-hint">Hvide dage er ledige. Klik på en booking for at rette den.</div></div>');
+  document.getElementById('pjr-modes').addEventListener('click',function(e){var b=e.target.closest('[data-m]');if(b)pjrSetMode(b.dataset.m);});
+  document.getElementById('pjr-wrap').addEventListener('click',function(e){
+    var n=e.target.closest('[data-pjr-nav]');
+    if(n){var v=+n.dataset.pjrNav;if(!v)pjrStart=pjrMonday(new Date());else{var d=new Date(pjrStart);d.setDate(d.getDate()+v);pjrStart=d;}renderPjResource();return;}
+    var b=e.target.closest('[data-pjr-b]');if(b)openAssign({bookingId:+b.dataset.pjrB});
+  });
+}
+// v3.20.0 — Gantt-opgave som sidepanel med autogem
+var gdTimer=null;
+function gdSyncUi(){
+  var sel=document.getElementById('gd-trade-input'),seg=document.getElementById('gd-trade-seg');
+  if(sel&&seg){seg.innerHTML=[].slice.call(sel.options).filter(function(o){return o.value;}).map(function(o){return '<button type="button" data-v="'+esc(o.value)+'" class="'+(o.value===sel.value?'on':'')+'">'+esc(o.textContent.replace(/\s*\(.*\)\s*$/,''))+'</button>';}).join('');}
+  var pr=+document.getElementById('gd-progress-input').value||0;
+  document.querySelectorAll('#gd-prog-steps button').forEach(function(b){b.classList.toggle('on',+b.dataset.v===pr||(+b.dataset.v===100&&pr>=100));});
+  var s=document.getElementById('gd-start-input').value,e=document.getElementById('gd-end-input').value||s,n=0;
+  if(s){var d=date(s),de=date(e);while(d<=de&&n<400){if(d.getDay()>0&&d.getDay()<6)n++;d.setDate(d.getDate()+1);}}
+  var dl=document.getElementById('gd-days-label');if(dl)dl.textContent=s?n+' hverdag'+(n===1?'':'e'):'';
+  ['gd-phone','gd-email','gd-address'].forEach(function(id){var x=document.getElementById(id);if(x)x.classList.toggle('empty',!x.textContent.trim()||/ikke registreret/i.test(x.textContent));});
+}
+function gdSchedule(){var st=document.getElementById('gd-save-status');if(st)st.textContent='Gemmer…';clearTimeout(gdTimer);gdTimer=setTimeout(gdFlush,800);}
+async function gdFlush(){
+  clearTimeout(gdTimer);gdTimer=null;if(!ganttDetailTaskId)return;
+  var changes={name:document.getElementById('gd-name-input').value.trim(),start_date:document.getElementById('gd-start-input').value,end_date:document.getElementById('gd-end-input').value,progress:(+document.getElementById('gd-progress-input').value||0)/100,trade:document.getElementById('gd-trade-input').value||null};
+  if(!changes.name)return;
+  await saveGanttTaskChange(ganttDetailTaskId,changes);
+  var st=document.getElementById('gd-save-status');if(st)st.textContent='Gemt ✓';
+}
+async function gdClose(){if(gdTimer)await gdFlush();closeModal('gantt-detail-modal');}
+window.gdClose=gdClose;
+function gdInit(){
+  var m=document.getElementById('gantt-detail-modal');if(!m||m.dataset.gd)return;m.dataset.gd='1';
+  m.addEventListener('input',function(e){if(e.target.id==='gd-progress-input'||e.target.id==='gd-start-input'||e.target.id==='gd-end-input')gdSyncUi();if(e.target.matches('input,select'))gdSchedule();});
+  m.addEventListener('change',function(e){if(e.target.matches('input,select')){gdSyncUi();gdSchedule();}});
+  m.addEventListener('click',function(e){
+    var t=e.target.closest('#gd-trade-seg [data-v]');if(t){var s=document.getElementById('gd-trade-input');s.value=t.dataset.v;gdSyncUi();gdSchedule();return;}
+    var p=e.target.closest('#gd-prog-steps [data-v]');if(p){var r=document.getElementById('gd-progress-input');r.value=p.dataset.v;document.getElementById('gd-progress-pct-label').textContent=p.dataset.v+'%';gdSyncUi();gdSchedule();}
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.classList.contains('open')&&document.querySelectorAll('.mo.open').length===1){e.preventDefault();gdClose();}});
+  new MutationObserver(function(){if(m.classList.contains('open')){var st=document.getElementById('gd-save-status');if(st)st.textContent='';setTimeout(gdSyncUi,30);}}).observe(m,{attributes:true,attributeFilter:['class']});
+}
+
+setTimeout(function(){try{pjrInit();gdInit();}catch(e){console.error(e);}},0);
+
 // ── "+ Nyt projekt" — manuel oprettelse ────────────────────────
 function openPjNewModal(){
   pjnState={customerId:null};

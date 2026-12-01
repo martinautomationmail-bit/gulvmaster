@@ -18065,6 +18065,7 @@ app.get('/api/projects', auth, asyncRoute(async (req, res) => {
          FROM quote_lines WHERE quote_id IN (SELECT qx.id FROM quotes qx WHERE ${pqCountedSql('qx', 'p')})) AS fully_invoiced,
       -- v2.67.0 — Projekter-listen (stil C): fremdrift + næste opgave.
       (SELECT COUNT(*)::int FROM gantt_tasks WHERE project_id=p.id AND (status='done' OR progress>=1)) AS done_task_count,
+      (SELECT COUNT(*)::int FROM gantt_tasks g WHERE g.project_id=p.id AND COALESCE(g.is_group,0)=0 AND NOT (g.status='done' OR g.progress>=1) AND NOT EXISTS (SELECT 1 FROM planning_bookings b WHERE b.task_id=g.id)) AS unbooked_task_count,
       (SELECT name FROM gantt_tasks WHERE project_id=p.id AND COALESCE(is_group,0)=0 AND COALESCE(NULLIF(end_date,''),start_date) >= to_char(CURRENT_DATE,'YYYY-MM-DD') AND NOT (status='done' OR progress>=1) ORDER BY start_date ASC, position ASC LIMIT 1) AS next_task_name,
       (SELECT start_date FROM gantt_tasks WHERE project_id=p.id AND COALESCE(is_group,0)=0 AND COALESCE(NULLIF(end_date,''),start_date) >= to_char(CURRENT_DATE,'YYYY-MM-DD') AND NOT (status='done' OR progress>=1) ORDER BY start_date ASC, position ASC LIMIT 1) AS next_task_date${includePrice ? `,
       -- Faktureret indtil nu på sagen: alle (ikke-kladde/annullerede) fakturaer
