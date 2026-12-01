@@ -6918,6 +6918,33 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #crmpx-view-quotes .bly-table{box-shadow:none!important;border:0!important}
 #crmpx-view-emails{background:#fff;border:1px solid #ECE8DF;border-radius:16px;overflow:hidden}
 #crmpx-emails-list .mc{height:calc(100vh - 300px)}
+
+/* v3.21.1 — Gantt pr. sag i rolig stil */
+#projtab-gantt .pjg-hint{display:none!important}
+#projtab-gantt .gantt-toolbar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#projtab-gantt .gantt-toolbar .btn,#projtab-gantt .gantt-toolbar .bly-btn,#projtab-gantt .gantt-toolbar select,#projtab-gantt .gantt-toolbar input{height:38px;border-radius:10px!important;border:1px solid #E5E1D8!important;background:#fff!important;font:600 13px 'DM Sans',sans-serif!important;color:#13211A!important;box-shadow:none!important}
+#projtab-gantt .gantt-toolbar input{font-weight:400!important}
+.gantt-chart{border:1px solid #ECE8DF!important;border-radius:16px!important;box-shadow:none!important}
+.gantt-list{border-right:1px solid #ECE8DF!important}
+.gantt-list-head{color:#5F6B62!important;font:600 12px 'DM Sans',sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+.gantt-list-row{height:52px!important;border-bottom:1px solid #F4F1EA!important;font:600 13.5px 'DM Sans',sans-serif!important;color:#13211A!important}
+.gantt-row{height:52px!important;border-bottom:1px solid #F4F1EA!important}
+.gantt-week-head{background:#fff!important;border-bottom:1px solid #F0EDE6!important}
+.gantt-week-col{color:#13211A!important;border-left:1px solid #F0EDE6!important;font:700 12px 'DM Sans',sans-serif!important}
+.gantt-week-date{color:#5F6B62!important}
+.gantt-timeline-head{border-bottom:1px solid #ECE8DF!important}
+.gantt-day-col{color:#5F6B62!important;border-right:1px solid #F4F1EA!important;font:500 11px 'DM Sans',sans-serif!important}
+.gantt-bg-col{border-right:1px solid #F4F1EA!important}
+.gantt-bar{top:12px!important;height:28px!important;border-radius:8px!important;box-shadow:none!important;padding:0 10px!important}
+.gantt-bar-progress{border-radius:8px 0 0 8px!important;background:rgba(255,255,255,.28)!important}
+.gantt-bar-label{font:600 12px 'DM Sans',sans-serif!important}
+.gantt-bar.is-group{background:#E9E6DF!important}
+.gantt-bar.is-group .gantt-bar-label{color:#3E4A42!important}
+.gantt-today-line{background:#003509!important;opacity:.35!important}
+#projtab-gantt .gantt-day-col.weekend,#projtab-gantt .gantt-bg-col.weekend{background:#F7F5F0!important}
+#projtab-gantt .gantt-day-col.today span{background:#003509!important}
+.cpf-people{overflow-x:visible!important}
+.cpf-p{flex:1 1 0!important;min-width:150px;padding:16px 10px 14px!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7157,7 +7184,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.21.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.21.1 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -21193,6 +21220,7 @@ function ganttDateRange(){
 }
 // v2.67.0 — bjælkerne farves efter sagens faggruppe (samme farver som resten af appen).
 function ganttColorForTask(t){
+  if(t&&t.trade){var tr=String(t.trade).toLowerCase();if(/slib/.test(tr))return '#3B8C4A';if(/læg|laeg/.test(tr))return '#2563EB';if(/mal/.test(tr))return '#C78A1C';if(/tømr|toemr/.test(tr))return '#0E7490';}
   var pt=t&&t.project_type;
   if(!pt&&t&&t.project_id){var p=(pjProjects||[]).find(function(x){return String(x.id)===String(t.project_id);});pt=p&&p.project_type;}
   if(!pt&&ganttState.project)pt=ganttState.project.project_type;
@@ -21270,7 +21298,7 @@ function renderGanttChart(){
   });
 
   var GANTT_ROW_H=64; // skal matche .gantt-row{height:...} i CSS — ellers rammer afhængigheds-pilene forkert Y-position
-  var GANTT_BAR_CENTER=32; // skal matche .gantt-bar{top:...}+height/2 i CSS
+  var GANTT_BAR_CENTER=26; // skal matche .gantt-bar{top:...}+height/2 i CSS
   var svgW=range.days*dw,svgH=rows.length*GANTT_ROW_H;
   var deps='';
   rows.forEach(function(row,idx){
