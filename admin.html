@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="da">
 <head>
+<!-- v3.3.0 — Menu B (navb-ui.js): skjul den gamle sidebar på computer indtil den nye menu er tegnet; fallback efter 3 s hvis scriptet ikke loader. -->
+<script>if(window.matchMedia&&matchMedia('(min-width:901px)').matches){document.documentElement.classList.add('navb-pending');setTimeout(function(){document.documentElement.classList.remove('navb-pending')},3000);}</script>
+<style>html.navb-pending #app-sidebar{visibility:hidden}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gulv Master — Planlægning</title>
@@ -6114,6 +6117,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="/mailbox-ui.js?v=1" defer></script>
 <script src="/refimages-ui.js?v=1" defer></script>
+<script src="/navb-ui.js?v=1" defer></script>
 </head>
 <body>
 <div id="app" style="display:none">
@@ -6334,7 +6338,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.2.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.3.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af

@@ -31219,6 +31219,7 @@ const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_AP
 // v3.0.0 — Samtaler: fælles indbakke (IMAP/SMTP) samlet i tråde pr. kunde — porteret fra Arkitekt & Boligrenovering-portalen
 const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl });
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
+app.get('/navb-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'navb-ui.js')); });
 app.get('/refimages-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'refimages-ui.js')); });
 app.get('/mailbox-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'mailbox-ui.js')); });
 // ── Noter som hurtig mobil-app (/noter) ── se kommentaren i noter.html
