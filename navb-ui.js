@@ -45,7 +45,7 @@ var CSS=''+
 '#navb-new-menu.open{display:block}#navb-new-menu a{display:block;padding:9px 12px;border-radius:8px;color:#13211A;text-decoration:none;font-size:14px}#navb-new-menu a:hover{background:#EEF5F0}'+
 '.nb-rail{width:60px;background:#fff;border-right:1px solid #E6EBE7;display:flex;flex-direction:column;align-items:center;padding:12px 0 10px;gap:4px}'+
 '.nb-logo{width:36px;height:36px;border-radius:10px;background:#003509;color:#fff;font:800 15px "Barlow Condensed",sans-serif;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;margin-bottom:10px;overflow:hidden;padding:0}'+
-'.nb-logo img{width:100%;height:100%;object-fit:contain;background:#fff}'+
+'.nb-logo.img{background:#fff;border:1px solid #E3E8E4;padding:3px}.nb-logo img{width:100%;height:100%;object-fit:contain;display:block}'+
 '.nb-ic{position:relative;width:42px;height:42px;border-radius:11px;border:0;background:none;color:#5E6E62;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .12s,color .12s}'+
 '.nb-ic:hover{background:#F1F5F2;color:#003509}.nb-ic.on{background:#EEF5F0;color:#003509}'+
 '.nb-ic.on::before{content:"";position:absolute;left:-9px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:#003509}'+
@@ -55,7 +55,7 @@ var CSS=''+
 '.nb-panel{width:212px;background:#FAFBFA;border-right:1px solid #E6EBE7;display:flex;flex-direction:column;overflow:hidden;transition:width .15s ease}'+
 'body.navb-collapsed .nb-panel,.nb-panel.empty{width:0;border-right:0}'+
 '.nb-ph{display:flex;align-items:center;justify-content:space-between;padding:18px 12px 10px 18px;white-space:nowrap}'+
-'.nb-pt{font:800 20px/1.1 "Barlow Condensed",sans-serif;color:#003509;letter-spacing:-.01em}'+
+'.nb-pt{font:600 15px/1.3 "DM Sans",system-ui,sans-serif;color:#13211A;letter-spacing:0}'+
 '.nb-col{width:26px;height:26px;border:0;background:none;border-radius:7px;color:#7A8A7E;cursor:pointer;display:flex;align-items:center;justify-content:center}.nb-col:hover{background:#EEF2EF;color:#003509}.nb-col svg{width:16px;height:16px}'+
 '.nb-list{padding:4px 10px;overflow-y:auto;flex:1}'+
 '.nb-it{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:#2B3A2F;font:500 14px "DM Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}'+
@@ -101,7 +101,8 @@ function render(){
   var top=groups.filter(function(g){return !g.bottom;}),bot=groups.filter(function(g){return g.bottom;});
   var ic=function(g){return '<button class="nb-ic'+(g.id===state.active?' on':'')+'" data-g="'+g.id+'" data-tip="'+esc(g.label)+'" aria-label="'+esc(g.label)+'">'+svg(g.id)+(g.badge?'<span class="nb-dot"></span>':'')+'</button>';};
   var collapsed=document.body.classList.contains('navb-collapsed');
-  var rail='<button class="nb-logo" data-act="home" data-tip="Kommandocenter" aria-label="Kommandocenter">'+'GM'+'</button>'
+  var logoImg=document.querySelector('#nav-logo img');
+  var rail='<button class="nb-logo'+(logoImg?' img':'')+'" data-act="home" data-tip="Forside" aria-label="Forside">'+(logoImg?'<img src="'+esc(logoImg.getAttribute('src'))+'" alt="Gulv Master">':'GM')+'</button>'
     +top.map(ic).join('')+'<div class="nb-sp"></div>'
     +(collapsed?'<button class="nb-ic nb-expand" data-act="expand" data-tip="Vis undermenu" aria-label="Vis undermenu">'+svg('expand')+'</button>':'')
     +bot.map(ic).join('')
@@ -128,8 +129,8 @@ function bind(g){
   });
   var act={home:function(){var b=document.querySelector('#app-sidebar [data-action="brand-home"]');if(b)b.click();setTimeout(render,30);},
     logout:function(){var b=document.getElementById('logout-btn');if(b)b.click();},
-    collapse:function(){document.body.classList.add('navb-collapsed');try{localStorage.setItem('navb_collapsed','1');}catch(e){}render();},
-    expand:function(){document.body.classList.remove('navb-collapsed');try{localStorage.removeItem('navb_collapsed');}catch(e){}render();}};
+    collapse:function(){document.body.classList.add('navb-collapsed');render();},
+    expand:function(){document.body.classList.remove('navb-collapsed');render();}};
   root.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){act[b.dataset.act]();};});
   root.querySelectorAll('[data-tip]').forEach(function(b){
     b.onmouseenter=function(){var r=b.getBoundingClientRect();tip.textContent=b.dataset.tip;tip.style.left=(r.right+10)+'px';tip.style.top=(r.top+r.height/2-13)+'px';tip.style.opacity='1';};
@@ -157,7 +158,7 @@ function init(){
   root=document.createElement('aside');root.id='navb';root.setAttribute('aria-label','Hovedmenu');
   sb.parentNode.insertBefore(root,sb);
   tip=document.createElement('div');tip.className='nb-tip';document.body.appendChild(tip);
-  try{if(localStorage.getItem('navb_collapsed'))document.body.classList.add('navb-collapsed');}catch(e){}
+  try{localStorage.removeItem('navb_collapsed');}catch(e){} // menuen starter altid åben (Martin)
   function apply(){document.body.classList.toggle('navb-on',MQ.matches);if(!MQ.matches)document.documentElement.style.removeProperty('--sidebar-w');else render();}
   if(MQ.addEventListener)MQ.addEventListener('change',apply);else MQ.addListener(apply);
   buildNew();
