@@ -24694,7 +24694,8 @@ app.get('/f/:id/:sig/:name', asyncRoute(async (req, res) => {
   const f = await pgOne('SELECT filename, mime, data FROM stored_files WHERE id=$1', [id]);
   if (!f) return res.status(404).send('Ikke fundet');
   res.set('Content-Type', f.mime || 'application/octet-stream');
-  res.set('Content-Disposition', `inline; filename="${String(f.filename || 'fil').replace(/"/g, '')}"`);
+  const fnSafe = String(f.filename || 'fil').replace(/"/g, '');
+  res.set('Content-Disposition', `${req.query.dl ? 'attachment' : 'inline'}; filename="${fnSafe.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(fnSafe)}`);
   res.set('Cache-Control', 'private, max-age=3600');
   res.send(f.data);
 }));
@@ -31131,6 +31132,8 @@ const sprog = require('./sprog')(app, { pool, pgOne, auth, asyncRoute, rootDir: 
 const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_APP_URL, callAnthropicJSONMulti, sendPushToUser });
 // v3.0.0 — Samtaler: fælles indbakke (IMAP/SMTP) samlet i tråde pr. kunde — porteret fra Arkitekt & Boligrenovering-portalen
 const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl });
+const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
+app.get('/refimages-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'refimages-ui.js')); });
 app.get('/mailbox-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'mailbox-ui.js')); });
 // ── Noter som hurtig mobil-app (/noter) ── se kommentaren i noter.html
 const NOTES_VER = (() => { try { return require('crypto').createHash('md5').update(require('fs').readFileSync(path.join(__dirname, 'notes-ui.js'))).digest('hex').slice(0, 10); } catch (e) { return String(Date.now()); } })();
@@ -32084,6 +32087,7 @@ async function start() {
   await sprog.initSchema();
   await notes.initSchema();
   notes.startJobs(cron);
+  await refimages.initSchema();
   await mailbox.initSchema();
   mailbox.startJobs();
   cron.schedule('* * * * *', () => runScheduledDocSends().catch(e => console.error('Planlagt afsendelse:', e.message)));
