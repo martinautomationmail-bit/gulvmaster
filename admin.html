@@ -1851,6 +1851,35 @@ body.plan-alt-dragging .prv-bar.dragging,body.plan-alt-dragging .pcv-card.draggi
 /* ── RUNDE FP/FQ — Opgavepool (rolig udgave) ── */
 .pool-drag-ghost{position:fixed;top:-200px;left:-400px;max-width:280px;padding:8px 12px;border-radius:9px;background:#fff;border:1px solid #C7D2FE;border-left:3px solid #4F46E5;box-shadow:0 8px 20px rgba(15,23,42,.18);font:600 12px Inter,system-ui,sans-serif;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:-1}
 .task-card.psc{-webkit-user-select:none;user-select:none}
+/* v3.7.3 — opgavepool design C */
+.pc-list{display:flex;flex-direction:column;gap:6px}
+.pc-g{background:#fff;border:1px solid #E7EAE5;border-radius:12px;overflow:visible}
+.pc-g.open{box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.pc-h,.pc-row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:none;border:0;text-align:left;font-family:inherit;cursor:pointer;border-radius:12px;color:#13211A;-webkit-user-select:none;user-select:none}
+.pc-h:hover,.pc-solo:hover{background:#F7F9F7}
+.pc-av{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+.pc-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.pc-t{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-s{font-size:11.5px;color:#6B7C6F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.pc-d{font-size:12px;font-weight:700;color:#3D5A44;white-space:nowrap}
+.pc-car{color:#8A9A8E;font-size:12px;width:12px;text-align:center}
+.pc-warn{color:#B42318;font-weight:600}.pc-badge{min-width:18px;height:18px;border-radius:9px;background:#FDE8E8;color:#B42318;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;flex:none}.pc-ok{color:#1C7A3D;font-weight:600}
+.pc-kids{border-top:1px solid #F0F2EF;padding:4px 4px 6px}
+.pc-kids .pc-row{padding:7px 8px;border-radius:8px;cursor:grab}.pc-kids .pc-row:hover{background:#F4F7F5}
+.pc-kids .pc-t{font-size:12.5px;font-weight:500}
+.pc-solo{cursor:grab}
+.pc-bar{width:4px;align-self:stretch;min-height:22px;border-radius:2px;background:var(--c);flex:none;margin-left:4px}
+.pc-planned{opacity:.55}
+.pc-row.dragging{opacity:.4}
+.pc-cb{width:15px;height:15px;margin:0;opacity:0;transition:opacity .1s;flex:none;accent-color:#003509}
+.pc-row:hover .pc-cb,.pc-cb:checked{opacity:1}
+.pc-more{position:relative;flex:none}
+.pc-dots{border:0;background:none;color:#7A8A7E;font-size:16px;line-height:1;width:24px;height:24px;border-radius:6px;cursor:pointer;opacity:0}
+.pc-row:hover .pc-dots{opacity:1}.pc-dots:hover{background:#E9EEEA;color:#13211A}
+.pc-menu{position:absolute;right:0;top:26px;z-index:40;background:#fff;border:1px solid #E3E8E4;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.14);padding:5px;min-width:170px;display:flex;flex-direction:column}
+.pc-menu[hidden]{display:none}
+.pc-menu button,.pc-menu a{display:block;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:600 13px inherit;font-family:inherit;color:#13211A;text-decoration:none;cursor:pointer;white-space:nowrap}
+.pc-menu button:hover,.pc-menu a:hover{background:#EEF5F0}
 .pool-month{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#6B7280;margin:0 0 8px;padding:0 2px}
 .pool-month b{color:#111318}
 .pool-month button{border:0;background:none;padding:0;color:#4F46E5;font-weight:700;font-size:11.5px;cursor:pointer;font-family:inherit}
@@ -6000,6 +6029,8 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .vk-leg i.tst{background:#fff;border:1.5px dashed #BA7517}.vk-leg i.pln{background:#DBEAFE}
 .vk-bk{border:1px solid #E4E4E7;background:#fff;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:650;cursor:pointer;color:#18181B}
 .vk-bk:hover{border-color:#A1A1AA}.vk-bk.pri{background:#18181B;color:#fff;border-color:#18181B}
+/* v3.7.3 — fælles "Book besøg ▾" (Kundebesøg + Fejl & mangler) på Kapacitet */
+.vk-bookp{left:auto;right:0;min-width:200px}.vk-mi{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:#18181B;cursor:pointer}.vk-mi:hover{background:#F4F4F5}
 .vk-wrap{display:flex;gap:14px;align-items:flex-start}
 .vk-grid{flex:1;min-width:0;overflow:auto;background:#fff;border:1px solid #EEF0F3;border-radius:14px;padding:0 10px 10px;max-height:calc(100vh - var(--gm-hdr,64px) - 24px)}
 .vk-row{display:grid;grid-template-columns:190px repeat(var(--vk-n),minmax(74px,1fr));gap:4px;align-items:start;padding:3px 0}
@@ -6343,7 +6374,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.7.2 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.7.3 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -15329,7 +15360,7 @@ function vkRender(){
   var fEmp='<span class="vk-dd"><button type="button" class="vk-ddb'+(VK.emps.length?' on':'')+'" data-vk-dd="emp">'+(VK.emps.length?(VK.emps.length===1?esc((allUs.find(function(u){return +u.id===VK.emps[0];})||{name:'1'}).name.split(' ')[0]):VK.emps.length+' medarbejdere'):'Alle medarbejdere')+' ▾</button><div class="vk-ddp" data-vk-ddp="emp" hidden>'+allUs.slice().sort(function(a,b){return a.name.localeCompare(b.name,'da');}).map(function(u){return '<label><input type="checkbox" data-vk-fe="'+u.id+'"'+(VK.emps.indexOf(+u.id)>-1?' checked':'')+'> '+esc(u.name)+' <small>'+esc(capTradeLabel(u))+'</small></label>';}).join('')+'<button type="button" class="vk-ddclr" data-vk-clr="emp">Vis alle</button></div></span>';
   box.innerHTML='<div class="vk-bar"><div class="vk-seg"><button type="button" data-vk-view="emp" class="'+(VK.view==='trade'?'':'on')+'">Pr. medarbejder</button><button type="button" data-vk-view="trade" class="'+(VK.view==='trade'?'on':'')+'">Pr. fag</button></div>'+fTrade+fEmp+'<div class="vk-nav"><button type="button" data-vk-nav="-4" title="4 uger tilbage">◀</button><button type="button" data-vk-nav="0">I dag</button><button type="button" data-vk-nav="4" title="4 uger frem">▶</button></div><div class="vk-seg"><button type="button" data-vk-mode="0" class="'+(VK.showTasks?'':'on')+'">Kun belastning</button><button type="button" data-vk-mode="1" class="'+(VK.showTasks?'on':'')+'">Vis opgaver</button></div>'
     +'<span class="vk-leg"><i class="l1"></i>Under 50 % <i class="l2"></i>50–85 % <i class="l3"></i>Fuld <i class="l4"></i>Overbooket <i class="tst"></i>Testplan <i class="pln"></i>Daglig plan</span><span style="flex:1"></span>'
-    +'<button type="button" class="vk-bk pri" data-vk-book="project">📁 Book projekt</button><button type="button" class="vk-bk" data-vk-book="rework">🔧 Book fejl &amp; mangler</button><button type="button" class="vk-bk" data-vk-book="visit">📅 Book kundebesøg</button></div>'
+    +'<button type="button" class="vk-bk pri" data-vk-book="project">📁 Book projekt</button><span class="vk-dd"><button type="button" class="vk-bk" data-vk-dd="book">📅 Book besøg ▾</button><div class="vk-ddp vk-bookp" data-vk-ddp="book" hidden><button type="button" class="vk-mi" data-vk-book="visit">📅 Kundebesøg</button><button type="button" class="vk-mi" data-vk-book="rework">🔧 Fejl &amp; mangler</button></div></span></div>'
     +'<div class="vk-wrap'+(VK.proj?' with-side':'')+'"><div class="vk-grid'+(VK.showTasks?' tasks':'')+'" style="--vk-n:'+weeks.length+'">'+head+body+'</div>'+(VK.proj?vkSideHtml():'')+'</div><div class="vk-tip" id="vk-tip" hidden></div>';
 }
 // ── hover: hvad ligger der i ugen ──
@@ -15355,7 +15386,7 @@ document.addEventListener('click',function(e){
   if(e.target.closest('.vk-ddp'))return;
   var nv=e.target.closest('[data-vk-nav]');if(nv){var n=+nv.dataset.vkNav;VK.start=n?add(VK.start||mon(new Date()),n*7):mon(new Date());vkRender();return;}
   var b=e.target.closest('[data-vk-mode]');if(b){VK.showTasks=b.dataset.vkMode==='1';try{localStorage.setItem('gm_vk_tasks',VK.showTasks?'1':'0');}catch(_){}vkRender();return;}
-  b=e.target.closest('[data-vk-book]');if(b){var k=b.dataset.vkBook;if(k==='project'){VK.proj=VK.proj||{q:''};vkRender();var i=document.getElementById('vk-ps');if(i)i.focus();vkSearch('');}else if(k==='rework')openReworkModal({});else openKbAssignModal();return;}
+  b=e.target.closest('[data-vk-book]');if(b){document.querySelectorAll('#vk [data-vk-ddp]').forEach(function(x){x.hidden=true;});var k=b.dataset.vkBook;if(k==='project'){VK.proj=VK.proj||{q:''};vkRender();var i=document.getElementById('vk-ps');if(i)i.focus();vkSearch('');}else if(k==='rework')openReworkModal({});else openKbAssignModal();return;}
   b=e.target.closest('[data-vk-open]');if(b){var p=b.dataset.vkOpen.split(':');if(p[0]==='plan')openAssign({bookingId:+p[1]});else{location.hash='#testplan';}return;}
   if(e.target.closest('[data-vk-side-close]')){VK.proj=null;vkRender();return;}
   b=e.target.closest('[data-vk-pick]');if(b){vkPickProject(+b.dataset.vkPick);return;}
@@ -15967,6 +15998,10 @@ function renderPool(scope){
     el.innerHTML=monthBar+'<div style="padding:14px 4px;text-align:center;color:var(--muted);font-size:11px">Ingen opgaver matcher.</div>';
   }else if(poolGroupedMode[scope]){
     el.innerHTML=section+renderPoolGrouped(list,scope);
+  }else if(scope==='plan'&&filters[scope].status!=='completed'){
+    // v3.7.3 — design C (Martin): opgavepoolen grupperet pr. kunde, kompakte rækker.
+    el.innerHTML=monthBar+section+renderPoolC(list,scope);
+    bindPoolC(el,scope);
   }else if(scope==='plan'||scope==='capacity'){
     var sctx=poolSuggestCtx();
     el.innerHTML=monthBar+section+list.map(function(t){return taskIsCompleted(t)?taskCard(t,scope):taskCardSmart(t,scope,sctx);}).join('');
@@ -16029,6 +16064,59 @@ function renderPoolGrouped(list,scope){
       '</div>';
   }).join('');
 }
+// ── v3.7.3 OPGAVEPOOL DESIGN C ──────────────────────────────────────────
+// Én linje pr. kunde (initialer i faggruppens farve, sagsnr., antal opgaver,
+// samlede dage) — klik for at folde opgaverne ud som kompakte rækker. Hver
+// opgave er stadig .draggable-task, så træk-ud-på-planen virker som før.
+// Tjekpunkter / Åbn sag / Ring / Besøgsformular ligger i en ⋯-menu pr. opgave.
+var poolCOpen={};
+function pcInit(n){return String(n||'?').trim().split(/\s+/).map(function(w){return w[0];}).slice(0,2).join('').toUpperCase()||'?';}
+function pcRow(t,scope,asHead){
+  var type=bType(t),c=type.bar||'#94A3B8',planned=+t.assignment_count>0;
+  var sd=t.start_date?String(t.start_date).slice(0,10):'',overdue=!planned&&sd&&sd<iso(new Date());
+  var title=String(t.name&&t.name!==t.job_name?t.name:type.label).split('\n')[0];
+  var dt=sd?date(sd).getDate()+'/'+(date(sd).getMonth()+1):'';
+  var menu='<span class="pc-more"><button type="button" class="pc-dots" data-pc-menu="'+esc(t.id)+'" title="Flere handlinger">⋯</button><span class="pc-menu" data-pc-menup="'+esc(t.id)+'" hidden>'
+    +(t.is_visit?'<button data-action="open-visit-form" data-task-id="'+esc(t.id)+'">Besøgsformular</button>':'')
+    +'<button data-action="open-checklist" data-task-id="'+esc(t.id)+'">Tjekpunkter</button>'
+    +(t.project_id?'<button data-action="pool-open-project" data-project-id="'+esc(t.project_id)+'">Åbn sag</button>':'')
+    +(t.customer_phone?'<a href="'+phoneHref(t.customer_phone)+'">Ring '+esc(t.customer_phone)+'</a>':'')
+    +'</span></span>';
+  var cb=scope==='plan'?'<input type="checkbox" class="pool-select-cb pc-cb" data-task-id="'+esc(t.id)+'" '+(poolSelected[t.id]?'checked':'')+' title="Vælg flere">':'';
+  var sub=[asHead?esc(title):'',planned?'<span class="pc-ok">✓ planlagt</span>':(dt?(overdue?'<span class="pc-warn">start '+dt+'</span>':'start '+dt):'')].filter(Boolean).join(' · ');
+  return '<div class="pc-row draggable-task'+(asHead?' pc-solo':'')+(planned?' pc-planned':'')+'" draggable="true" data-task-id="'+esc(t.id)+'" style="--c:'+c+'" title="Træk ud på en dag · dobbeltklik for at booke">'
+    +(asHead?'<span class="pc-av" style="background:'+c+'1F;color:'+c+'">'+esc(pcInit(t.job_name))+'</span>':'<i class="pc-bar"></i>')
+    +'<span class="pc-txt"><span class="pc-t">'+esc(asHead?String(t.job_name||'Uden kunde').replace(/\s+-\s*$/,''):title)+'</span>'+(sub?'<span class="pc-s">'+sub+(asHead&&t.job_number?' · '+esc(t.job_number):'')+'</span>':'')+'</span>'
+    +'<span class="pc-d">'+capFmt(suggestedCapacityDays(t))+' d</span>'+cb+menu+'</div>';
+}
+function renderPoolC(list,scope){
+  var groups={},order=[],today=iso(new Date());
+  list.forEach(function(t){
+    var key=t.job_id?('job:'+t.job_id):('name:'+(t.job_name||'Uden kunde'));
+    if(!groups[key]){groups[key]={key:key,label:String(t.job_name||'Uden kunde').replace(/\s+-\s*$/,''),no:t.job_number||'',tasks:[],days:0,overdue:0,first:null};order.push(key);}
+    var g=groups[key];g.tasks.push(t);
+    if(+t.assignment_count<=0){g.days+=suggestedCapacityDays(t);var sd=t.start_date?String(t.start_date).slice(0,10):'';if(sd&&sd<today)g.overdue++;if(sd&&(!g.first||sd<g.first))g.first=sd;}
+    if(!g.no&&t.job_number)g.no=t.job_number;
+  });
+  var q=((document.getElementById('plan-search')||{}).value||'').trim();
+  order.sort(function(a,b){var A=groups[a],B=groups[b];if(!!B.overdue-!!A.overdue)return !!B.overdue-!!A.overdue;return String(A.first||'9').localeCompare(String(B.first||'9'));});
+  return '<div class="pc-list">'+order.map(function(key){
+    var g=groups[key];
+    if(g.tasks.length===1)return '<div class="pc-g">'+pcRow(g.tasks[0],scope,true)+'</div>';
+    var c=(bType(g.tasks[0]).bar)||'#94A3B8',open=poolCOpen[key]!=null?poolCOpen[key]:!!q;
+    return '<div class="pc-g'+(open?' open':'')+'"><button type="button" class="pc-h" data-pc-key="'+esc(key)+'">'
+      +'<span class="pc-av" style="background:'+c+'1F;color:'+c+'">'+esc(pcInit(g.label))+'</span>'
+      +'<span class="pc-txt"><span class="pc-t">'+esc(g.label)+'</span><span class="pc-s">'+[g.no?esc(g.no):'',g.tasks.length+' opgaver'].filter(Boolean).join(' · ')+'</span></span>'
+      +(g.overdue?'<span class="pc-badge" title="'+g.overdue+' forsinket">'+g.overdue+'</span>':'')+'<span class="pc-d">'+capFmt(Math.round(g.days*10)/10)+' d</span><span class="pc-car">'+(open?'▾':'▸')+'</span></button>'
+      +(open?'<div class="pc-kids">'+g.tasks.map(function(t){return pcRow(t,scope,false);}).join('')+'</div>':'')+'</div>';
+  }).join('')+'</div>';
+}
+function bindPoolC(el,scope){
+  el.querySelectorAll('[data-pc-key]').forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.pcKey;var g=b.parentNode;poolCOpen[k]=!g.classList.contains('open');renderPool(scope);});});
+  el.querySelectorAll('[data-pc-menu]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var m=el.querySelector('[data-pc-menup="'+b.dataset.pcMenu+'"]');el.querySelectorAll('.pc-menu').forEach(function(x){if(x!==m)x.hidden=true;});if(m)m.hidden=!m.hidden;});});
+  el.querySelectorAll('.pc-menu').forEach(function(m){m.addEventListener('click',function(){setTimeout(function(){m.hidden=true;},0);});});
+}
+document.addEventListener('click',function(e){if(!e.target.closest('.pc-more'))document.querySelectorAll('#plan-pool .pc-menu').forEach(function(m){m.hidden=true;});});
 function updatePoolBulkBar(){
   var bar=document.getElementById('pool-bulk-bar');
   if(!bar)return;
