@@ -6700,6 +6700,8 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .quick-pop .quick-btns .btn{height:40px;border-radius:10px;font:600 13.5px 'DM Sans',sans-serif;padding:0 16px}
 .quick-pop .quick-btns .btn.primary{background:#003509;border-color:#003509;color:#fff}
 .quick-pop .btn.small{height:36px;border-radius:9px;border:1px solid #E5E1D8;background:#fff;font:600 13px 'DM Sans',sans-serif}
+
+#assign-modal .aq-chip{flex-wrap:nowrap!important}#assign-modal .aq-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#assign-modal .aq-k{margin-left:0!important;white-space:nowrap}#assign-modal .aq-s{white-space:nowrap}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -6939,7 +6941,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.18.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.18.1 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -19180,7 +19182,11 @@ async function assignLoadQuotes(taskId){
   var cur=assignCtx&&(assignCtx.taskId||(assignCtx.bookingId&&(bookings.find(function(x){return +x.id===+assignCtx.bookingId;})||{}).task_id));
   if(String(cur)!==String(taskId))return;
   var qs=(r&&r.quotes)||[];if(!qs.length)return;
-  box.innerHTML='<div class="aq-h">📄 Tilbud'+(qs.length>1?' ('+qs.length+')':'')+'</div>'+qs.map(function(q){
+  // v3.18.1 — vis kun ÉT tilbud: vedhæftet → godkendt (største) → nyeste
+  function aqAcc(q){return q.status==='accepted'||q.status==='converted'||!!q.signed_at;}
+  var main=qs.filter(function(q){return q.attached;})[0]||qs.filter(aqAcc).sort(function(a,b){return (b.total||0)-(a.total||0);})[0]||qs[0];
+  qs=[main];
+  box.innerHTML=qs.map(function(q){
     var st=(typeof QZ_QUOTE_STATUS!=='undefined'&&QZ_QUOTE_STATUS[q.status]&&QZ_QUOTE_STATUS[q.status].label)||q.status||'';
     return '<a class="aq-chip'+(q.attached?' aq-att':'')+'" href="#quotes/tilbud/'+q.id+'" target="_blank" rel="noopener" title="Åbn tilbuddet i en ny fane">'
       +'<span class="aq-n">'+(q.quote_number?'#'+esc(q.quote_number):'Tilbud')+'</span>'
