@@ -6885,6 +6885,39 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #gd-save-status{flex:1;font-size:12.5px;color:#1C6B33}
 #gantt-detail-modal #gantt-detail-close,#gantt-detail-modal #gd-save-btn{display:none!important}
 .gd-x{width:38px;height:38px;border-radius:10px;border:1px solid #E5E1D8;background:#fff;cursor:pointer;font-size:14px;flex-shrink:0}
+
+/* v3.21.0 — mails som chat */
+#cd-emails-panel{padding:0!important;overflow:hidden}
+#cd-emails-toggle{padding:16px 20px!important;margin:0!important;border-bottom:1px solid #F0EDE6;cursor:default!important;pointer-events:none}
+#cd-emails-toggle-icon{display:none}
+#cd-emails-list{display:block!important}
+.mc{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 330px);min-height:480px}
+.mc-list{border-right:1px solid #F0EDE6;overflow-y:auto}
+.mc-t{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #F4F1EA;background:#fff;padding:12px 16px;cursor:pointer;font-family:'DM Sans',sans-serif;position:relative;border-left:3px solid transparent}
+.mc-t:hover{background:#FBFAF7}.mc-t.on{background:#EEF5F0;border-left-color:#003509}
+.mc-t1{display:flex;gap:8px}.mc-t1 b{flex:1;min-width:0;font-size:13.5px;color:#13211A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-t1 span{font-size:12px;color:#5F6B62;white-space:nowrap}
+.mc-t2{font-size:12.5px;color:#5F6B62;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:26px}
+.mc-t i{position:absolute;right:14px;bottom:12px;font-style:normal;font-size:11px;font-weight:700;color:#5F5E5A;background:#F1EFE8;border-radius:999px;padding:1px 7px}
+.mc-conv{display:flex;flex-direction:column;min-width:0;background:#FBFAF7}
+.mc-ch{display:flex;align-items:baseline;gap:10px;padding:14px 20px;border-bottom:1px solid #F0EDE6;background:#fff}.mc-ch b{font-size:15.5px;color:#13211A}.mc-ch span{font-size:12.5px;color:#5F6B62}
+.mc-msgs{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.mc-m{display:flex}.mc-m.out{justify-content:flex-end}
+.mc-b{max-width:72%;background:#fff;border:1px solid #ECE8DF;border-radius:16px 16px 16px 4px;padding:10px 14px;min-width:0}
+.mc-m.out .mc-b{background:#E3F0E7;border-color:#D3E6D9;border-radius:16px 16px 4px 16px}
+.mc-h{display:flex;gap:10px;align-items:baseline;margin-bottom:3px}.mc-h b{font-size:12.5px;color:#13211A}.mc-h span{font-size:11.5px;color:#5F6B62}
+.mc-s{font-size:14px;color:#13211A;line-height:1.5;overflow-wrap:anywhere}
+.mc-more{background:none;border:0;padding:4px 0 0;font:600 12.5px 'DM Sans',sans-serif;color:#003509;cursor:pointer}
+.mc-full{font-size:14px;line-height:1.5;max-height:520px;overflow:auto;overflow-wrap:anywhere}.mc-full img{max-width:100%;height:auto}
+.mc-full .cd-email-body{background:transparent!important;border:0!important;padding:0!important}
+.mc-reply{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid #F0EDE6;background:#fff}.mc-reply span{flex:1;font-size:13px;color:#5F6B62}
+.mc-reply-btn{height:38px;border-radius:10px;border:0;background:#003509;color:#fff;font:600 13.5px 'DM Sans',sans-serif;padding:0 16px;cursor:pointer}
+@media(max-width:900px){.mc{grid-template-columns:1fr;height:auto}.mc-list{max-height:260px}}
+
+#crmpx-view-quotes{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:6px 20px 16px}
+.crx-tf-h{font-size:15px;font-weight:700;color:#13211A;margin:14px 0 6px;display:flex;align-items:center;gap:8px}.crx-tf-h span{font-size:12px;font-weight:600;color:#5F5E5A;background:#F1EFE8;border-radius:999px;padding:1px 8px}
+#crmpx-view-quotes .bly-table{box-shadow:none!important;border:0!important}
+#crmpx-view-emails{background:#fff;border:1px solid #ECE8DF;border-radius:16px;overflow:hidden}
+#crmpx-emails-list .mc{height:calc(100vh - 300px)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7124,7 +7157,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.20.0 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.21.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9787,7 +9820,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
   <div class="cda-pane" data-cda-pane="mails" hidden>
     <div class="cdx-card" id="cd-emails-panel" style="display:none">
       <h3 class="cdx-ph" id="cd-emails-toggle" style="cursor:pointer;user-select:none">Alle mails <span class="sub" id="cd-emails-count"></span> <span id="cd-emails-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▾ Skjul</span></h3>
-      <div id="cd-emails-list"></div>
+      <div id="cd-emails-list" data-mc-host="1"></div>
     </div>
     <div class="cdx-card" id="cd-files-panel" style="display:none">
       <h3 class="cdx-ph" id="cd-files-toggle" style="cursor:pointer;user-select:none">Filer <span class="sub" id="cd-files-count"></span> <span id="cd-files-toggle-icon" style="float:right;font-size:11px;color:var(--bly-sub)">▸ Vis</span></h3>
@@ -9997,7 +10030,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     <button class="bly-segtab" data-crmpxview="files" type="button">Filer <span class="sub" id="crmpx-files-count"></span></button>
     <button class="bly-segtab" data-crmpxview="emails" type="button">Emails <span class="sub" id="crmpx-emails-count"></span></button>
     <button class="bly-segtab" data-crmpxview="notes" type="button">Noter <span class="sub" id="crmpx-notes-count"></span></button>
-    <button class="bly-segtab" data-crmpxview="quotes" type="button">Tilbud <span class="sub" id="crmpx-quotes-count"></span></button>
+    <button class="bly-segtab" data-crmpxview="quotes" type="button">Tilbud/Faktura <span class="sub" id="crmpx-quotes-count"></span></button>
     <!-- RUNDE AY (Martins ønske: "Oppe ved siden af knappen tilbud lav en der
          hedder projekter så alle projekter tilknyttet handel vises der") —
          samme fane-mønster som Tilbud lige ovenfor, se crmpxLoadProjects. -->
@@ -10190,7 +10223,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
        cd-emails-panel på kunde-siden: emne + kort uddrag lukket, klik folder ud
        og henter selve brødteksten (+ vedhæftninger) live fra Gmail først da. -->
   <div id="crmpx-view-emails" style="display:none">
-    <div id="crmpx-emails-list"></div>
+    <div id="crmpx-emails-list" data-mc-host="1"></div>
   </div>
 
   <!-- NOTER (#crmpx-view-notes) — den rigtige, redigerbare/sletbare note-liste
@@ -34242,7 +34275,7 @@ async function cdLoadEmails(customerId){
   cdRenderEmails();
   cdxRenderFeed();
 }
-function cdRenderEmails(){
+function cdRenderEmailsOld(){
   document.getElementById('cd-emails-count').textContent=cdEmails.length?'('+cdEmails.length+')':'';
   document.getElementById('cd-emails-list').innerHTML=cdEmails.length?cdEmails.map(function(e){
     var expanded=cdEmailsExpanded[e.id];
@@ -34255,6 +34288,45 @@ function cdRenderEmails(){
       +(!expanded?'<div class="cd-email-snippet">'+esc(e.snippet||'')+'</div>':'<div class="cd-email-body-wrap" id="cd-email-body-'+e.id+'"><div class="crmpx-empty">Henter...</div></div>')
       +'</div>';
   }).join(''):'<div class="crmpx-empty">Ingen mails fundet endnu for denne kundes email-adresse</div>';
+}
+// v3.21.0 — Mails som chat (fælles for kundekort og lead/salg)
+var MC={};
+function mcKey(s){return String(s||'(uden emne)').replace(/^\s*((re|sv|fw|fwd|vs|aw|tr)\s*:\s*)+/i,'').trim().toLowerCase()||'(uden emne)';}
+function mcTxt(s){var t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value;}
+function mcWhen(ms){var d=new Date(Number(ms)),n=new Date();if(d.toDateString()===n.toDateString())return d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});return d.getDate()+'/'+(d.getMonth()+1)+(d.getFullYear()!==n.getFullYear()?'-'+String(d.getFullYear()).slice(2):'');}
+function mcThreads(emails){
+  var m={};emails.forEach(function(e){var k=mcKey(e.subject);(m[k]=m[k]||{k:k,subject:String(e.subject||'(uden emne)').replace(/^\s*((re|sv|fw|fwd|vs|aw|tr)\s*:\s*)+/i,''),msgs:[]}).msgs.push(e);});
+  return Object.keys(m).map(function(k){var t=m[k];t.msgs.sort(function(a,b){return Number(a.internal_date)-Number(b.internal_date);});t.last=t.msgs[t.msgs.length-1];return t;}).sort(function(a,b){return Number(b.last.internal_date)-Number(a.last.internal_date);});
+}
+// cfg: {list, emails, name, email, customerId, bodyPrefix, loadBody}
+function mcRender(cfg,keepScroll){
+  var st=MC[cfg.list]=MC[cfg.list]||{sel:null,open:{}};st.cfg=cfg;
+  var el=document.getElementById(cfg.list);if(!el)return;
+  if(!cfg.emails.length){el.innerHTML='<div class="crmpx-empty" style="padding:20px">Ingen mails fundet endnu for denne kundes email-adresse</div>';return;}
+  var th=mcThreads(cfg.emails);if(!st.sel||!th.some(function(t){return t.k===st.sel;}))st.sel=th[0].k;
+  var cur=th.filter(function(t){return t.k===st.sel;})[0],nm=cfg.name||'Kunden';
+  var oldMs=el.querySelector('.mc-msgs'),oldTop=oldMs?oldMs.scrollTop:0;
+  var list=th.map(function(t){var l=t.last;return '<button type="button" class="mc-t'+(t.k===st.sel?' on':'')+'" data-mc-k="'+esc(t.k)+'"><div class="mc-t1"><b>'+esc(t.subject||'(uden emne)')+'</b><span>'+esc(mcWhen(l.internal_date))+'</span></div><div class="mc-t2">'+(l.direction==='out'?'Du: ':'')+esc(mcTxt(l.snippet||'').slice(0,90))+'</div>'+(t.msgs.length>1?'<i>'+t.msgs.length+'</i>':'')+'</button>';}).join('');
+  var bub=cur.msgs.map(function(e){var out=e.direction==='out',open=st.open[e.id];
+    return '<div class="mc-m'+(out?' out':'')+'"><div class="mc-b" data-mc-id="'+e.id+'">'
+      +'<div class="mc-h"><b>'+(out?'Gulv Master':esc(nm))+'</b><span>'+esc(new Date(Number(e.internal_date)).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span></div>'
+      +(open?'<div class="mc-full" id="'+cfg.bodyPrefix+e.id+'"><div class="crmpx-empty">Henter…</div></div>':'<div class="mc-s">'+esc(mcTxt(e.snippet||''))+'</div><button type="button" class="mc-more">Vis hele mailen</button>')
+      +'</div></div>';}).join('');
+  el.innerHTML='<div class="mc"><div class="mc-list">'+list+'</div><div class="mc-conv"><div class="mc-ch"><b>'+esc(cur.subject||'(uden emne)')+'</b><span>'+cur.msgs.length+' mail'+(cur.msgs.length===1?'':'s')+'</span></div><div class="mc-msgs">'+bub+'</div><div class="mc-reply"><span>Svar '+esc(String(nm).split(' ')[0])+' på denne tråd</span><button type="button" class="mc-reply-btn" data-mc-reply="1">Skriv svar</button></div></div></div>';
+  cur.msgs.forEach(function(e){if(st.open[e.id])cfg.loadBody(e.id,e.gmail_message_id);});
+  var ms=el.querySelector('.mc-msgs');if(ms)ms.scrollTop=keepScroll?oldTop:ms.scrollHeight;
+}
+document.addEventListener('click',function(e){
+  var box=e.target.closest('[data-mc-host]');if(!box)return;
+  var st=MC[box.id];if(!st)return;
+  var t=e.target.closest('[data-mc-k]');if(t){st.sel=t.dataset.mcK;st.open={};mcRender(st.cfg);return;}
+  var m=e.target.closest('.mc-more');if(m){st.open[+m.closest('.mc-b').dataset.mcId]=true;mcRender(st.cfg,true);return;}
+  if(e.target.closest('[data-mc-reply]')){var th=mcThreads(st.cfg.emails).filter(function(x){return x.k===st.sel;})[0];mailOpenCompose({to:st.cfg.email||'',subject:'Re: '+((th&&th.subject)||''),customerId:st.cfg.customerId});}
+});
+window.mcRender=mcRender;
+function cdRenderEmails(){
+  document.getElementById('cd-emails-count').textContent=cdEmails.length?'('+cdEmails.length+')':'';
+  mcRender({list:'cd-emails-list',emails:cdEmails,name:cdCurrent&&cdCurrent.name,email:cdCurrent&&cdCurrent.email,customerId:cdCurrent&&cdCurrent.id,bodyPrefix:'cd-email-body-',loadBody:cdLoadEmailBody});
 }
 document.addEventListener('click',function(e){
   var item=e.target.closest('#cd-emails-list .cd-email-item');
@@ -35412,15 +35484,20 @@ async function crmpxLoadQuotes(){
   list.innerHTML='<div class="crmpx-empty">Henter tilbud...</div>';
   var quotes=await api('/api/crm/'+(ent.type==='lead'?'leads':'opportunities')+'/'+ent.id+'/quotes');
   if(!quotes||quotes.error){list.innerHTML='<div class="crmpx-empty">Kunne ikke hente tilbud — '+esc((quotes&&quotes.error)||'ukendt fejl')+'</div>';return;}
-  document.getElementById('crmpx-quotes-count').textContent=quotes.length?'('+quotes.length+')':'';
-  if(!quotes.length){list.innerHTML='<div class="crmpx-empty">Ingen tilbud lavet på denne kunde endnu</div>';return;}
+  var invs=[];
+  if(crmpxCurrentCustomerId){try{var cd=await api('/api/crm/customers/'+crmpxCurrentCustomerId);invs=(cd&&cd.invoices)||[];}catch(_){}}
+  document.getElementById('crmpx-quotes-count').textContent=(quotes.length+invs.length)?'('+(quotes.length+invs.length)+')':'';
+  if(!quotes.length&&!invs.length){list.innerHTML='<div class="crmpx-empty">Ingen tilbud eller fakturaer på denne kunde endnu</div>';return;}
+  var invHtml='<div class="crx-tf-h">Fakturaer <span>'+invs.length+'</span></div>'+(invs.length?'<table class="bly-table"><thead><tr><th>Fakturanr.</th><th>Status</th><th class="num">Beløb</th><th class="num">Mangler</th><th>Forfald</th><th>Oprettet</th></tr></thead><tbody>'
+    +invs.map(function(x){var rest=Number(x.remaining)||0;return '<tr style="cursor:pointer" onclick="window.open(\'#qz-invoices/faktura/'+x.id+'\',\'_blank\')"><td><b>'+esc(x.invoice_number||'Faktura')+'</b></td><td>'+qzStatusDot(QZ_INVOICE_STATUS,x.status)+'</td><td class="num">'+krFmt(x.total)+'</td><td class="num" style="'+(rest>1?'color:#A32D2D;font-weight:700':'')+'">'+(rest>1?krFmt(rest):'–')+'</td><td>'+esc(x.due_date?fmtDaDate(x.due_date):'–')+'</td><td>'+esc(fmtDaDate(x.created_at))+'</td></tr>';}).join('')+'</tbody></table>':'<div class="crmpx-empty" style="padding:12px 0">Ingen fakturaer endnu</div>');
+  if(!quotes.length){list.innerHTML='<div class="crx-tf-h">Tilbud <span>0</span></div><div class="crmpx-empty" style="padding:12px 0">Ingen tilbud endnu</div>'+invHtml;return;}
   // RUNDE H #309 (Martins ønske: "når du tilvælger en handel til et tilbud så
   // burde den handel også have et projekt så skal den tilføjes til dette også")
   // — egen "Projekt"-kolonne, der viser sagsnummeret og åbner projektet direkte
   // (uden også at åbne tilbuddet — derfor stopPropagation, rækkens egen onclick
   // åbner ellers tilbudseditoren). Intet projekt endnu (tilbuddet er ikke
   // accepteret) = "–", helt normalt for de fleste tilbud.
-  list.innerHTML='<table class="bly-table"><thead><tr><th>Tilbudsnr.</th><th>Sag</th><th>Status</th><th class="num">Beløb</th><th>Oprettet</th><th>Projekt</th></tr></thead><tbody>'
+  list.innerHTML='<div class="crx-tf-h">Tilbud <span>'+quotes.length+'</span></div><table class="bly-table"><thead><tr><th>Tilbudsnr.</th><th>Sag</th><th>Status</th><th class="num">Beløb</th><th>Oprettet</th><th>Projekt</th></tr></thead><tbody>'
     +quotes.map(function(x){
       return '<tr style="cursor:pointer" onclick="openQuoteEditorSafe('+x.id+')">'
         +'<td>'+esc(x.quote_number||'–')+'</td>'
@@ -35428,10 +35505,10 @@ async function crmpxLoadQuotes(){
         +'<td>'+qzStatusDot(QZ_QUOTE_STATUS,x.status)+'</td>'
         +'<td class="num">'+krFmt(x.total)+'</td>'
         +'<td>'+esc(fmtDaDate(x.created_at))+'</td>'
-        +'<td>'+(x.project_id?'<button type="button" class="bly-btn small outline" onclick="event.stopPropagation();openProjectDetail('+x.project_id+')" title="Åbn den sag tilbuddet blev til">📁 '+esc(x.project_job_number||'Åbn sag')+'</button>':'<span style="color:var(--bly-sub)">–</span>')+'</td>'
+        +'<td>'+(x.project_id?'<button type="button" class="bly-btn small outline" onclick="event.stopPropagation();openProjectDetail('+x.project_id+')" title="Åbn den sag tilbuddet blev til">'+esc(x.project_job_number||'Åbn sag')+'</button>':'<span style="color:var(--bly-sub)">–</span>')+'</td>'
         +'</tr>';
     }).join('')
-    +'</tbody></table>';
+    +'</tbody></table>'+invHtml;
 }
 // PROJEKTER-fanen (RUNDE AY, Martins ønske: "Oppe ved siden af knappen tilbud
 // lav en der hedder projekter så alle projekter tilknyttet handel vises der")
@@ -35849,6 +35926,12 @@ async function crmpxLoadEmails(){
   crmpxRenderEmails();
 }
 function crmpxRenderEmails(){
+  document.getElementById('crmpx-emails-count').textContent=crmpxEmails.length?'('+crmpxEmails.length+')':'';
+  var d=(crmpDetailEntity&&crmpDetailEntity.data)||{};
+  var nm=document.getElementById('crmpx-name-input');
+  mcRender({list:'crmpx-emails-list',emails:crmpxEmails,name:(nm&&nm.value)||d.name,email:d.contact_email||d.email,customerId:crmpxCurrentCustomerId,bodyPrefix:'crmpx-email-body-',loadBody:crmpxLoadEmailBody});
+}
+function crmpxRenderEmailsOld(){
   document.getElementById('crmpx-emails-count').textContent=crmpxEmails.length?'('+crmpxEmails.length+')':'';
   document.getElementById('crmpx-emails-list').innerHTML=crmpxEmails.length?crmpxEmails.map(function(e){
     var expanded=crmpxEmailsExpanded[e.id];
