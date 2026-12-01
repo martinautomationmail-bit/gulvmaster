@@ -1851,6 +1851,71 @@ body.plan-alt-dragging .prv-bar.dragging,body.plan-alt-dragging .pcv-card.draggi
 /* ── RUNDE FP/FQ — Opgavepool (rolig udgave) ── */
 .pool-drag-ghost{position:fixed;top:-200px;left:-400px;max-width:280px;padding:8px 12px;border-radius:9px;background:#fff;border:1px solid #C7D2FE;border-left:3px solid #4F46E5;box-shadow:0 8px 20px rgba(15,23,42,.18);font:600 12px Inter,system-ui,sans-serif;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:-1}
 .task-card.psc{-webkit-user-select:none;user-select:none}
+/* v3.8.0 — Kundebesøg: kompakte rækker (C) + kalender */
+.kbx-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.kbx-h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0;color:#13211A}.kbx-sub{color:#6B7C6F;font-size:14px;margin-top:3px}
+.kbx-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kbx-seg{display:inline-flex;background:#ECEFEB;border-radius:999px;padding:3px}
+.kbx-seg button,.kbx-seg .bly-segtab{border:0;background:none;border-radius:999px;padding:7px 14px;font:600 13px inherit;font-family:inherit;color:#5E6E62;cursor:pointer;box-shadow:none}
+.kbx-seg button.on,.kbx-seg .bly-segtab.active{background:#fff;color:#13211A;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.kbx-pri{border:0;background:#003509;color:#fff;border-radius:10px;padding:10px 16px;font:700 14px inherit;font-family:inherit;cursor:pointer}.kbx-pri:hover{background:#0B4A17}
+.kbx-ghost{border:1px solid #D8DFD9;background:#fff;color:#13211A;border-radius:10px;padding:9px 13px;font:600 13px inherit;font-family:inherit;cursor:pointer}.kbx-ghost:hover{border-color:#003509}
+.kbx-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.kbx-chips{display:flex;gap:6px;flex-wrap:wrap}
+.kbx-chip{border:1px solid #E2E7E2;background:#fff;color:#33443A;border-radius:999px;padding:7px 13px;font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.kbx-chip span{margin-left:6px;color:#8A9A8E;font-weight:500}.kbx-chip.on{background:#13211A;border-color:#13211A;color:#fff}.kbx-chip.on span{color:#B8C7BC}
+.kbx-chip.warn{background:#FFF4E5;border-color:#F6D9AE;color:#8A4B00}.kbx-chip.warn span{color:#B26A00}
+.kbx-tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.kbx-search{border:1px solid #E2E7E2;border-radius:10px;padding:9px 12px;font:14px inherit;font-family:inherit;min-width:300px;background:#fff}
+.kbx-date{border:1px solid #E2E7E2;border-radius:10px;padding:8px 10px;font:14px inherit;font-family:inherit;background:#fff}
+.kbx-link{border:0;background:none;color:#003509;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.kbx-count{font-size:13px;color:#6B7C6F}
+.kbx-list{background:#fff;border:1px solid #E7EAE5;border-radius:16px}
+.kbx-row{display:grid;grid-template-columns:52px minmax(0,1.8fr) minmax(0,.9fr) 140px auto;gap:16px;align-items:center;padding:12px 16px;border-top:1px solid #F0F2EF}
+.kbx-row:first-child{border-top:0;border-radius:16px 16px 0 0}.kbx-row:last-child{border-radius:0 0 16px 16px}
+.kbx-click{cursor:pointer}.kbx-click:hover{background:#FAFBF9}
+.kbx-row.done{opacity:.8}
+.kbx-tile{width:52px;border-radius:11px;background:#F3F5F3;text-align:center;padding:5px 0 6px;line-height:1.05}
+.kbx-tile small{display:block;font-size:10px;font-weight:700;letter-spacing:.04em;color:#6B7C6F}.kbx-tile b{font-size:19px;font-weight:700;color:#13211A}
+.kbx-tile.today{background:#003509}.kbx-tile.today small,.kbx-tile.today b{color:#fff}
+.kbx-tile.red{background:#FDECEC}.kbx-tile.red small,.kbx-tile.red b{color:#A32D2D}
+.kbx-tile.grey{background:#F6F6F4}.kbx-tile.grey b{color:#A8B2AA}
+.kbx-name{font-weight:650;font-size:14.5px;color:#13211A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbx-meta{font-size:12.5px;color:#6B7C6F;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbx-note{font-size:12px;color:#8A9A8E;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbx-who{font-size:13px;color:#13211A;white-space:nowrap}.kbx-emp i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}.kbx-mut{color:#8A9A8E}
+.kbx-pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.kbx-pill.grey{background:#F1EFE8;color:#5F5E5A}.kbx-pill.green{background:#E3F2E8;color:#1C7A3D}.kbx-pill.amber{background:#FFF1DF;color:#8A4B00}.kbx-pill.red{background:#FDECEC;color:#A32D2D}
+.kbx-act{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.kbx-next{border:0;background:#13211A;color:#fff;border-radius:999px;padding:8px 14px;font:600 12.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}.kbx-next:hover{background:#003509}
+.kbx-next.amber{background:#FFF1DF;color:#8A4B00}.kbx-next.amber:hover{background:#FFE2BD}
+.kbx-done{font-size:12.5px;color:#1C7A3D;font-weight:600;white-space:nowrap}
+.kbx-more{position:relative}
+.kbx-dots{border:0;background:none;width:32px;height:32px;border-radius:8px;font-size:18px;line-height:1;color:#6B7C6F;cursor:pointer}.kbx-dots:hover{background:#EEF2EF;color:#13211A}
+.kbx-menu{position:absolute;right:0;top:36px;z-index:50;background:#fff;border:1px solid #E3E8E4;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.14);padding:6px;min-width:200px;display:flex;flex-direction:column}
+.kbx-menu[hidden]{display:none}
+.kbx-menu button,.kbx-menu a{border:0;background:none;text-align:left;padding:9px 11px;border-radius:8px;font:600 13px inherit;font-family:inherit;color:#13211A;text-decoration:none;cursor:pointer;white-space:nowrap}
+.kbx-menu button:hover,.kbx-menu a:hover{background:#EEF5F0}
+.kbx-empty{background:#fff;border:1px solid #E7EAE5;border-radius:16px;padding:44px 20px;text-align:center;color:#6B7C6F}.kbx-empty b{display:block;color:#13211A;font-size:16px;margin-bottom:4px}
+.kbc{background:#fff;border:1px solid #E7EAE5;border-radius:16px;overflow:hidden}
+.kbc-top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #EEF1EE;flex-wrap:wrap}
+.kbc-ar{border:0;background:none;width:34px;height:34px;border-radius:50%;font-size:22px;line-height:1;color:#33443A;cursor:pointer}.kbc-ar:hover{background:#EEF2EF}
+.kbc-lbl{font-size:19px;font-weight:600;color:#13211A;margin-left:4px}
+.kbc-q{min-width:200px}
+.kbc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.kbc-dow{font-size:11px;font-weight:700;color:#6B7C6F;text-align:center;padding:8px 0;border-bottom:1px solid #EEF1EE;letter-spacing:.04em;text-transform:uppercase}
+.kbc-day{min-height:118px;border-right:1px solid #F0F2EF;border-bottom:1px solid #F0F2EF;padding:4px 5px 6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.kbc-grid .kbc-day:nth-child(7n+7){border-right:0}
+.kbc-grid.week .kbc-day{min-height:420px}
+.kbc-day.wknd{background:#FBFBFA}.kbc-day.other .kbc-dn span{color:#B6BFB8}
+.kbc-dn{text-align:center;margin-bottom:2px}.kbc-dn span{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:50%;font-size:12.5px;font-weight:600;color:#33443A}
+.kbc-day.today .kbc-dn span{background:#003509;color:#fff}
+.kbc-ev{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,#fff);color:#13211A;border-radius:5px;padding:3px 6px;font:500 11.5px inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.kbc-ev b{font-weight:700}.kbc-ev:hover{filter:brightness(.96)}.kbc-ev.done{opacity:.55}
+.kbc-more{border:0;background:none;text-align:left;font:600 11.5px inherit;font-family:inherit;color:#003509;cursor:pointer;padding:2px 6px}
+.kbc-leg{font-size:12px;color:#8A9A8E;padding:9px 14px}
+@media(max-width:900px){.kbx-row{grid-template-columns:48px minmax(0,1fr) auto;gap:10px}.kbx-who,.kbx-row>div:nth-child(4){display:none}.kbx-search{min-width:0;width:100%}.kbc-day{min-height:76px}.kbc-ev{font-size:10px;padding:2px 3px}.kbc-ev b{display:none}}
+
 /* v3.7.3 — opgavepool design C */
 .pc-list{display:flex;flex-direction:column;gap:6px}
 .pc-g{background:#fff;border:1px solid #E7EAE5;border-radius:12px;overflow:visible}
@@ -6374,7 +6439,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.7.4 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.8.0 · 2026-12-01</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9530,37 +9595,31 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
      planning_bookings/customer_visits-data som Dagligplanlægnings "Book
      kundebesøg", så et besøg booket dér automatisk dukker op her, og omvendt. -->
 <section class="page" id="page-kundebesog">
-  <div class="bly-pagehead">
-    <div><h2>📅 Kundebesøg</h2><div class="sub">Alle bookede kundebesøg — hvem er ude hvornår</div></div>
-    <!-- RUNDE EH (Martin: "gøre lige sådan at jeg kan lave om i de spørgsmål,
-         felter osv som tilføjes til et kundebesøg formel") — åbner
-         #visit-fields-modal, se vfOpen() i scriptet. -->
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="bly-btn outline" id="kb-fields-btn" type="button">⚙️ Rediger besøgsrapport-formular</button>
-      <button class="bly-btn" id="kb-new-btn" type="button">+ Nyt kundebesøg</button>
+  <!-- v3.8.0 — Kundebesøg redesign (Martin valgte C: kompakte rækker med næste
+       skridt + en kalendervisning som i Google). Samme id'er og data-*-knapper
+       som før, så booking/rapport/færdig/tilbud-givet virker uændret. -->
+  <div class="kbx-head">
+    <div><h1 class="kbx-h1">Kundebesøg</h1><div class="kbx-sub">Hvem er ude hvornår — og hvad er næste skridt</div></div>
+    <div class="kbx-tools">
+      <div class="kbx-seg" id="kb-view-seg"><button type="button" data-kb-view="list" class="on">☰ Liste</button><button type="button" data-kb-view="cal">▦ Kalender</button></div>
+      <button class="kbx-ghost" id="kb-fields-btn" type="button" title="Rediger besøgsrapport-formularen">⚙ Formular</button>
+      <button class="kbx-pri" id="kb-new-btn" type="button">+ Nyt besøg</button>
     </div>
   </div>
-  <!-- RUNDE DA (Martin: "Under kundebesøg skal man så kunde skifte mellem
-       Kundebesøg/Kvalitetskontrol") — filtrerer hele siden (KPI-tal, liste,
-       "+ Nyt kundebesøg") til én type ad gangen, se kbTypeFilter/kbRender. -->
-  <div class="bly-segtabs" id="kb-type-filter-tabs" style="margin-bottom:14px">
-    <button class="bly-segtab active" data-visit-type="kundebesog" type="button">🏠 Kundebesøg</button>
-    <button class="bly-segtab" data-visit-type="kvalitetskontrol" type="button">🔍 Kvalitetskontrol/eftersyn</button>
-  </div>
-  <div class="bly-kpi-row" id="kb-filter-row" style="grid-template-columns:repeat(auto-fit,minmax(115px,1fr));margin-bottom:14px"></div>
-  <div class="bly-toolbar">
-    <div class="bly-toolbar-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <input type="text" id="kb-search" class="bly-search" placeholder="Søg — kunde, adresse, telefon eller medarbejder" style="min-width:300px">
-      <label for="kb-custom-date" style="font-size:12.5px;color:var(--bly-sub)">Dato:</label>
-      <input type="date" id="kb-custom-date" class="select" style="width:auto">
-      <button class="qz-link-btn" id="kb-custom-date-clear" type="button" style="display:none">✕ Ryd</button>
+  <div class="kbx-bar">
+    <div class="kbx-seg" id="kb-type-filter-tabs">
+      <button class="bly-segtab active" data-visit-type="kundebesog" type="button">Kundebesøg</button>
+      <button class="bly-segtab" data-visit-type="kvalitetskontrol" type="button">Kvalitetskontrol</button>
     </div>
-    <div class="bly-toolbar-right"><span class="bly-toolbar-count" id="kb-count"></span></div>
+    <div class="kbx-chips" id="kb-filter-row"></div>
   </div>
-  <!-- RUNDE BQ (Martin: "lav nu følgende lister om til det gamle/nye design
-       du lavede") — kort-liste (.bly-rowcard-list) i stedet for <table>, se
-       kbRender() i scriptet. -->
-  <div class="bly-rowcard-list" id="kb-body"></div>
+  <div class="kbx-tb" id="kb-toolbar">
+    <input type="text" id="kb-search" class="kbx-search" placeholder="Søg kunde, adresse, telefon eller medarbejder">
+    <input type="date" id="kb-custom-date" class="kbx-date" title="Vis en bestemt dato">
+    <button class="kbx-link" id="kb-custom-date-clear" type="button" style="display:none">✕ Ryd dato</button>
+    <span style="flex:1"></span><span class="kbx-count" id="kb-count"></span>
+  </div>
+  <div id="kb-body"></div>
 </section>
 
 <!-- Book/opret kundebesøg MED medarbejder+dato med det samme (til forskel fra
@@ -19791,16 +19850,35 @@ function initKundebesogPage(){
     });
     document.getElementById('kb-new-btn').addEventListener('click',function(){openKbAssignModal();});
     document.getElementById('kb-search').addEventListener('input',function(e){kbSearch=e.target.value.trim().toLowerCase();kbRender();});
+    document.getElementById('kb-view-seg').addEventListener('click',function(e){
+      var b=e.target.closest('[data-kb-view]');if(!b)return;kbView=b.dataset.kbView;
+      document.querySelectorAll('#kb-view-seg [data-kb-view]').forEach(function(x){x.classList.toggle('on',x===b);});kbRender();
+    });
+    document.addEventListener('click',function(e){if(!e.target.closest('.kbx-more'))document.querySelectorAll('#kb-body .kbx-menu').forEach(function(m){m.hidden=true;});});
     document.getElementById('kb-body').addEventListener('click',function(e){
+      var mo=e.target.closest('[data-kb-more]');
+      if(mo){e.stopPropagation();var m=mo.nextElementSibling;document.querySelectorAll('#kb-body .kbx-menu').forEach(function(x){if(x!==m)x.hidden=true;});m.hidden=!m.hidden;return;}
+      if(e.target.closest('.kbx-menu'))setTimeout(function(){document.querySelectorAll('#kb-body .kbx-menu').forEach(function(x){x.hidden=true;});},0);
+      var cn=e.target.closest('[data-kbcal-nav]');
+      if(cn){var st=+cn.dataset.kbcalNav,r=kbCalRef?date(kbCalRef):new Date();if(!st)r=new Date();else if(kbCalMode==='week')r=add(r,7*st);else r=new Date(r.getFullYear(),r.getMonth()+st,1);kbCalRef=iso(r);kbRender();return;}
+      var cm=e.target.closest('[data-kbcal-mode]');
+      if(cm){kbCalMode=cm.dataset.kbcalMode;kbRender();return;}
+      var cd=e.target.closest('[data-kbcal-day]');
+      if(cd){kbView='list';kbCustomDate=cd.dataset.kbcalDay;document.getElementById('kb-custom-date').value=kbCustomDate;document.getElementById('kb-custom-date-clear').style.display='inline-block';document.querySelectorAll('#kb-view-seg [data-kb-view]').forEach(function(x){x.classList.toggle('on',x.dataset.kbView==='list');});kbRender();return;}
+      if(e.target.closest('[data-kbcal-unb]')){kbView='list';kbFilter='unbooked';kbCustomDate=null;document.querySelectorAll('#kb-view-seg [data-kb-view]').forEach(function(x){x.classList.toggle('on',x.dataset.kbView==='list');});kbRender();return;}
       var qg=e.target.closest('[data-kb-quote-given]');
       if(qg){kbToggleQuoteGiven(qg.dataset.kbQuoteGiven,qg.dataset.given!=='1');return;}
       var doneBtn=e.target.closest('[data-kb-done]');
       if(doneBtn){kbMarkDone(doneBtn.dataset.kbDone);return;}
       var bookBtn=e.target.closest('[data-kb-book-task]');
       if(bookBtn){openKbAssignModal(kbData.unbooked.find(function(u){return u.task_id===bookBtn.dataset.kbBookTask;}));return;}
+      // v3.8.0 — rapport-knappen skal vinde over klik på selve rækken
+      var rb0=e.target.closest('[data-kb-report]');
+      if(rb0){kbOpenVisitReport(rb0.dataset.kbReport,{name:rb0.dataset.kbName,address:rb0.dataset.kbAddress,phone:rb0.dataset.kbPhone,visitType:rb0.dataset.kbVisitType});return;}
+      if(e.target.closest('a'))return;
       // v2.92.4 — klik på kortet (eller "Rediger") åbner bookingen, så medarbejder/dato/tid/adresse kan rettes
       var ed=e.target.closest('[data-kb-edit]');
-      if(!ed&&!e.target.closest('button,a,input,select,textarea'))ed=e.target.closest('.kb-card[data-kb-edit]');
+      if(!ed&&!e.target.closest('button,a,input,select,textarea'))ed=e.target.closest('.kb-card[data-kb-edit],.kbx-row[data-kb-edit]');
       if(ed){kbEditVisit(ed.dataset.kbEdit);return;}
       // RUNDE EH — "📋 Rapport"/"📝 Udfyld rapport", se kbOpenVisitReport.
       var reportBtn=e.target.closest('[data-kb-report]');
@@ -19875,10 +19953,10 @@ function kbRenderFilterRow(){
   box.innerHTML=buckets.map(function(b){
     var n=rows.filter(function(v){return kbBucketMatch(v,b.key);}).length;
     var active=!kbCustomDate&&kbFilter===b.key;
-    return '<button class="bly-kpi-card'+(active?' active':'')+'" data-kb-filter="'+b.key+'" type="button">'
-      +'<div class="bly-kpi-label"><span class="bly-kpi-dot" style="background:'+b.dot+'"></span>'+esc(b.label)+'</div>'
-      +'<div class="bly-kpi-value">'+n+'</div></button>';
+    var warn=(b.key==='unbooked'||b.key==='done_noquote')&&n>0;
+    return '<button class="kbx-chip'+(active?' on':'')+(warn&&!active?' warn':'')+'" data-kb-filter="'+b.key+'" type="button">'+esc((function(l){l=l.replace('Færdig · ','');return l.charAt(0).toUpperCase()+l.slice(1);})(b.label))+'<span>'+n+'</span></button>';
   }).join('');
+  box.style.display=kbView==='cal'?'none':'';
 }
 function kbRender(){
   kbRenderFilterRow();
@@ -19909,47 +19987,79 @@ function kbRender(){
   // rigtige tekst-knapper (.kb-act) i stedet for de 28×28 px .qz-icon-btn,
   // som teksten flød ud af. Samme data-attributter som før, så click-
   // håndteringen i initKundebesogPage er uændret.
-  document.getElementById('kb-body').innerHTML=rows.length?rows.map(function(v){
-    var grp=kbGroupLabel(v),grpHtml='';
-    if(grp!==lastGroup){lastGroup=grp;grpHtml='<div class="kb-group">'+esc(grp)+'</div>';}
+  if(kbView==='cal'){kbRenderCalendar();return;}
+  document.getElementById('kb-toolbar').style.display='';
+  var today=iso(new Date());
+  document.getElementById('kb-body').innerHTML=rows.length?'<div class="kbx-list">'+rows.map(function(v){
     var name=v.job_name||v.customer_name||'(uden navn)';
-    var dateMain=v.start_date?fmtDaDate(v.start_date):'';
-    var dateSub=v._unbooked?'<small class="warn">Ikke planlagt</small>':(v.start_time?'<small>kl. '+esc(v.start_time)+'</small>':'');
-    var dateHtml=(dateMain||dateSub)?'<div class="kb-card-date">'+esc(dateMain||'—')+dateSub+'</div>':'';
-    var empHtml=v._unbooked?'':'<div class="kb-card-emp" title="'+esc(v.user_name||'')+'"><i style="background:'+esc(v.user_color||'#9CA3AF')+'"></i><span>'+esc(v.user_name||'Ingen medarbejder')+'</span></div>';
-    var hasReport=!!v.visit_submitted_at;
-    var statusHtml=v._unbooked?'':'<span class="kb-status '+(hasReport?'kb-status-done':'kb-status-missing')+'">'+(hasReport?'Rapport udfyldt':'Mangler rapport')+'</span>';
-    var actions=[];
-    if(v._unbooked){
-      actions.push('<button type="button" class="kb-act primary" data-kb-book-task="'+esc(v.task_id)+'" title="Book på medarbejder/dato">'+KB_ICONS.pin+'Book besøg</button>');
-    } else {
-      // "Rapport"/"Udfyld rapport" — åbner samme store popup som CRM-Handel
-      // (se kbOpenVisitReport), uanset om rapporten findes endnu.
-      actions.push('<button type="button" class="kb-act" data-kb-report="'+esc(v.task_id)+'" data-kb-name="'+esc(v.job_name||v.customer_name||'')+'" data-kb-address="'+esc(v.job_address||'')+'" data-kb-phone="'+esc(v.customer_phone||'')+'" data-kb-visit-type="'+esc(v.visit_type||kbTypeFilter)+'" title="'+(hasReport?'Se/rediger besøgsrapporten':'Udfyld besøgsrapporten')+'">'+(hasReport?KB_ICONS.doc+'Se rapport':KB_ICONS.edit+'Udfyld rapport')+'</button>');
-      if(v.completed_at){
-        actions.push('<span class="kb-done-chip">'+KB_ICONS.check+'Færdig</span>');
-        actions.push(v.quote_given_at
-          ?'<button type="button" class="kb-act kb-qg on" data-kb-quote-given="'+esc(v.task_id)+'" data-given="1" title="Klik for at fjerne markeringen">'+KB_ICONS.check+'Tilbud givet '+esc(fmtDaDate(String(v.quote_given_at).slice(0,10)))+'</button>'
-          :'<button type="button" class="kb-act kb-qg" data-kb-quote-given="'+esc(v.task_id)+'" data-given="0" title="Kunden har fået et opdateret tilbud efter besøget"><span class="kb-box"></span>Tilbud givet</button>');
-      }
-      else actions.push('<button type="button" class="kb-act success" data-kb-done="'+v.id+'" title="Markér besøget som færdigt">'+KB_ICONS.check+'Markér færdig</button>');
-      actions.unshift('<button type="button" class="kb-act" data-kb-edit="'+v.id+'" title="Ret medarbejder, dato, tid, adresse m.m.">'+KB_ICONS.edit+'Rediger</button>');
-    }
-    var meta=[];
-    if(v.job_address)meta.push('<span class="kb-meta" title="'+esc(v.job_address)+'">'+KB_ICONS.map+'<span>'+esc(v.job_address)+'</span></span>');
-    if(v.customer_phone)meta.push('<a class="kb-meta" href="tel:'+esc(String(v.customer_phone).replace(/\s+/g,''))+'" style="color:inherit;text-decoration:none">'+KB_ICONS.phone+'<span>'+esc(v.customer_phone)+'</span></a>');
-    return grpHtml+'<div class="kb-card'+(v._unbooked?'':' kb-click')+'"'+(v._unbooked?'':' data-kb-edit="'+v.id+'" title="Klik for at rette bookingen"')+'>'
-      +'<div class="kb-card-main">'
-        +'<div class="kb-card-title"><span class="kb-card-name" title="'+esc(name)+'">'+esc(name)+'</span>'+statusHtml+'</div>'
-        +(v.visit_notes?'<div class="kb-card-note" title="'+esc(v.visit_notes)+'">'+esc(v.visit_notes)+'</div>':'')
-        +(meta.length?'<div class="kb-card-meta">'+meta.join('')+'</div>':'')
-      +'</div>'
-      +'<div class="kb-card-side">'
-        +'<div class="kb-card-when">'+dateHtml+empHtml+'</div>'
-        +'<div class="kb-card-actions">'+actions.join('')+'</div>'
-      +'</div>'
-    +'</div>';
-  }).join(''):'<div class="bly-rowcard-empty">Ingen kundebesøg i denne kategori</div>';
+    var d=String(v.start_date||'').slice(0,10),hasReport=!!v.visit_submitted_at;
+    var overdue=!v._unbooked&&!v.completed_at&&d&&d<today;
+    var tile;
+    if(v._unbooked)tile='<div class="kbx-tile grey"><small>IKKE</small><b>–</b></div>';
+    else if(d===today)tile='<div class="kbx-tile today"><small>I DAG</small><b>'+date(d).getDate()+'</b></div>';
+    else if(d){var dt=date(d);tile='<div class="kbx-tile'+(overdue?' red':'')+'"><small>'+dt.toLocaleDateString('da-DK',{month:'short'}).replace('.','').toUpperCase()+'</small><b>'+dt.getDate()+'</b></div>';}
+    else tile='<div class="kbx-tile grey"><small>DATO</small><b>?</b></div>';
+    var st;
+    if(v._unbooked)st=['Ikke planlagt','grey'];
+    else if(v.completed_at&&v.quote_given_at)st=['Tilbud givet','green'];
+    else if(v.completed_at)st=['Mangler tilbud','amber'];
+    else if(hasReport)st=['Rapport udfyldt','green'];
+    else if(overdue)st=['Mangler rapport','red'];
+    else st=['Planlagt','grey'];
+    var rep='data-kb-report="'+esc(v.task_id)+'" data-kb-name="'+esc(name)+'" data-kb-address="'+esc(v.job_address||'')+'" data-kb-phone="'+esc(v.customer_phone||'')+'" data-kb-visit-type="'+esc(v.visit_type||kbTypeFilter)+'"';
+    var next;
+    if(v._unbooked)next='<button type="button" class="kbx-next" data-kb-book-task="'+esc(v.task_id)+'">Book besøg</button>';
+    else if(!v.completed_at&&!hasReport)next='<button type="button" class="kbx-next" '+rep+'>Udfyld rapport</button>';
+    else if(!v.completed_at)next='<button type="button" class="kbx-next" data-kb-done="'+v.id+'">Markér færdig</button>';
+    else if(!v.quote_given_at)next='<button type="button" class="kbx-next amber" data-kb-quote-given="'+esc(v.task_id)+'" data-given="0" title="Kunden har fået et tilbud efter besøget">Tilbud givet</button>';
+    else next='<span class="kbx-done">✓ '+esc(fmtDaDate(String(v.quote_given_at).slice(0,10)))+'</span>';
+    var menu=[];
+    if(!v._unbooked){
+      menu.push('<button type="button" data-kb-edit="'+v.id+'">Rediger booking</button>');
+      menu.push('<button type="button" '+rep+'>'+(hasReport?'Se rapport':'Udfyld rapport')+'</button>');
+      if(!v.completed_at)menu.push('<button type="button" data-kb-done="'+v.id+'">Markér færdig</button>');
+      else menu.push('<button type="button" data-kb-quote-given="'+esc(v.task_id)+'" data-given="'+(v.quote_given_at?'1':'0')+'">'+(v.quote_given_at?'Fjern "tilbud givet"':'Markér tilbud givet')+'</button>');
+    }else menu.push('<button type="button" data-kb-book-task="'+esc(v.task_id)+'">Book besøg</button>');
+    if(v.customer_phone)menu.push('<a href="tel:'+esc(String(v.customer_phone).replace(/\s+/g,''))+'">Ring '+esc(v.customer_phone)+'</a>');
+    var who=v._unbooked?'<span class="kbx-mut">Ikke booket</span>':'<span class="kbx-emp"><i style="background:'+esc(v.user_color||'#9CA3AF')+'"></i>'+esc((v.user_name||'Ingen').split(' ')[0])+'</span>'+(v.start_time?'<span class="kbx-mut"> · '+esc(String(v.start_time).slice(0,5))+'</span>':'');
+    return '<div class="kbx-row'+(v._unbooked?'':' kbx-click')+(v.completed_at?' done':'')+'"'+(v._unbooked?'':' data-kb-edit="'+v.id+'"')+'>'+tile
+      +'<div class="kbx-main"><div class="kbx-name" title="'+esc(name)+'">'+esc(name)+'</div><div class="kbx-meta">'+esc([v.job_address,v.customer_phone].filter(Boolean).join(' · ')||'—')+'</div>'+(v.visit_notes?'<div class="kbx-note" title="'+esc(v.visit_notes)+'">'+esc(String(v.visit_notes).replace(/[#*\\]/g,'').replace(/\s+/g,' ').slice(0,160))+'</div>':'')+'</div>'
+      +'<div class="kbx-who">'+who+'</div>'
+      +'<div><span class="kbx-pill '+st[1]+'">'+st[0]+'</span></div>'
+      +'<div class="kbx-act">'+next+'<span class="kbx-more"><button type="button" class="kbx-dots" data-kb-more="1" title="Flere handlinger">⋯</button><span class="kbx-menu" hidden>'+menu.join('')+'</span></span></div>'
+      +'</div>';
+  }).join('')+'</div>':'<div class="kbx-empty"><b>Ingen kundebesøg her</b>Vælg en anden kategori, eller tryk "+ Nyt besøg".</div>';
+}
+// ── v3.8.0 KALENDERVISNING (måned/uge, som Google Kalender) ──
+var kbView='list',kbCalMode='month',kbCalRef=null;
+function kbRenderCalendar(){
+  document.getElementById('kb-toolbar').style.display='none';
+  var ref=kbCalRef?date(kbCalRef):new Date();
+  var rows=kbAllRows().filter(function(v){return !v._unbooked&&v.start_date;});
+  if(kbSearch)rows=rows.filter(function(v){return [v.job_name,v.customer_name,v.job_address,v.user_name].join(' ').toLowerCase().indexOf(kbSearch)>-1;});
+  var unb=kbAllRows().filter(function(v){return v._unbooked;}).length;
+  var byDay={};rows.forEach(function(v){var d=String(v.start_date).slice(0,10);(byDay[d]=byDay[d]||[]).push(v);});
+  Object.keys(byDay).forEach(function(k){byDay[k].sort(function(a,b){return String(a.start_time||'99').localeCompare(String(b.start_time||'99'));});});
+  var start,days,label;
+  if(kbCalMode==='week'){start=mon(ref);days=7;var e=add(start,6);label='Uge '+weekNo(start)+' · '+start.getDate()+'/'+(start.getMonth()+1)+' – '+e.getDate()+'/'+(e.getMonth()+1);}
+  else{var first=new Date(ref.getFullYear(),ref.getMonth(),1);start=mon(first);var last=new Date(ref.getFullYear(),ref.getMonth()+1,0);var end=add(mon(last),6);days=Math.round((end-start)/86400000)+1;label=first.toLocaleDateString('da-DK',{month:'long',year:'numeric'});label=label.charAt(0).toUpperCase()+label.slice(1);}
+  var today=iso(new Date()),MAX=kbCalMode==='week'?20:3;
+  var head='<div class="kbc-top"><button type="button" class="kbx-ghost" data-kbcal-nav="0">I dag</button><button type="button" class="kbc-ar" data-kbcal-nav="-1" aria-label="Forrige">‹</button><button type="button" class="kbc-ar" data-kbcal-nav="1" aria-label="Næste">›</button><b class="kbc-lbl">'+esc(label)+'</b><span style="flex:1"></span>'
+    +(unb?'<button type="button" class="kbx-chip warn" data-kbcal-unb="1">Ikke planlagt<span>'+unb+'</span></button>':'')
+    +'<input type="text" class="kbx-search kbc-q" placeholder="Søg i kalenderen" value="'+esc(kbSearch)+'"><div class="kbx-seg"><button type="button" data-kbcal-mode="month" class="'+(kbCalMode==='month'?'on':'')+'">Måned</button><button type="button" data-kbcal-mode="week" class="'+(kbCalMode==='week'?'on':'')+'">Uge</button></div></div>';
+  var dows=['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
+  var grid='<div class="kbc-grid'+(kbCalMode==='week'?' week':'')+'">'+dows.map(function(n){return '<div class="kbc-dow">'+n+'</div>';}).join('');
+  for(var i=0;i<days;i++){
+    var dd=add(start,i),k=iso(dd),list=byDay[k]||[],other=kbCalMode==='month'&&dd.getMonth()!==ref.getMonth();
+    grid+='<div class="kbc-day'+(other?' other':'')+(k===today?' today':'')+(dd.getDay()===0||dd.getDay()===6?' wknd':'')+'"><div class="kbc-dn"><span>'+dd.getDate()+'</span></div>'
+      +list.slice(0,MAX).map(function(v){var nm=v.job_name||v.customer_name||'';var col=v.user_color||'#6B7C6F';var rep=!!v.visit_submitted_at;
+        return '<button type="button" class="kbc-ev'+(v.completed_at?' done':'')+'" data-kb-edit="'+v.id+'" style="--c:'+esc(col)+'" title="'+esc(nm+' · '+(v.user_name||'')+(v.start_time?' · kl. '+String(v.start_time).slice(0,5):'')+(v.job_address?' · '+v.job_address:''))+'">'+(v.start_time?'<b>'+esc(String(v.start_time).slice(0,5))+'</b> ':'')+esc(nm)+(rep?' ✓':'')+'</button>';}).join('')
+      +(list.length>MAX?'<button type="button" class="kbc-more" data-kbcal-day="'+k+'">+ '+(list.length-MAX)+' mere</button>':'')
+      +'</div>';
+  }
+  grid+='</div>';
+  document.getElementById('kb-body').innerHTML='<div class="kbc">'+head+grid+'<div class="kbc-leg">Farven er medarbejderen · ✓ = rapport udfyldt · klik på et besøg for at rette det</div></div>';
+  var q=document.querySelector('#kb-body .kbc-q');if(q){q.oninput=function(){kbSearch=q.value.trim().toLowerCase();var pos=q.selectionStart;kbRender();var n=document.querySelector('#kb-body .kbc-q');if(n){n.focus();n.setSelectionRange(pos,pos);}};}
 }
 // RUNDE FV — dato-overskrifter i Kundebesøg-listen.
 function kbGroupLabel(v){
