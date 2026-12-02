@@ -6966,6 +6966,20 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .sc-use{height:34px;border-radius:9px;border:1px solid #003509;background:#fff;color:#003509;font:600 12.5px 'DM Sans',sans-serif;padding:0 12px;cursor:pointer;white-space:nowrap}
 .sc-use:hover{background:#003509;color:#fff}
 .sc-ok{margin-top:6px;background:none;border:0;padding:4px 0;font:600 12.5px 'DM Sans',sans-serif;color:#5F6B62;cursor:pointer}.sc-ok:hover{color:#13211A}
+.tc-unl{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:#fff4e5;color:#9a5b00;font-style:normal;font-size:11px;font-weight:600;vertical-align:middle}
+
+.cvx-list{display:flex;flex-direction:column;gap:8px}
+.cvx-row{display:flex;align-items:flex-start;gap:14px;width:100%;text-align:left;background:#fff;border:1px solid #e7e3da;border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit}
+.cvx-row:hover{border-color:#003509;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.cvx-date{flex:0 0 48px;text-align:center;background:#f6f3ec;border-radius:10px;padding:6px 0;line-height:1.1}
+.cvx-date b{display:block;font-size:18px}.cvx-date small{font-size:11px;color:#6b665c}
+.cvx-main{flex:1;min-width:0}
+.cvx-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cvx-st,.cvx-q{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#f1efe9;color:#5d584f}
+.cvx-st.done{background:#e6f2e8;color:#1d6b2e}.cvx-st.plan{background:#e8eefb;color:#2b4fa3}.cvx-st.miss{background:#fff4e5;color:#9a5b00}
+.cvx-sub{font-size:13px;color:#6b665c;margin-top:3px}
+.cvx-note{font-size:13px;margin-top:6px;color:#2c2a26}
+.cvx-who{flex:0 0 30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7205,7 +7219,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.22.0 · 2026-12-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.23.0 · 2026-12-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10083,6 +10097,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
          hedder projekter så alle projekter tilknyttet handel vises der") —
          samme fane-mønster som Tilbud lige ovenfor, se crmpxLoadProjects. -->
     <button class="bly-segtab" data-crmpxview="projects" type="button">Projekter <span class="sub" id="crmpx-projects-count"></span></button>
+    <button class="bly-segtab" data-crmpxview="visits" type="button">Kundebesøg <span class="sub" id="crmpx-oppvisits-count"></span></button>
   </div>
 
   <div id="crmpx-view-details">
@@ -10299,6 +10314,10 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
        accepteret tilbud på denne handel/dette lead. -->
   <div id="crmpx-view-projects" style="display:none">
     <div id="crmpx-projects-list"></div>
+  </div>
+  <!-- KUNDEBESØG (#crmpx-view-visits, v3.23.0) — alle besøg på handlen/kunden -->
+  <div id="crmpx-view-visits" style="display:none">
+    <div id="crmpx-oppvisits-list"></div>
   </div>
 </section>
 
@@ -35498,13 +35517,51 @@ function crmpxSwitchView(view){
   document.getElementById('crmpx-view-notes').style.display=view==='notes'?'':'none';
   document.getElementById('crmpx-view-quotes').style.display=view==='quotes'?'':'none';
   document.getElementById('crmpx-view-projects').style.display=view==='projects'?'':'none';
+  document.getElementById('crmpx-view-visits').style.display=view==='visits'?'':'none';
   document.getElementById('crmpx-mailsync-toolbar').style.display=(view==='files'||view==='emails')?'flex':'none';
   if(view==='files'&&!crmpxFilesLoaded)crmpxLoadFiles();
   if(view==='emails'&&!crmpxEmailsLoaded)crmpxLoadEmails();
   if(view==='notes'&&!crmpxNotesLoaded)crmpxLoadCustomerNotes();
   if(view==='quotes'&&!crmpxQuotesLoaded)crmpxLoadQuotes();
   if(view==='projects'&&!crmpxProjectsLoaded)crmpxLoadProjects();
+  if(view==='visits'&&!crmpxVisitsLoaded)crmpxLoadOppVisits();
 }
+// v3.23.0 — Kundebesøg-fanen: alle besøg på handlen (og kundens besøg uden anden handel).
+var crmpxVisitsLoaded=false,crmpxVisitsData=[];
+async function crmpxLoadOppVisits(){
+  var ent=crmpDetailEntity;if(!ent)return;
+  crmpxVisitsLoaded=true;
+  var list=document.getElementById('crmpx-oppvisits-list');
+  list.innerHTML='<div class="crmpx-empty">Henter kundebesøg...</div>';
+  var rows=await api('/api/crm/'+(ent.type==='lead'?'leads':'opportunities')+'/'+ent.id+'/visits');
+  if(!Array.isArray(rows)){list.innerHTML='<div class="crmpx-empty">Kunne ikke hente kundebesøg — '+esc((rows&&rows.error)||'ukendt fejl')+'</div>';return;}
+  crmpxVisitsData=rows;
+  document.getElementById('crmpx-oppvisits-count').textContent=rows.length?'('+rows.length+')':'';
+  if(!rows.length){list.innerHTML='<div class="crmpx-empty">Ingen kundebesøg på denne handel endnu</div>';return;}
+  var today=new Date().toISOString().slice(0,10);
+  var MON=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+  list.innerHTML='<div class="cvx-list">'+rows.map(function(v,i){
+    var d=String(v.start_date||v.task_date||v.created_at||'').slice(0,10);
+    var dd=d?new Date(d+'T12:00:00'):null;
+    var future=d&&d>today;
+    var st=v.submitted_at?'<span class="cvx-st done">Rapport udfyldt</span>':(future?'<span class="cvx-st plan">Planlagt</span>':(v.start_date?'<span class="cvx-st miss">Mangler rapport</span>':'<span class="cvx-st">Ikke booket</span>'));
+    var type=v.visit_type==='kvalitetskontrol'?'Kvalitetskontrol':'Kundebesøg';
+    var time=v.start_time?String(v.start_time).slice(0,5)+(v.end_time?'–'+String(v.end_time).slice(0,5):''):'';
+    var note=String(v.notes||v.recommended_solution||'').replace(/\s+/g,' ').trim();
+    return '<button type="button" class="cvx-row" data-cvx="'+i+'">'
+      +'<div class="cvx-date">'+(dd?'<b>'+dd.getDate()+'</b><small>'+MON[dd.getMonth()]+' '+String(dd.getFullYear()).slice(2)+'</small>':'<b>–</b>')+'</div>'
+      +'<div class="cvx-main"><div class="cvx-top"><b>'+esc(type)+'</b>'+st+(v.quote_number?'<span class="cvx-q">Tilbud '+esc(v.quote_number)+'</span>':'')+(v.photo_count?'<span class="cvx-q">'+v.photo_count+' billeder</span>':'')+'</div>'
+      +'<div class="cvx-sub">'+esc([time,v.address].filter(Boolean).join(' · ')||'Ingen adresse')+'</div>'
+      +(note?'<div class="cvx-note">'+esc(note.length>180?note.slice(0,180)+'…':note)+'</div>':'')+'</div>'
+      +(v.user_name?'<span class="cvx-who" title="'+esc(v.user_name)+'" style="background:'+esc(v.user_color||'#003509')+'">'+esc(v.user_initials||v.user_name.slice(0,2))+'</span>':'')
+      +'</button>';
+  }).join('')+'</div>';
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-cvx]');if(!b)return;
+  var v=crmpxVisitsData[+b.dataset.cvx];if(!v)return;
+  kbOpenVisitReport(v.task_id,{name:v.customer_name||v.job_name,address:v.address});
+});
 // TILBUD-fanen (sep. 2026) — oprindeligt kundekortets fulde Tilbud-liste
 // (cdRenderQuotes), altså ALLE tilbud kunden nogensinde har fået.
 // RUNDE T (Martins ønske: "en Knap ved siden af filer hvor man trykker og kan
@@ -36272,7 +36329,9 @@ async function openCrmpDetail(entityType,id){
   crmpxNotesLoaded=false;
   crmpxQuotesLoaded=false;
   crmpxProjectsLoaded=false;
+  crmpxVisitsLoaded=false;var cvxc=document.getElementById('crmpx-oppvisits-count');if(cvxc)cvxc.textContent='';
   crmpxSwitchView('details');
+  setTimeout(function(){try{crmpxLoadOppVisits();}catch(_){}},0);
   document.getElementById('crmpx-viewtabs').style.display=d.customer_id?'':'none';
   var gmailStatusForFiles=d.customer_id?await api('/api/gmail/connected'):null;
   var gmailOnForFiles=!!(gmailStatusForFiles&&gmailStatusForFiles.connected);
@@ -36459,7 +36518,7 @@ function crxSiteRender(){
   el.innerHTML='<h3><span>Adresse på handlen</span><i class="crx-site-st" id="crx-site-st"></i></h3>'
     +f('address','Adresse',d.contact_address?'Samme som kontakt: '+d.contact_address:'Gade, nr., postnr. by')
     +'<div class="crx-site-2">'+f('phone','Telefon på stedet',d.contact_phone||'','tel')+f('email','E-mail',d.contact_email||'','email')+'</div>'
-    +'<div class="crx-site-note">Bruges af projekt, opgaver, plan, kapacitet, testplan, tilbud og faktura. Retter du her, rettes det alle steder.</div>';
+    +'<div class="crx-site-note">Udfyldes automatisk fra kontaktkortet. Retter du her, gælder det kun denne handel — og alt koblet til den: projekt, opgaver, plan, testplan, tilbud og faktura.</div>';
 }
 var crxSiteTimer=null;
 document.addEventListener('input',function(e){
@@ -43041,7 +43100,7 @@ function qzTplDetailHtml(t){
     if(l.line_type==='text')return '<div class="tc-sec">'+esc(t0||'Overskrift')+'</div>';
     var q=Number(l.quantity)||0,pr=Number(l.sell_price)||0,sum=q*pr;tot+=sum;
     var sub=d.slice(1).join(' ').replace(/\*\*/g,'').replace(/^[\s•\-]+/,'').trim();
-    return '<div class="tc-line"><div class="tc-t"><b>'+esc(t0||'Linje')+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><span>'+esc(String(q).replace('.',','))+' '+esc(l.unit||'stk')+'</span><span>'+krFmt(pr)+'</span><b class="tc-sum">'+krFmt(sum)+'</b></div>';
+    return '<div class="tc-line"><div class="tc-t"><b>'+esc(t0||'Linje')+'</b>'+(l._unlinked?'<em class="tc-unl" title="Linjen kunne ikke kobles til et aktivt produkt — tekst og pris følger derfor ikke produktlisten. Ret skabelonen og vælg et produkt.">Ikke koblet til produkt</em>':'')+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><span>'+esc(String(q).replace('.',','))+' '+esc(l.unit||'stk')+'</span><span>'+krFmt(pr)+'</span><b class="tc-sum">'+krFmt(sum)+'</b></div>';
   }).join('');
   return '<div class="tc-dh"><div style="flex:1;min-width:0"><h2>'+esc(abDisplay(t.name))+'</h2><div class="tc-sub">'+lines.filter(function(l){return l.line_type!=='text';}).length+' linjer'+(t.description?' · '+esc(abDisplay(t.description)):'')+'</div></div>'
     +'<button type="button" class="tc-btn" onclick="deleteQzTemplate('+t.id+')">Slet</button><button type="button" class="tc-btn" onclick="openTemplateModal('+t.id+')">Ret</button><button type="button" class="tc-btn pri" onclick="useTemplateForNewQuote('+t.id+')">Brug i nyt tilbud</button></div>'
@@ -45373,11 +45432,13 @@ async function qcvConfirm(){
 // ── SKABELON-ANVENDELSE MED LINJEVALG (RUNDE K, sep. 2026) — se
 // #qz-template-apply-modal-kommentaren ved markup'en for baggrunden. ──────────
 var qtaState={lines:[],onConfirm:null};
-function qzOpenTemplateApplyPicker(templateId,onConfirm){
+async function qzOpenTemplateApplyPicker(templateId,onConfirm){
+  // v3.23.0 — hent skabelonerne frisk, så linjerne følger produkternes nuværende tekst og priser.
+  try{await loadQzTemplates();}catch(_){}
   var t=qzTemplates.find(function(x){return x.id===templateId;});
   if(!t)return;
   if(!(t.lines||[]).length){toast('Skabelonen har ingen linjer','⚠️');return;}
-  qtaState={lines:(t.lines||[]).map(function(l){return Object.assign({},l);}),onConfirm:onConfirm};
+  qtaState={lines:(t.lines||[]).map(function(l){var c=Object.assign({},l);delete c._unlinked;return c;}),onConfirm:onConfirm};
   // RUNDE DQ — skabelon-navnet i modal-titlen er samme fri tekst som renderQzTemplates.
   document.getElementById('qta-title').textContent='Anvend "'+abDisplay(t.name)+'"';
   renderQtaLines();

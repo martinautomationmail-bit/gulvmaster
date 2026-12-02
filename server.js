@@ -16100,6 +16100,7 @@ app.post('/api/crm/opportunities', auth, panelAccess('crmp_sales'), asyncRoute(a
   const r = await pgOne(`
     INSERT INTO crm_opportunities (name,contact_id,pipeline_id,stage_id,value,probability,owner_id,position,stage_changed_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,${nowTextSQL()}) RETURNING id
   `, [String(b.name).trim(), contactId, pipelineId, stageId, b.value || null, b.probability || null, b.owner_id || req.user.id, posRow.pos]);
+  await siteSync.fillDefaults(r.id).catch(() => {});
   await crmSetCustomFieldValues('opportunity', r.id, b.custom_fields);
   await crmLogActivity('opportunity', r.id, 'created', 'Opportunity oprettet', req.user.id);
   crmFireStageAutomation('opportunity', r.id, stageId, { name: b.contact_name || b.name, email: b.contact_email || null, phone: b.contact_phone || null })
@@ -16111,6 +16112,7 @@ app.get('/api/crm/opportunities/:id', auth, panelAccess('crmp_sales'), asyncRout
     SELECT o.*, c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email, c.address AS contact_address, c.customer_id AS customer_id
     FROM crm_opportunities o LEFT JOIN crm_contacts c ON c.id=o.contact_id WHERE o.id=$1
   `;
+  await siteSync.fillDefaults(Number(req.params.id) || 0).catch(() => {});
   let opp = await pgOne(oppQuery, [req.params.id]);
   if (!opp) return res.status(404).json({ error: 'Opportunity ikke fundet' });
   // Selvhelbredende efterudfyldning — samme grund som ved leads: en sale kan
@@ -16150,6 +16152,47 @@ app.get('/api/crm/opportunities/:id/quotes', auth, panelAccess('crmp_sales'), as
   res.json(rows.rows);
 }));
 // RUNDE AY — se den udførlige kommentar ved GET /api/crm/leads/:id/projects.
+// v3.23.0 — fanen "Kundebesøg" på en handel/et lead (Martin: "under handler ved
+// leads/handler lave en fane ved siden af projekter der hedder kundebesøg og
+// selvf. vise alle de besøg man har været ude på"). Besøg tæller med når de er
+// koblet til handlen, eller når de hører til samme kunde og ikke er koblet til
+// en anden handel.
+app.get('/api/crm/:kind(leads|opportunities)/:id/visits', auth, panelAccessAny(['crmp_leads', 'crmp_sales']), asyncRoute(async (req, res) => {
+  const id = Number(req.params.id) || 0;
+  let oppId = null, customerId = null;
+  if (req.params.kind === 'opportunities') {
+    const o = await pgOne('SELECT o.id, c.customer_id FROM crm_opportunities o LEFT JOIN crm_contacts c ON c.id=o.contact_id WHERE o.id=$1', [id]);
+    if (!o) return res.status(404).json({ error: 'Handlen blev ikke fundet' });
+    oppId = o.id; customerId = o.customer_id || null;
+  } else {
+    const l = await pgOne('SELECT l.converted_opportunity_id, c.customer_id FROM crm_leads l LEFT JOIN crm_contacts c ON c.id=l.contact_id WHERE l.id=$1', [id]);
+    if (!l) return res.status(404).json({ error: 'Leadet blev ikke fundet' });
+    oppId = l.converted_opportunity_id || null; customerId = l.customer_id || null;
+  }
+  const r = await pool.query(`
+    WITH ids AS (
+      SELECT t.id AS task_id FROM jt_tasks t LEFT JOIN customer_visits cv ON cv.task_id=t.id
+      WHERE t.is_visit=1 AND (
+        ($1::int IS NOT NULL AND (t.opportunity_id=$1 OR cv.opportunity_id=$1))
+        OR ($2::int IS NOT NULL AND cv.customer_id=$2 AND t.opportunity_id IS NULL AND cv.opportunity_id IS NULL))
+      UNION
+      SELECT cv.task_id FROM customer_visits cv
+      WHERE ($1::int IS NOT NULL AND cv.opportunity_id=$1)
+         OR ($2::int IS NOT NULL AND cv.customer_id=$2 AND cv.opportunity_id IS NULL)
+    )
+    SELECT ids.task_id, t.job_name, COALESCE(NULLIF(cv.address,''), t.job_address) AS address, t.start_date AS task_date,
+           b.start_date, b.start_time, NULL::text AS end_time, u.name AS user_name, u.initials AS user_initials, u.color AS user_color,
+           cv.customer_name, cv.notes, cv.recommended_solution, cv.estimated_price, cv.submitted_at, cv.visit_type,
+           cv.quote_id, q.quote_number, cv.photo_urls, cv.created_at
+    FROM ids
+    LEFT JOIN jt_tasks t ON t.id=ids.task_id
+    LEFT JOIN customer_visits cv ON cv.task_id=ids.task_id
+    LEFT JOIN LATERAL (SELECT * FROM planning_bookings pb WHERE pb.task_id=ids.task_id ORDER BY pb.start_date DESC, pb.start_time DESC NULLS LAST LIMIT 1) b ON true
+    LEFT JOIN users u ON u.id=b.user_id
+    LEFT JOIN quotes q ON q.id=cv.quote_id
+    ORDER BY COALESCE(b.start_date, t.start_date, cv.created_at) DESC NULLS LAST`, [oppId, customerId]);
+  res.json(r.rows.map(v => ({ ...v, photo_count: Array.isArray(v.photo_urls) ? v.photo_urls.length : 0, photo_urls: undefined })));
+}));
 app.get('/api/crm/opportunities/:id/projects', auth, panelAccess('crmp_sales'), asyncRoute(async (req, res) => {
   const rows = await pool.query(`
     SELECT p.id, p.name, p.job_number, p.status, p.customer_address, q.id AS quote_id, q.quote_number
@@ -25787,8 +25830,11 @@ app.post('/api/products/import-from-jobtread', auth, panelAccess('quotes'), asyn
 
 // ── TILBUDSSKABELONER — gemte linjesæt til hurtigt at starte et nyt tilbud fra ──
 app.get('/api/quote-templates', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
-  const rows = await pool.query('SELECT * FROM quote_templates ORDER BY name ASC');
-  res.json(rows.rows);
+  // Linjerne løses live mod produktkataloget (template-sync.js): navn, tekst,
+  // enhed og priser følger altid produktet; slettede produkter erstattes af det
+  // nærmeste aktive, og koblingen gemmes.
+  const { templates } = await templateSync.resolveAll({ persist: true });
+  res.json(templates);
 }));
 
 app.post('/api/quote-templates', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
@@ -31411,6 +31457,7 @@ async function portalOwnsDoc(tokenRow, jobName, projectId, quoteId) {
 }
 const kundeside = require('./kundeside')({ pool, pgOne, getCompanyInfo, portalNotFoundPage });
 const siteSync = require('./site-sync')({ pool, pgOne, nowTextSQL });
+const templateSync = require('./template-sync').createTemplateSync({ pool });
 // v3.22.0 — Adresse-tjek: aktive sager hvor adresserne ikke peger samme sted hen.
 app.get('/api/site-check', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
   res.json({ items: await siteSync.mismatches() });
@@ -32465,6 +32512,15 @@ async function start() {
   await recomputeProjectStatuses({ force: true }).then(r => console.log('Auto-stadier: ' + r.changed + ' sag(er) flyttet.')).catch(e => console.error('Auto-stadier fejlede:', e.message));
   await backfillProjectTaskMirrors().catch(error => console.error('Efterudfyldning af sags-opgaver fejlede:', error.message));
   await backfillCaseNumbers().catch(error => console.error('Efterudfyldning af sagsnumre fejlede:', error.message));
+  try { const n = await siteSync.fillDefaults(); if (n.length) console.log('Handel-oplysninger udfyldt fra kontaktkort: ' + n.length); } catch (e) { console.error('Udfyldning af handel-oplysninger fejlede:', e.message); }
+  try {
+    const { report } = await templateSync.resolveAll({ persist: true });
+    const done = await pgOne("SELECT value FROM app_settings WHERE key='tpl_relink_v1'");
+    if (!done) {
+      await pool.query("INSERT INTO app_settings (key, value) VALUES ('tpl_relink_v1', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ at: new Date().toISOString(), report })]);
+      console.log('Skabeloner: engangs-genkobling udført — ' + report.reduce((n, t) => n + t.changes.filter(c => c.to).length, 0) + ' linjer koblet');
+    }
+  } catch (e) { console.error('Skabelon-genkobling fejlede:', e.message); }
   try {
     const done = await pgOne("SELECT value FROM app_settings WHERE key='site_backfill_v1'");
     if (!done) { await siteSync.backfill(); await pool.query("INSERT INTO app_settings (key, value) VALUES ('site_backfill_v1', $1) ON CONFLICT (key) DO NOTHING", [new Date().toISOString()]); console.log('Handel-adresser: engangs-kobling udført'); }

@@ -188,6 +188,26 @@ module.exports = function createSiteSync(ctx) {
       WHERE c.id = o.contact_id AND o.site_address IS NULL AND COALESCE(TRIM(c.address),'') <> ''`);
   }
 
+  // v3.23.0 (Martin: "Den skal bare selv udfylde dette med den standard
+  // information der er i kundens kontaktkort, men hvis vi manuelt retter det
+  // til skal den pr. handel og alt tilkoblet bruge den adresse"): tomme felter
+  // på handlen udfyldes med kontaktkortets (ellers kundens) oplysninger og
+  // gemmes. Rettes kontaktkortet senere, følger handlen kun med, hvis feltet
+  // stadig er lig den gamle værdi (afterContactChange) — en manuel rettelse på
+  // handlen bliver altså stående.
+  async function fillDefaults(oppId) {
+    const ids = [];
+    for (const k of KEYS) {
+      const r = await pool.query(`UPDATE crm_opportunities o SET site_${k} = COALESCE(NULLIF(TRIM(c.${k}),''), NULLIF(TRIM(cu.${k}),''))
+        FROM crm_contacts c LEFT JOIN customers cu ON cu.id = c.customer_id
+        WHERE c.id = o.contact_id AND COALESCE(TRIM(o.site_${k}),'') = ''
+          AND COALESCE(NULLIF(TRIM(c.${k}),''), NULLIF(TRIM(cu.${k}),'')) IS NOT NULL
+          ${oppId ? 'AND o.id = $1' : ''} RETURNING o.id`, oppId ? [oppId] : []);
+      r.rows.forEach(x => { if (!ids.includes(x.id)) ids.push(x.id); });
+    }
+    return ids;
+  }
+
   // Adresse-tjek: aktive sager hvor handlens adresse, projektets, opgavernes,
   // kontaktpersonens eller kundens adresse ikke peger på samme sted.
   async function mismatches() {
@@ -229,5 +249,5 @@ module.exports = function createSiteSync(ctx) {
     d[projectId] = sig;
     await pool.query("INSERT INTO app_settings (key, value) VALUES ('site_check_dismissed', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify(d)]);
   }
-  return { dismiss, oppSite, cascadeOpp, setOppSite, setFromBelow, oppForProject, afterContactChange, afterCustomerChange, backfill, mismatches, sameAddress, syncProjectToTasks };
+  return { dismiss, fillDefaults, oppSite, cascadeOpp, setOppSite, setFromBelow, oppForProject, afterContactChange, afterCustomerChange, backfill, mismatches, sameAddress, syncProjectToTasks };
 };
