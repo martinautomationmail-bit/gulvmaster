@@ -31848,6 +31848,32 @@ app.get('/api/revisor/export.zip', revisorAuth, asyncRoute(async (req, res) => {
 app.get('/migrate', sendPage('migrate.html'));
 app.get('/set-password', sendPage('set-password.html'));
 app.get('/admin', sendPage('admin.html'));
+// v3.24.0 — mobilversion (Idé A "Søg først"): søgning, kundekort, tilbud/fakturaer som PDF.
+app.get('/m', sendPage('mobile.html'));
+// pdf.js (pdfjs-dist, legacy-build for ældre iPhones) serveres selv, så PDF-visningen ikke afhænger af et CDN.
+app.get('/vendor/pdf.min.js', (req, res) => { res.set('Cache-Control', 'public, max-age=604800'); res.sendFile(path.join(__dirname, 'node_modules/pdfjs-dist/legacy/build/pdf.min.js')); });
+app.get('/vendor/pdf.worker.min.js', (req, res) => { res.set('Cache-Control', 'public, max-age=604800'); res.sendFile(path.join(__dirname, 'node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js')); });
+app.get('/manifest-mobile.webmanifest', (req, res) => {
+  res.set('Content-Type', 'application/manifest+json');
+  res.sendFile(path.join(__dirname, 'manifest-mobile.webmanifest'));
+});
+app.get('/api/m/recent', auth, panelAccess('customers'), asyncRoute(async (req, res) => {
+  const r = await pool.query(`
+    SELECT c.id, c.name, c.address, c.phone, c.email, lq.quote_number AS last_quote_number,
+           GREATEST(COALESCE(lq.updated_at, ''), COALESCE(c.updated_at, '')) AS t
+      FROM customers c
+      LEFT JOIN LATERAL (SELECT q.quote_number, COALESCE(q.updated_at, q.created_at) AS updated_at FROM quotes q
+                          WHERE q.customer_id = c.id ORDER BY COALESCE(q.updated_at, q.created_at) DESC LIMIT 1) lq ON true
+     ORDER BY 7 DESC NULLS LAST LIMIT 20`);
+  res.json(r.rows);
+}));
+app.get('/api/m/quotes', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
+  const r = await pool.query(`
+    SELECT q.id, q.quote_number, q.job_name, q.status, q.total, q.created_at, q.updated_at, q.customer_id, c.name AS customer_name
+      FROM quotes q LEFT JOIN customers c ON c.id = q.customer_id
+     ORDER BY COALESCE(q.updated_at, q.created_at) DESC NULLS LAST LIMIT 40`);
+  res.json(r.rows);
+}));
 app.get('/employee', sendPage('employee.html'));
 // DEMO — viser hvordan employee.html kunne se ud hvis "⏱ Track your time" og
 // "🛡 Kvalitetskontrol form" åbnede en formular i selve appen (mod den sag

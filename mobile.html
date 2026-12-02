@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<!-- v3.24.0 — mobilversion (Martins Idé A · "Søg først"): forsiden er søgningen,
+     kundekort med basisoplysninger + tilbud/fakturaer, og tilbud åbnes kun som PDF.
+     Computerprogrammet (admin.html) sender telefoner hertil; "Vis computerversion"
+     i menuen slår det fra på den enhed. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#003509">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Gulv Master</title>
+<link rel="manifest" href="/manifest-mobile.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<meta name="apple-mobile-web-app-title" content="Gulv Master">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#003509;--g2:#005d12;--gl:#eef5f0;--bg:#F9F7F2;--tx:#0a0a0a;--tx2:#6f7785;--tx3:#9a9fb0;--bd:rgba(0,53,9,.08);--bd2:rgba(0,53,9,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 'DM Sans',Arial,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+.top.scrolled{border-bottom:1px solid var(--bd)}
+.ib{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ib:active{background:var(--gl)}
+.ib svg{width:22px;height:22px}
+.brand{flex:1;font:900 22px/1 'Barlow Condensed',Arial,sans-serif;letter-spacing:-.01em}
+.minisearch{flex:1;display:none}
+.top.has-mini .brand{display:none}.top.has-mini .minisearch{display:flex}
+.sbox{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--bd2);border-radius:14px;padding:0 12px;height:48px;box-shadow:0 10px 35px rgba(0,0,0,.03)}
+.sbox svg{width:20px;height:20px;color:var(--tx2);flex:none}
+.sbox input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.sbox input{-webkit-appearance:none;flex:1;border:0;outline:0;background:none;font:inherit;font-size:16px;min-width:0;height:100%}
+.sbox .clr{width:28px;height:28px;display:none;align-items:center;justify-content:center;color:var(--tx3)}
+.sbox.filled .clr{display:flex}
+.minisearch .sbox{height:40px;width:100%;border-radius:12px}
+main{padding:4px 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font:900 40px/1 'Barlow Condensed',Arial,sans-serif;letter-spacing:-.02em;margin:14px 0 14px}
+.lbl{font-size:13px;color:var(--tx2);margin:22px 0 6px;font-weight:500}
+.list{background:#fff;border:1px solid var(--bd);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--bd);width:100%;text-align:left}
+.row:last-child{border-bottom:0}
+.row:active{background:var(--gl)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--gl);color:var(--g);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+.rm{flex:1;min-width:0}
+.rn{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs{font-size:13px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:var(--tx3);width:18px;height:18px;flex:none}
+.empty{padding:28px 16px;text-align:center;color:var(--tx2);font-size:14px}
+.pill{font-size:12px;font-weight:500;padding:3px 9px;border-radius:999px;background:#f1efe9;color:#5d584f;white-space:nowrap;flex:none}
+.pill.ok{background:#e6f2e8;color:#1d6b2e}.pill.warn{background:#fff4e5;color:#9a5b00}.pill.bad{background:#fdecec;color:#a32d2d}.pill.blue{background:#e8eefb;color:#2b4fa3}
+.back{display:flex;align-items:center;gap:4px;font-weight:500;color:var(--g);margin:6px 0 4px;padding:6px 0}
+.back svg{width:18px;height:18px}
+.cname{font:900 34px/1.02 'Barlow Condensed',Arial,sans-serif;letter-spacing:-.015em;margin:4px 0 4px}
+.caddr{color:var(--tx2);font-size:15px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 4px}
+.act{background:#fff;border:1px solid var(--bd2);border-radius:14px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:500;color:var(--g)}
+.act svg{width:22px;height:22px}
+.act.off{color:var(--tx3);pointer-events:none}
+.act:active{background:var(--gl)}
+.info .row{cursor:default}.info .rs{white-space:normal}
+.info a.row{cursor:pointer}
+.doc-ic{width:38px;height:38px;border-radius:12px;background:var(--gl);color:var(--g);display:flex;align-items:center;justify-content:center;flex:none}
+.doc-ic svg{width:20px;height:20px}
+.amt{font-weight:500;font-size:14px;white-space:nowrap}
+.spin{padding:30px 0;text-align:center;color:var(--tx2)}
+/* menu */
+.scrim{position:fixed;inset:0;background:rgba(10,10,10,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(82vw,320px);background:#fff;z-index:41;transform:translateX(-102%);transition:transform .25s ease;padding:calc(18px + env(safe-area-inset-top)) 14px 20px;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;gap:10px;padding:4px 6px 16px;border-bottom:1px solid var(--bd);margin-bottom:8px}
+.dh .av{background:var(--g);color:#fff}
+.di{display:flex;align-items:center;gap:12px;padding:13px 10px;border-radius:12px;font-weight:500;width:100%;text-align:left}
+.di svg{width:21px;height:21px;color:var(--g)}
+.di:active,.di.cur{background:var(--gl)}
+.dsp{flex:1}
+/* PDF */
+.pdf{position:fixed;inset:0;z-index:50;background:#e9e7e1;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s ease}
+.pdf.on{transform:none}
+.pbar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px 16px;background:#fff;border-bottom:1px solid var(--bd)}
+.pbar b{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 10px calc(20px + env(safe-area-inset-bottom))}
+.pages canvas{display:block;width:100%;height:auto;background:#fff;margin:0 auto 10px;border-radius:4px;box-shadow:0 10px 35px rgba(0,0,0,.08)}
+.pages .spin{color:#5d584f}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <button class="ib" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="brand">Gulv Master</div>
+  <div class="minisearch"><label class="sbox" id="sbox-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q-mini" type="search" inputmode="search" placeholder="Søg kunde" autocomplete="off"><button class="clr" type="button" aria-label="Ryd"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></label></div>
+</header>
+<main id="main"></main>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="Menu">
+  <div class="dh"><div class="av" id="me-av">?</div><div class="rm"><div class="rn" id="me-name"></div><div class="rs">Gulv Master</div></div></div>
+  <button class="di cur" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Søg kunde</button>
+  <button class="di" data-go="quotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Seneste tilbud</button>
+  <div class="dsp"></div>
+  <button class="di" data-go="desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Vis computerversion</button>
+  <button class="di" data-go="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>Log ud</button>
+</nav>
+
+<section class="pdf" id="pdf" aria-hidden="true">
+  <div class="pbar"><b id="pdf-title">Tilbud</b>
+    <button class="ib" id="pdf-share" aria-label="Del eller download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+    <button class="ib" id="pdf-close" aria-label="Luk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="pages" id="pdf-pages"></div>
+</section>
+
+<script src="/vendor/pdf.min.js"></script>
+<script>
+(function(){
+var token=localStorage.getItem('gm_token');
+var me=null;try{me=JSON.parse(localStorage.getItem('gm_user')||'null');}catch(_){}
+if(!token){location.replace('/');return;}
+var $=function(id){return document.getElementById(id);};
+var main=$('main'),top=$('top');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ini(n){var p=String(n||'?').trim().split(/\s+/);return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
+function kr(n){return (Math.round(Number(n)||0)).toLocaleString('da-DK')+' kr';}
+function dt(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(+m[3])+'/'+(+m[2])+'-'+m[1].slice(2):'';}
+async function api(p){
+  var r=await fetch(p,{headers:{Authorization:'Bearer '+token}});
+  if(r.status===401){localStorage.removeItem('gm_token');location.replace('/');throw new Error('auth');}
+  var j=null;try{j=await r.json();}catch(_){}
+  if(!r.ok)throw new Error((j&&j.error)||('Fejl '+r.status));
+  return j;
+}
+var IC={chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+  doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+  inv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>'};
+var QST={draft:['Kladde',''],sent:['Sendt','blue'],accepted:['Godkendt','ok'],converted:['Godkendt','ok'],declined:['Afvist','bad'],expired:['Udløbet','warn']};
+function qPill(s){var x=QST[s]||[s||'',''];return '<span class="pill '+x[1]+'">'+esc(x[0])+'</span>';}
+function iPill(i){if(i.status==='draft')return '<span class="pill">Kladde</span>';if(Number(i.remaining)<=0.5)return '<span class="pill ok">Betalt</span>';var od=i.due_date&&String(i.due_date).slice(0,10)<new Date().toISOString().slice(0,10);return '<span class="pill '+(od?'bad':'warn')+'">'+(od?'Forfalden':'Ubetalt')+'</span>';}
+function custRow(c,sub){return '<button class="row" data-cust="'+c.id+'"><div class="av">'+esc(ini(c.name))+'</div><div class="rm"><div class="rn">'+esc(c.name)+'</div><div class="rs">'+esc(sub||c.address||c.phone||c.email||'')+'</div></div>'+IC.chev+'</button>';}
+
+/* ---------- menu ---------- */
+$('me-name').textContent=(me&&me.name)||'';$('me-av').textContent=ini(me&&me.name);
+function menu(on){$('drawer').classList.toggle('on',on);$('scrim').classList.toggle('on',on);}
+$('menu-btn').onclick=function(){menu(true);};$('scrim').onclick=function(){menu(false);};
+document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){
+  var g=b.dataset.go;menu(false);
+  if(g==='home')location.hash='';
+  else if(g==='quotes')location.hash='#tilbud';
+  else if(g==='desktop'){try{localStorage.setItem('gm_force_desktop','1');}catch(_){}location.href='/admin';}
+  else if(g==='logout'){if(confirm('Log ud?')){localStorage.removeItem('gm_token');localStorage.removeItem('gm_user');location.href='/';}}
+};});
+window.addEventListener('scroll',function(){top.classList.toggle('scrolled',scrollY>4);},{passive:true});
+
+/* ---------- søg ---------- */
+var sTimer=null,sSeq=0,lastQ='';
+function bindSearch(input,box,onRes){
+  box.querySelector('.clr').onclick=function(){input.value='';box.classList.remove('filled');input.focus();onRes('');};
+  input.addEventListener('input',function(){box.classList.toggle('filled',!!input.value);clearTimeout(sTimer);var v=input.value;sTimer=setTimeout(function(){onRes(v);},220);});
+  input.addEventListener('keydown',function(e){if(e.key==='Enter'){input.blur();}});
+}
+async function runSearch(q,target){
+  q=q.trim();lastQ=q;
+  if(q.length<2){renderRecentInto(target);return;}
+  var my=++sSeq;target.innerHTML='<div class="lbl">Resultater</div><div class="list"><div class="spin">Søger…</div></div>';
+  try{
+    var r=await api('/api/search/customers?limit=25&q='+encodeURIComponent(q));
+    if(my!==sSeq)return;
+    var cs=r.customers||[];
+    target.innerHTML='<div class="lbl">Resultater</div><div class="list">'+(cs.length?cs.map(function(c){
+      var bits=[c.address||c.phone||c.email||''];if(c.counts&&c.counts.quotes)bits.push(c.counts.quotes+' tilbud');
+      return custRow(c,bits.filter(Boolean).join(' · '));}).join(''):'<div class="empty">Ingen kunder matcher “'+esc(q)+'”</div>')+'</div>';
+  }catch(e){if(my===sSeq)target.innerHTML='<div class="list"><div class="empty">'+esc(e.message)+'</div></div>';}
+}
+var recentCache=null;
+async function renderRecentInto(target){
+  if(!recentCache){target.innerHTML='<div class="lbl">Seneste kunder</div><div class="list"><div class="spin">Henter…</div></div>';
+    try{recentCache=await api('/api/m/recent');}catch(e){target.innerHTML='<div class="list"><div class="empty">'+esc(e.message)+'</div></div>';return;}}
+  if(lastQ.trim().length>=2)return;
+  target.innerHTML='<div class="lbl">Seneste kunder</div><div class="list">'+(recentCache.length?recentCache.map(function(c){
+    return custRow(c,[c.address,c.last_quote_number?('Tilbud '+c.last_quote_number):''].filter(Boolean).join(' · '));}).join(''):'<div class="empty">Ingen kunder endnu</div>')+'</div>';
+}
+
+/* ---------- sider ---------- */
+function setMini(on){top.classList.toggle('has-mini',on);}
+function viewHome(){
+  setMini(false);
+  main.innerHTML='<h1>Find kunde</h1><label class="sbox" id="sbox"><span style="display:flex">'+IC.search+'</span><input id="q" type="search" inputmode="search" placeholder="Navn, telefon eller adresse" autocomplete="off" enterkeyhint="search"><button class="clr" type="button" aria-label="Ryd">'+IC.x+'</button></label><div id="res"></div>';
+  var q=$('q'),res=$('res');
+  if(lastQ){q.value=lastQ;$('sbox').classList.add('filled');}
+  bindSearch(q,$('sbox'),function(v){runSearch(v,res);});
+  runSearch(q.value,res);
+}
+var miniBound=false;
+function bindMini(){if(miniBound)return;miniBound=true;
+  bindSearch($('q-mini'),$('sbox-mini'),function(v){lastQ=v;if(v.trim().length>=2){location.hash='';}});}
+async function viewCustomer(id){
+  setMini(true);bindMini();$('q-mini').value='';$('sbox-mini').classList.remove('filled');
+  main.innerHTML='<button class="back" id="bk">'+IC.back+'Tilbage</button><div class="spin">Henter kunde…</div>';
+  $('bk').onclick=function(){history.length>1?history.back():(location.hash='');};
+  var d;try{d=await api('/api/crm/customers/'+id);}catch(e){main.insertAdjacentHTML('beforeend','<div class="list"><div class="empty">'+esc(e.message)+'</div></div>');main.querySelector('.spin').remove();return;}
+  var c=d.customer||{};
+  var tel=String(c.phone||'').replace(/[^\d+]/g,'');
+  var maps=c.address?('https://maps.google.com/?q='+encodeURIComponent(c.address)):'';
+  var h='<button class="back" id="bk">'+IC.back+'Tilbage</button>'
+    +'<div class="cname">'+esc(c.name||'')+'</div>'+(c.address?'<div class="caddr">'+esc(c.address)+'</div>':'')
+    +'<div class="acts"><a class="act'+(tel?'':' off')+'" href="'+(tel?'tel:'+esc(tel):'#')+'">'+IC.phone+'Ring</a>'
+    +'<a class="act'+(c.email?'':' off')+'" href="'+(c.email?'mailto:'+esc(c.email):'#')+'">'+IC.mail+'Mail</a>'
+    +'<a class="act'+(maps?'':' off')+'" href="'+(maps||'#')+'" target="_blank" rel="noopener">'+IC.pin+'Kort</a></div>'
+    +'<div class="lbl">Kontakt</div><div class="list info">'
+    +(c.phone?'<a class="row" href="tel:'+esc(tel)+'"><div class="rm"><div class="rs">Telefon</div><div class="rn">'+esc(c.phone)+'</div></div></a>':'')
+    +(c.email?'<a class="row" href="mailto:'+esc(c.email)+'"><div class="rm"><div class="rs">E-mail</div><div class="rn">'+esc(c.email)+'</div></div></a>':'')
+    +(c.address?'<a class="row" href="'+maps+'" target="_blank" rel="noopener"><div class="rm"><div class="rs">Adresse</div><div class="rn" style="white-space:normal">'+esc(c.address)+'</div></div></a>':'')
+    +(!c.phone&&!c.email&&!c.address?'<div class="empty">Ingen kontaktoplysninger</div>':'')
+    +'</div>';
+  var qs=d.quotes||[];
+  h+='<div class="lbl">Tilbud'+(qs.length?' ('+qs.length+')':'')+'</div><div class="list">'+(qs.length?qs.map(function(q){
+    return '<button class="row" data-pdf="quote" data-id="'+q.id+'" data-title="Tilbud '+esc(q.quote_number||'')+'"><div class="doc-ic">'+IC.doc+'</div><div class="rm"><div class="rn">'+esc(q.quote_title||q.job_name||('Tilbud '+(q.quote_number||'')))+'</div><div class="rs">'+esc([q.quote_number,dt(q.created_at)].filter(Boolean).join(' · '))+'</div></div><div style="text-align:right"><div class="amt">'+kr(q.total)+'</div>'+qPill(q.status)+'</div></button>';
+  }).join(''):'<div class="empty">Ingen tilbud endnu</div>')+'</div>';
+  var iv=d.invoices||[];
+  if(iv.length)h+='<div class="lbl">Fakturaer ('+iv.length+')</div><div class="list">'+iv.map(function(i){
+    return '<button class="row" data-pdf="invoice" data-id="'+i.id+'" data-title="Faktura '+esc(i.invoice_number||'')+'"><div class="doc-ic">'+IC.inv+'</div><div class="rm"><div class="rn">'+esc(i.job_name||('Faktura '+(i.invoice_number||'')))+'</div><div class="rs">'+esc([i.invoice_number,dt(i.created_at)].filter(Boolean).join(' · '))+'</div></div><div style="text-align:right"><div class="amt">'+kr(i.total)+'</div>'+iPill(i)+'</div></button>';
+  }).join('')+'</div>';
+  main.innerHTML=h;
+  $('bk').onclick=function(){history.length>1?history.back():(location.hash='');};
+  scrollTo(0,0);
+}
+async function viewQuotes(){
+  setMini(true);bindMini();
+  main.innerHTML='<h1>Seneste tilbud</h1><div class="list"><div class="spin">Henter…</div></div>';
+  try{
+    var r=await api('/api/m/quotes');
+    main.innerHTML='<h1>Seneste tilbud</h1><div class="list">'+(r.length?r.map(function(q){
+      return '<button class="row" data-pdf="quote" data-id="'+q.id+'" data-title="Tilbud '+esc(q.quote_number||'')+'"><div class="doc-ic">'+IC.doc+'</div><div class="rm"><div class="rn">'+esc(q.customer_name||q.job_name||'')+'</div><div class="rs">'+esc([q.quote_number,dt(q.updated_at||q.created_at)].filter(Boolean).join(' · '))+'</div></div><div style="text-align:right"><div class="amt">'+kr(q.total)+'</div>'+qPill(q.status)+'</div></button>';
+    }).join(''):'<div class="empty">Ingen tilbud</div>')+'</div>';
+  }catch(e){main.innerHTML='<h1>Seneste tilbud</h1><div class="list"><div class="empty">'+esc(e.message)+'</div></div>';}
+}
+function route(){
+  var h=location.hash;var m=h.match(/^#kunde\/(\d+)/);
+  document.querySelectorAll('.di[data-go]').forEach(function(b){b.classList.toggle('cur',(b.dataset.go==='quotes'&&h==='#tilbud')||(b.dataset.go==='home'&&!h));});
+  if(m)return viewCustomer(m[1]);
+  if(h==='#tilbud')return viewQuotes();
+  viewHome();
+}
+window.addEventListener('hashchange',function(){closePdf(true);route();});
+document.addEventListener('click',function(e){
+  var c=e.target.closest('[data-cust]');if(c){location.hash='#kunde/'+c.dataset.cust;return;}
+  var p=e.target.closest('[data-pdf]');if(p){openPdf(p.dataset.pdf,p.dataset.id,p.dataset.title);}
+});
+
+/* ---------- PDF ---------- */
+var pdfUrl='',pdfBlob=null,pdfName='',pdfSeq=0;
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='/vendor/pdf.worker.min.js';
+async function openPdf(kind,id,title){
+  var my=++pdfSeq;
+  $('pdf-title').textContent=title||'PDF';pdfName=(title||'dokument').replace(/[^\wæøåÆØÅ -]/g,'').trim()+'.pdf';
+  var pages=$('pdf-pages');pages.innerHTML='<div class="spin">Henter PDF…</div>';
+  $('pdf').classList.add('on');$('pdf').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  history.pushState({pdf:1},'',location.href);
+  pdfUrl=(kind==='invoice'?'/api/invoices/':'/api/quotes/')+id+'/pdf';
+  try{
+    var r=await fetch(pdfUrl,{headers:{Authorization:'Bearer '+token}});
+    if(!r.ok){var j=null;try{j=await r.json();}catch(_){}throw new Error((j&&j.error)||'Kunne ikke hente PDF');}
+    pdfBlob=await r.blob();if(my!==pdfSeq)return;
+    if(!window.pdfjsLib){pages.innerHTML='<iframe src="'+URL.createObjectURL(pdfBlob)+'" style="width:100%;height:100%;border:0;background:#fff"></iframe>';return;}
+    var doc=await pdfjsLib.getDocument({data:await pdfBlob.arrayBuffer()}).promise;
+    if(my!==pdfSeq)return;pages.innerHTML='';
+    var w=pages.clientWidth-20,dpr=Math.min(window.devicePixelRatio||1,2.5);
+    for(var n=1;n<=doc.numPages;n++){
+      var pg=await doc.getPage(n);if(my!==pdfSeq)return;
+      var vp0=pg.getViewport({scale:1}),sc=(w/vp0.width)*dpr,vp=pg.getViewport({scale:sc});
+      var cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;pages.appendChild(cv);
+      await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    }
+  }catch(e){if(my===pdfSeq)pages.innerHTML='<div class="spin">'+esc(e.message)+'</div>';}
+}
+function closePdf(fromNav){
+  if(!$('pdf').classList.contains('on'))return;
+  pdfSeq++;$('pdf').classList.remove('on');$('pdf').setAttribute('aria-hidden','true');document.body.style.overflow='';
+  if(!fromNav&&history.state&&history.state.pdf)history.back();
+}
+$('pdf-close').onclick=function(){closePdf(false);};
+window.addEventListener('popstate',function(){if($('pdf').classList.contains('on'))closePdf(true);});
+$('pdf-share').onclick=async function(){
+  if(!pdfBlob)return;
+  var f=new File([pdfBlob],pdfName,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:pdfName});}catch(_){}return;}
+  var a=document.createElement('a');a.href=URL.createObjectURL(pdfBlob);a.download=pdfName;document.body.appendChild(a);a.click();a.remove();
+};
+/* swipe ned for at lukke PDF */
+(function(){var y0=null,el=$('pdf-pages');
+  el.addEventListener('touchstart',function(e){y0=el.scrollTop<=0?e.touches[0].clientY:null;},{passive:true});
+  el.addEventListener('touchend',function(e){if(y0!=null&&e.changedTouches[0].clientY-y0>120)closePdf(false);y0=null;},{passive:true});})();
+
+route();
+})();
+</script>
+</body>
+</html>

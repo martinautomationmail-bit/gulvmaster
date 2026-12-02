@@ -224,6 +224,8 @@
      "Føj til startskærm" blev ikke tilbudt i browseren. Egen manifest (ikke
      employee.html's) fordi start_url skal pege på /admin, se server.js. -->
 <link rel="manifest" href="/manifest-admin.webmanifest">
+<script>/* v3.24.0 — telefoner får mobilversionen (/m). "Vis computerversion" i dens menu slår det fra på enheden. */
+(function(){try{if(localStorage.getItem('gm_force_desktop')==='1')return;var small=Math.min(screen.width,screen.height)<=600||matchMedia('(max-width:600px)').matches;var touch=matchMedia('(pointer:coarse)').matches;if(small&&touch)location.replace('/m');}catch(_){}})();</script>
 <!-- RUNDE EF (Martin: "ifavcion og app symbol skal du bruge huset fra mit
      faktisk logo Som dette også denne grønne farve" — med sit rigtige logo
      vedhæftet) — ikonerne (icon-192/512.png) er nu Martins eget logo-billede
@@ -7219,7 +7221,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.23.1 · 2026-12-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.24.0 · 2026-12-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
