@@ -3018,6 +3018,17 @@ async function initSchema() {
     INSERT INTO app_settings (key, value) VALUES ('company_name', 'Gulv Master Enterprise ApS')
     ON CONFLICT (key) DO NOTHING;
   `);
+  // v3.22.0 — handlen er kilden til adresse/kontakt (se site-sync.js)
+  await pool.query(`
+    ALTER TABLE crm_opportunities ADD COLUMN IF NOT EXISTS site_address TEXT;
+    ALTER TABLE crm_opportunities ADD COLUMN IF NOT EXISTS site_phone TEXT;
+    ALTER TABLE crm_opportunities ADD COLUMN IF NOT EXISTS site_email TEXT;
+    ALTER TABLE projects ADD COLUMN IF NOT EXISTS opportunity_id INTEGER;
+    ALTER TABLE jt_tasks ADD COLUMN IF NOT EXISTS opportunity_id INTEGER;
+    ALTER TABLE customer_visits ADD COLUMN IF NOT EXISTS opportunity_id INTEGER;
+    CREATE INDEX IF NOT EXISTS idx_projects_opp ON projects(opportunity_id);
+    CREATE INDEX IF NOT EXISTS idx_jt_tasks_opp ON jt_tasks(opportunity_id);
+  `);
 
   // Seed standard pleje-/rengørings-PDF'en og en dansk standardtekst, så
   // færdig-mailen er klar til brug uden at admin skal uploade noget manuelt.
@@ -9706,10 +9717,13 @@ app.put('/api/capacity-reservations/:id/resync', auth, panelAccess('capacity'), 
 }));
 
 app.put('/api/tasks/:id/customer-contact', auth, panelAccess('plan'), asyncRoute(async (req, res) => {
-  const task = await pgOne('SELECT id, job_id FROM jt_tasks WHERE id=$1', [req.params.id]);
+  const task = await pgOne('SELECT id, job_id, project_id, opportunity_id FROM jt_tasks WHERE id=$1', [req.params.id]);
   if (!task) return res.status(404).json({ error: 'Opgaven blev ikke fundet' });
   const body = req.body || {};
   const phone = String(body.customer_phone || '').trim().slice(0, 60);
+  if (task.project_id || task.opportunity_id) {
+    res.on('finish', () => { siteSync.setFromBelow({ projectId: task.project_id || null, oppId: task.opportunity_id || null }, { phone: phone || undefined, email: body.customer_email !== undefined ? (String(body.customer_email || '').trim() || undefined) : undefined }).catch(e => console.error('Handel-sync (kontakt på opgave) fejlede:', e.message)); });
+  }
   const emailProvided = body.customer_email !== undefined;
   const email = String(body.customer_email || '').trim().slice(0, 200);
   if (emailProvided) {
@@ -9735,7 +9749,7 @@ app.put('/api/tasks/:id/customer-contact', auth, panelAccess('plan'), asyncRoute
   // AUTO-UDFYLDNING: se samme forklaring ved /api/tasks/:id ovenfor — telefon og
   // e-mail hører til kunden/sagen, ikke den enkelte opgave, så det spredes til alle
   // andre opgaver under samme sag med det samme.
-  if (task.job_id) {
+  if (task.job_id && !task.project_id && !task.opportunity_id) {
     if (phone) {
       await pool.query(`UPDATE jt_tasks SET customer_phone=$1, customer_phone_source='manual', customer_phone_synced_at=NULL WHERE job_id=$2 AND id<>$3`, [phone, task.job_id, req.params.id]);
     }
@@ -9782,6 +9796,10 @@ app.put('/api/tasks/bulk', auth, panelAccess('plan'), asyncRoute(async (req, res
   if (!sets.length) return res.status(400).json({ error: 'Intet at opdatere' });
   values.push(ids);
   await pool.query(`UPDATE jt_tasks SET ${sets.join(', ')} WHERE id = ANY($${values.length})`, values);
+  if (patch.job_address !== undefined && String(patch.job_address).trim()) {
+    const linked = (await pool.query('SELECT DISTINCT project_id, opportunity_id FROM jt_tasks WHERE id = ANY($1) AND (project_id IS NOT NULL OR opportunity_id IS NOT NULL)', [ids])).rows;
+    for (const l of linked) { try { await siteSync.setFromBelow({ projectId: l.project_id, oppId: l.opportunity_id }, { address: String(patch.job_address).trim() }); } catch (e) { console.error('Handel-sync (masse) fejlede:', e.message); } }
+  }
   res.json({ ok: true, updated: ids.length });
 }));
 
@@ -9851,15 +9869,35 @@ app.put('/api/tasks/:id', auth, panelAccess('plan'), asyncRoute(async (req, res)
       propagateValues.push(next.customer_email);
       propagateSets.push(`customer_email=$${propagateValues.length}`, `customer_email_source='manual'`, `customer_email_synced_at=NULL`);
     }
-    if (propagateSets.length) {
+    // v3.22.0 — hører opgaven til en sag/handel, er HANDLEN kilden: rettelsen
+    // skrives op på handlen og spredes derfra (projekt, alle sagens opgaver,
+    // tilbud, kundebesøg). Navne-spredningen nedenfor gjaldt før ALLE opgaver
+    // med samme kundenavn — også en anden handel på en anden adresse. Nu kun
+    // for løse opgaver uden sag/handel.
+    let viaOpp = null;
+    if (propagateSets.length && (current.project_id || current.opportunity_id)) {
+      try {
+        viaOpp = await siteSync.setFromBelow({ projectId: current.project_id || null, oppId: current.opportunity_id || null }, {
+          address: body.job_address !== undefined ? next.job_address : undefined,
+          phone: body.customer_phone !== undefined ? next.customer_phone : undefined,
+          email: body.customer_email !== undefined ? next.customer_email : undefined
+        });
+      } catch (e) { console.error('Handel-sync (opgave) fejlede:', e.message); }
+      if (!viaOpp && current.project_id) {
+        const values = propagateValues.slice(); values.push(current.project_id, current.id);
+        await pool.query(`UPDATE jt_tasks SET ${propagateSets.join(', ')} WHERE project_id=$${values.length - 1} AND id<>$${values.length}`, values);
+        if (body.job_address !== undefined && next.job_address) await pool.query(`UPDATE projects SET customer_address=$1, updated_at=${nowTextSQL()} WHERE id=$2`, [next.job_address, current.project_id]);
+        await siteSync.syncProjectToTasks(current.project_id);
+      }
+    } else if (propagateSets.length) {
       if (current.job_id) {
         const values = propagateValues.slice();
         values.push(current.job_id, current.id);
-        await pool.query(`UPDATE jt_tasks SET ${propagateSets.join(', ')} WHERE job_id=$${values.length - 1} AND id<>$${values.length}`, values);
+        await pool.query(`UPDATE jt_tasks SET ${propagateSets.join(', ')} WHERE job_id=$${values.length - 1} AND id<>$${values.length} AND project_id IS NULL AND opportunity_id IS NULL`, values);
       } else if (current.job_name && current.job_name.trim()) {
         const values = propagateValues.slice();
         values.push(current.job_name.trim(), current.id);
-        await pool.query(`UPDATE jt_tasks SET ${propagateSets.join(', ')} WHERE job_id IS NULL AND lower(trim(job_name))=lower($${values.length - 1}) AND id<>$${values.length}`, values);
+        await pool.query(`UPDATE jt_tasks SET ${propagateSets.join(', ')} WHERE job_id IS NULL AND project_id IS NULL AND opportunity_id IS NULL AND lower(trim(job_name))=lower($${values.length - 1}) AND id<>$${values.length}`, values);
       }
     }
   }
@@ -10317,6 +10355,8 @@ app.post('/api/customer-visits/book', auth, panelAccess('plan'), asyncRoute(asyn
   // kundebasen og evt. vedhæfte et tilbud, den der skal ud kan se omfanget af.
   const customerId = body.customer_id ? Number(body.customer_id) || null : null;
   const quoteId = body.quote_id ? Number(body.quote_id) || null : null;
+  // v3.22.0 — besøget bookes på en bestemt handel → adresse/tlf fra handlen, og følger den.
+  const visitOppId = body.opportunity_id ? Number(body.opportunity_id) || null : null;
   // RUNDE DA — se kommentaren ved ALTER TABLE customer_visits ... visit_type
   // ovenfor i skemaet. Opgavens NAVN sættes efter typen, så den der skal ud
   // kan se forskellen direkte i sin app (se employee.html's doneBtn/title, som
@@ -10336,6 +10376,16 @@ app.post('/api/customer-visits/book', auth, panelAccess('plan'), asyncRoute(asyn
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,${nowTextSQL()},${nowTextSQL()})
     `, [taskId, customerName, address, phone, notes || null, customerId, quoteId, visitType]);
     await client.query('COMMIT');
+    if (visitOppId) {
+      try {
+        await pool.query('UPDATE jt_tasks SET opportunity_id=$1 WHERE id=$2', [visitOppId, taskId]);
+        await pool.query('UPDATE customer_visits SET opportunity_id=$1 WHERE task_id=$2', [visitOppId, taskId]);
+        const site = await siteSync.oppSite(visitOppId);
+        if (address && site && site.address && !siteSync.sameAddress(address, site.address)) await siteSync.setOppSite(visitOppId, { address });
+        else if (address && site && !site.address) await siteSync.setOppSite(visitOppId, { address });
+        else await siteSync.cascadeOpp(visitOppId);
+      } catch (e) { console.error('Kunne ikke koble besøget til handlen:', e.message); }
+    }
     res.json({ ok: true, task_id: taskId });
   } catch (error) {
     try { await client.query('ROLLBACK'); } catch (_) {}
@@ -10371,6 +10421,8 @@ app.post('/api/customer-visits/book-and-assign', auth, panelAccess('plan'), asyn
   const notes = body.notes ? String(body.notes).trim().slice(0, 500) : '';
   const customerId = body.customer_id ? Number(body.customer_id) || null : null;
   const quoteId = body.quote_id ? Number(body.quote_id) || null : null;
+  // v3.22.0 — besøget bookes på en bestemt handel → adresse/tlf fra handlen, og følger den.
+  const visitOppId = body.opportunity_id ? Number(body.opportunity_id) || null : null;
   // RUNDE DA — se kommentaren ved samme linjer i /api/customer-visits/book ovenfor.
   const visitType = body.visit_type === 'kvalitetskontrol' ? 'kvalitetskontrol' : 'kundebesog';
   const taskName = visitType === 'kvalitetskontrol' ? 'Kvalitetskontrol/eftersyn' : 'Kundebesøg';
@@ -10387,6 +10439,16 @@ app.post('/api/customer-visits/book-and-assign', auth, panelAccess('plan'), asyn
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,${nowTextSQL()},${nowTextSQL()})
     `, [taskId, customerName, address, phone, notes || null, customerId, quoteId, visitType]);
     await client.query('COMMIT');
+    if (visitOppId) {
+      try {
+        await pool.query('UPDATE jt_tasks SET opportunity_id=$1 WHERE id=$2', [visitOppId, taskId]);
+        await pool.query('UPDATE customer_visits SET opportunity_id=$1 WHERE task_id=$2', [visitOppId, taskId]);
+        const site = await siteSync.oppSite(visitOppId);
+        if (address && site && site.address && !siteSync.sameAddress(address, site.address)) await siteSync.setOppSite(visitOppId, { address });
+        else if (address && site && !site.address) await siteSync.setOppSite(visitOppId, { address });
+        else await siteSync.cascadeOpp(visitOppId);
+      } catch (e) { console.error('Kunne ikke koble besøget til handlen:', e.message); }
+    }
   } catch (error) {
     try { await client.query('ROLLBACK'); } catch (_) {}
     client.release();
@@ -15121,16 +15183,20 @@ async function crmPropagateContactFields(contactId, fields) {
 async function propagateCustomerContactToProjects(customerId, oldVals, newVals) {
   try {
     const map = [['address', 'customer_address'], ['phone', 'customer_phone'], ['email', 'customer_email']];
-    // Martin vil have at ALLE kundens igangværende sager følger kunden. Afsluttede
-    // sager (færdig/faktureret/arkiveret) røres ikke — de er historik.
-    const projs = (await pool.query("SELECT id, status, customer_address, customer_phone, customer_email FROM projects WHERE customer_id=$1 AND status NOT IN ('done','faktureret','ikke_udfoert','archived')", [customerId])).rows;
+    // v3.22.0 — handlerne er nu kilden. Handler der fulgte kundens GAMLE værdi
+    // følger med; handler med deres egen, anden adresse røres IKKE (kunde med
+    // flere adresser). Sager UDEN handel (ældre/manuelle) følger kun med når de
+    // havde kundens gamle værdi eller ingen værdi.
+    await siteSync.afterCustomerChange(Number(customerId), oldVals || {}, newVals || {});
+    const projs = (await pool.query("SELECT id, status, customer_address, customer_phone, customer_email FROM projects WHERE customer_id=$1 AND opportunity_id IS NULL AND status NOT IN ('done','faktureret','ikke_udfoert','archived')", [customerId])).rows;
     for (const p of projs) {
       const sets = [], vals = [];
       let touched = false;
       for (const [cf, pf] of map) {
         if (newVals[cf] === undefined) continue;
-        touched = true;
         const pv = String(p[pf] || '').trim();
+        if (pv && oldVals && oldVals[cf] !== undefined && !siteSync.sameAddress(pv, oldVals[cf]) && cf === 'address') continue;
+        touched = true;
         if (String(newVals[cf] || '').trim() !== pv) { vals.push(newVals[cf] || null); sets.push(pf + '=$' + vals.length); }
       }
       if (sets.length) { vals.push(p.id); await pool.query(`UPDATE projects SET ${sets.join(', ')}, updated_at=${nowTextSQL()} WHERE id=$${vals.length}`, vals); }
@@ -15145,7 +15211,9 @@ async function crmSyncPrimaryContactChannel(ownerType, ownerId, kind, value) {
     await pool.query(`UPDATE customers SET ${kind}=$1, updated_at=${nowTextSQL()} WHERE id=$2`, [value, ownerId]);
     await propagateCustomerContactToProjects(ownerId, before || {}, { [kind]: value });
   } else if (ownerType === 'contact') {
+    const beforeC = await pgOne(`SELECT ${kind} FROM crm_contacts WHERE id=$1`, [ownerId]);
     await crmPropagateContactFields(ownerId, { [kind]: value });
+    await siteSync.afterContactChange(Number(ownerId), beforeC || {}, { [kind]: value });
   } else if (ownerType === 'lead') {
     await pool.query(`UPDATE crm_leads SET ${kind}=$1, updated_at=${nowTextSQL()} WHERE id=$2`, [value, ownerId]);
     const lead = await pgOne('SELECT contact_id FROM crm_leads WHERE id=$1', [ownerId]);
@@ -15879,6 +15947,9 @@ app.post('/api/crm/leads/:id/convert', auth, panelAccess('crmp_leads'), asyncRou
 
   const convertedStage = await pgOne("SELECT id FROM crm_stages WHERE pipeline_id=$1 AND is_won=1 ORDER BY position ASC LIMIT 1", [lead.pipeline_id]);
   await pool.query('UPDATE crm_leads SET converted_opportunity_id=$1, stage_id=COALESCE($2,stage_id), contact_id=$3 WHERE id=$4', [opp.id, convertedStage ? convertedStage.id : null, contactId, lead.id]);
+  // v3.22.0 — handlen arver leadets adresse/tlf/mail (leadet er oprettet PÅ den adresse)
+  await pool.query('UPDATE crm_opportunities SET site_address=$2, site_phone=$3, site_email=$4 WHERE id=$1', [opp.id, (lead.address || '').trim() || null, (lead.phone || '').trim() || null, (lead.email || '').trim() || null]);
+  try { await siteSync.cascadeOpp(opp.id); } catch (e) { console.error('Handel-sync (konvertering) fejlede:', e.message); }
   await crmLogActivity('lead', lead.id, 'converted', 'Konverteret til opportunity #' + opp.id, req.user.id);
   await crmLogActivity('opportunity', opp.id, 'created', 'Oprettet fra lead #' + lead.id, req.user.id);
   crmFireStageAutomation('opportunity', opp.id, targetStageId, { name: lead.name, email: lead.email, phone: lead.phone })
@@ -15940,6 +16011,7 @@ app.put('/api/crm/contacts/:id', auth, panelAccess('customers'), asyncRoute(asyn
   const b = req.body || {};
   const current = await pgOne('SELECT * FROM crm_contacts WHERE id=$1', [req.params.id]);
   if (!current) return res.status(404).json({ error: 'Kontakt ikke fundet' });
+  res.on('finish', () => { siteSync.afterContactChange(Number(req.params.id), current, { address: b.address, phone: b.phone, email: b.email }).catch(e => console.error('Handel-sync (kontakt) fejlede:', e.message)); });
   await pool.query(`UPDATE crm_contacts SET name=$1,phone=$2,email=$3,address=$4,updated_at=${nowTextSQL()} WHERE id=$5`, [
     b.name !== undefined ? String(b.name).trim() : current.name,
     b.phone !== undefined ? b.phone : current.phone,
@@ -16109,6 +16181,9 @@ app.put('/api/crm/opportunities/:id', auth, panelAccess('crmp_sales'), asyncRout
     req.params.id
   ]);
   if (b.custom_fields) await crmSetCustomFieldValues('opportunity', req.params.id, b.custom_fields);
+  if (b.site_address !== undefined || b.site_phone !== undefined || b.site_email !== undefined) {
+    await siteSync.setOppSite(Number(req.params.id), { address: b.site_address, phone: b.site_phone, email: b.site_email });
+  }
   if (stageChanged) {
     const newStage = await pgOne('SELECT name, is_lost FROM crm_stages WHERE id=$1', [b.stage_id]);
     await crmLogActivity('opportunity', req.params.id, 'stage_change', 'Status ændret til "' + (newStage ? newStage.name : '?') + '"', req.user.id);
@@ -17781,6 +17856,17 @@ async function createProjectFromAcceptedQuote(quote) {
     `, [quote.id, quote.job_name || quote.quote_number, quote.customer_id, quote.customer_address, quote.customer_phone, quote.customer_email, jobNumber, projectType, quote.start_date || null, quote.end_date || null]);
     const projectId = p.id;
     await pool.query('UPDATE quotes SET project_id=$1 WHERE id=$2', [projectId, quote.id]);
+    // v3.22.0 — sagen kobles til sin handel og får handlens adresse/kontakt.
+    // Har handlen endnu ingen adresse, overtager den tilbuddets.
+    try {
+      let oppId = quote.crm_opportunity_id || null;
+      if (!oppId && quote.crm_lead_id) { const l = await pgOne('SELECT converted_opportunity_id FROM crm_leads WHERE id=$1', [quote.crm_lead_id]); oppId = l && l.converted_opportunity_id; }
+      if (oppId) {
+        await pool.query('UPDATE projects SET opportunity_id=$1 WHERE id=$2', [oppId, projectId]);
+        await pool.query(`UPDATE crm_opportunities SET site_address=COALESCE(NULLIF(TRIM(site_address),''),$2) WHERE id=$1`, [oppId, quote.customer_address || null]);
+        await siteSync.cascadeOpp(oppId);
+      }
+    } catch (eS) { console.error('Kunne ikke koble sagen til handlen:', eS.message); }
     // RUNDE AD, udløser B1 (se den store kommentar ved sendWonProjectEmail) —
     // "kundens projekt er lavet". crmMoveEntityToWonStage() et par linjer
     // ovenfor i denne samme funktion (udløser A) har typisk ALLEREDE sendt
@@ -19024,6 +19110,11 @@ app.put('/api/projects/:id', auth, panelAccess('projects'), asyncRoute(async (re
     req.params.id,
     b.customer_deadline !== undefined ? (/^\d{4}-\d{2}-\d{2}$/.test(String(b.customer_deadline || '')) ? b.customer_deadline : null) : (current.customer_deadline || null)
   ]);
+  // v3.22.0 — adresse/tlf/mail rettet på sagen → op på handlen → ud til alt under handlen
+  if (b.customer_address !== undefined || b.customer_phone !== undefined || b.customer_email !== undefined) {
+    try { await siteSync.setFromBelow({ projectId: Number(req.params.id) }, { address: b.customer_address, phone: b.customer_phone, email: b.customer_email }); }
+    catch (e) { console.error('Handel-sync (projekt) fejlede:', e.message); }
+  }
   // RUNDE FM — trækkes sagen til et automatisk stadie, placeres den straks
   // efter sine datoer (kan altså lande i en anden auto-kolonne end den man slap i).
   // v2.75.2 — "Gem også på kunden": samme adresse/tlf/mail på kundekortet.
@@ -26254,6 +26345,14 @@ app.put('/api/quotes/:id', auth, panelAccess('quotes'), asyncRoute(async (req, r
     crmOpportunityId,
     req.params.id
   ]);
+  // v3.22.0 — adresse/tlf/mail rettet på tilbuddet → op på handlen → ud til projekt og opgaver
+  {
+    const ch = {};
+    if (b.customer_address !== undefined && String(b.customer_address || '').trim() && String(b.customer_address).trim() !== String(current.customer_address || '').trim()) ch.address = b.customer_address;
+    if (b.customer_phone !== undefined && String(b.customer_phone || '').trim() && String(b.customer_phone).trim() !== String(current.customer_phone || '').trim()) ch.phone = b.customer_phone;
+    if (b.customer_email !== undefined && String(b.customer_email || '').trim() && String(b.customer_email).trim() !== String(current.customer_email || '').trim()) ch.email = b.customer_email;
+    if (Object.keys(ch).length) res.on('finish', () => { siteSync.setFromBelow({ oppId: crmOpportunityId || null, quoteId: Number(req.params.id) }, ch).catch(e => console.error('Handel-sync (tilbud) fejlede:', e.message)); });
+  }
   // v2.98.0 — aftalt slutdato + forventet varighed
   if (b.end_date !== undefined) await pool.query('UPDATE quotes SET end_date=$1 WHERE id=$2', [b.end_date || null, req.params.id]);
   if (b.duration_days !== undefined) await pool.query('UPDATE quotes SET duration_days=$1 WHERE id=$2', [b.duration_days ? String(b.duration_days).slice(0, 40) : null, req.params.id]);
@@ -31311,6 +31410,38 @@ async function portalOwnsDoc(tokenRow, jobName, projectId, quoteId) {
   return false;
 }
 const kundeside = require('./kundeside')({ pool, pgOne, getCompanyInfo, portalNotFoundPage });
+const siteSync = require('./site-sync')({ pool, pgOne, nowTextSQL });
+// v3.22.0 — Adresse-tjek: aktive sager hvor adresserne ikke peger samme sted hen.
+app.get('/api/site-check', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
+  res.json({ items: await siteSync.mismatches() });
+}));
+app.post('/api/site-check/dismiss', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
+  const b = req.body || {};
+  if (!b.project_id || !b.sig) return res.status(400).json({ error: 'Mangler sag' });
+  await siteSync.dismiss(Number(b.project_id), String(b.sig));
+  res.json({ ok: true });
+}));
+// Kundens handler med den adresse hver handel bruger (til "Book kundebesøg" m.m.)
+app.get('/api/customers/:id/handler', auth, panelAccessAny(['plan', 'customers', 'crmp_sales']), asyncRoute(async (req, res) => {
+  const rows = (await pool.query(`
+    SELECT o.id, o.name, o.updated_at, s.name AS stage_name, s.is_won, s.is_lost
+    FROM crm_opportunities o
+    JOIN crm_contacts c ON c.id = o.contact_id
+    LEFT JOIN crm_stages s ON s.id = o.stage_id
+    WHERE c.customer_id = $1
+    ORDER BY COALESCE(s.is_lost,0) ASC, o.updated_at DESC NULLS LAST, o.id DESC`, [Number(req.params.id)])).rows;
+  const out = [];
+  for (const r of rows) { const site = await siteSync.oppSite(r.id); out.push({ id: r.id, name: r.name, stage: r.stage_name, lost: !!r.is_lost, address: site && site.address, phone: site && site.phone, email: site && site.email }); }
+  res.json({ handler: out });
+}));
+// Vælg den rigtige adresse for en handel → spredes til alt under handlen.
+app.post('/api/site-check/resolve', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
+  const b = req.body || {};
+  const oppId = Number(b.opportunity_id) || null, address = String(b.address || '').trim();
+  if (!oppId || !address) return res.status(400).json({ error: 'Mangler handel eller adresse' });
+  await siteSync.setOppSite(oppId, { address });
+  res.json({ ok: true });
+}));
 app.get('/kunde/:token/kreditnota/:id/pdf', asyncRoute(async (req, res) => {
   const tokenRow = await pgOne('SELECT job_name FROM customer_portal_tokens WHERE token=$1', [req.params.token]);
   if (!tokenRow) return res.status(404).send(portalNotFoundPage());
@@ -32334,6 +32465,10 @@ async function start() {
   await recomputeProjectStatuses({ force: true }).then(r => console.log('Auto-stadier: ' + r.changed + ' sag(er) flyttet.')).catch(e => console.error('Auto-stadier fejlede:', e.message));
   await backfillProjectTaskMirrors().catch(error => console.error('Efterudfyldning af sags-opgaver fejlede:', error.message));
   await backfillCaseNumbers().catch(error => console.error('Efterudfyldning af sagsnumre fejlede:', error.message));
+  try {
+    const done = await pgOne("SELECT value FROM app_settings WHERE key='site_backfill_v1'");
+    if (!done) { await siteSync.backfill(); await pool.query("INSERT INTO app_settings (key, value) VALUES ('site_backfill_v1', $1) ON CONFLICT (key) DO NOTHING", [new Date().toISOString()]); console.log('Handel-adresser: engangs-kobling udført'); }
+  } catch (e) { console.error('Handel-adresse-kobling fejlede:', e.message); }
   await backfillLegacyJobTaskProjectLinks().catch(error => console.error('Efterudfyldning af sags-kobling fejlede:', error.message));
   // RETTET (Martin, 2026-10-27: "Vi har 2 store problemer i appen der skal
   // løses nu ... 1. KÆMPE problem ... Daglig planlægning ... total off,

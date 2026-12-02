@@ -6945,6 +6945,27 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #projtab-gantt .gantt-day-col.today span{background:#003509!important}
 .cpf-people{overflow-x:visible!important}
 .cpf-p{flex:1 1 0!important;min-width:150px;padding:16px 10px 14px!important}
+
+/* v3.22.0 — handel-adresse */
+#crx-site-panel h3{justify-content:space-between}
+.crx-site-st{font-style:normal;font-size:12px;font-weight:500;color:#1C6B33}
+.crx-site-f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:12px;color:#5F6B62;min-width:0}
+.crx-site-f input{height:38px;border:1px solid #E5E1D8;border-radius:10px;padding:0 10px;font:600 14px 'DM Sans',sans-serif;color:#13211A;background:#fff;min-width:0}
+.crx-site-f input::placeholder{font-weight:400;color:#8A9A8E}
+.crx-site-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.crx-site-note{font-size:12px;color:#5F6B62;line-height:1.45}
+.site-check-btn{height:38px;border-radius:10px;border:1px solid #F3D9BF;background:#FFF7EE;color:#B4540A;font:600 13px 'DM Sans',sans-serif;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.site-check-btn b{background:#B4540A;color:#fff;border-radius:999px;padding:1px 7px;font-size:11.5px}
+#site-check-modal{justify-content:flex-end!important;align-items:stretch!important;padding:0!important}
+#site-check-modal .modal{width:560px!important;max-width:100vw!important;height:100vh;max-height:100vh!important;border-radius:0!important;margin:0!important;padding:0!important;display:flex;flex-direction:column}
+.sc-list{flex:1;overflow-y:auto;padding:14px 24px 24px;display:flex;flex-direction:column;gap:12px}
+.sc-item{border:1px solid #ECE8DF;border-radius:14px;padding:12px 14px;background:#fff}
+.sc-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.sc-h b{flex:1;font-size:15px;color:#13211A}.sc-h span{font-size:12px;color:#5F6B62}.sc-h a{font-size:12.5px;font-weight:600;color:#003509;text-decoration:none}
+.sc-c{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #F4F1EA}
+.sc-c>div{flex:1;min-width:0}.sc-a{font-size:14px;font-weight:600;color:#13211A}.sc-s{font-size:12px;color:#5F6B62}
+.sc-use{height:34px;border-radius:9px;border:1px solid #003509;background:#fff;color:#003509;font:600 12.5px 'DM Sans',sans-serif;padding:0 12px;cursor:pointer;white-space:nowrap}
+.sc-use:hover{background:#003509;color:#fff}
+.sc-ok{margin-top:6px;background:none;border:0;padding:4px 0;font:600 12.5px 'DM Sans',sans-serif;color:#5F6B62;cursor:pointer}.sc-ok:hover{color:#13211A}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7184,7 +7205,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.21.1 · 2026-12-01</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.22.0 · 2026-12-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10740,6 +10761,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
       <button type="button" id="proj-view-kanban-btn" title="Kanban — træk sager mellem stadier">▦ Kanban</button>
       <button type="button" id="proj-view-gantt-btn" title="Tidsplan på tværs af alle sager">▤ Gantt</button>
     </div>
+    <button class="site-check-btn" id="site-check-btn" type="button" style="display:none" onclick="siteCheckOpen()" title="Sager hvor adressen ikke er ens alle steder">Adresse-tjek <b>0</b></button>
     <button class="pjc-icon" id="proj-stages-btn" type="button" title="Stadier, KS-skabeloner og kontaktformularer">⚙️</button>
     <button class="bly-btn" id="proj-new-btn" type="button">+ Nyt projekt</button>
   </div>
@@ -13426,7 +13448,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
       <div class="asg-add"><input id="assign-checklist-new" class="input" placeholder="Tilføj tjekpunkt"><button class="btn small" type="button" id="assign-checklist-add-btn">Tilføj</button></div>
     </div>
     <div class="asg-sec">
-      <div class="asg-h">Kunde</div>
+      <div class="asg-h">Kunde <span class="crx-site-note" style="font-weight:500">· retter du her, rettes hele handlen</span></div>
       <div class="form-group"><label class="form-label">Adresse</label><input id="assign-address" class="input" placeholder="Gade, postnr, by"></div>
       <div class="asg-grid2">
         <div class="form-group"><label class="form-label">Telefon</label><input id="assign-phone" class="input" placeholder="12 34 56 78"></div>
@@ -20298,6 +20320,7 @@ function openVisitBookModal(){
   vbSelectedCustomerId=null;
   vbSetVisitType('kundebesog');
   document.getElementById('vb-quote-picker-wrap').style.display='none';
+  var _vbo=document.getElementById('vb-opp-wrap');if(_vbo){_vbo.innerHTML='';_vbo.style.display='none';}
   document.getElementById('vb-quote-select').innerHTML='<option value="">Intet tilbud</option>';
   document.getElementById('visit-book-modal').classList.add('open');
 }
@@ -20330,6 +20353,7 @@ function vbPickCustomer(r){
   vbLoadQuotesForCustomer();
 }
 async function vbLoadQuotesForCustomer(){
+  siteHandlerPicker('vb',vbSelectedCustomerId).catch(function(){});
   var wrap=document.getElementById('vb-quote-picker-wrap');
   var sel=document.getElementById('vb-quote-select');
   if(!vbSelectedCustomerId){wrap.style.display='none';return;}
@@ -20364,6 +20388,7 @@ async function saveVisitBooking(){
     notes:document.getElementById('visit-notes').value.trim(),
     customer_id:vbSelectedCustomerId||null,
     quote_id:document.getElementById('vb-quote-select').value||null,
+    opportunity_id:(document.getElementById('vb-opp-select')||{}).value||null,
     visit_type:vbVisitType // RUNDE DA
   };
   var r=await api('/api/customer-visits/book',{method:'POST',body:JSON.stringify(body)});
@@ -20901,6 +20926,7 @@ function openKbAssignModal(prefill){
   document.getElementById('kb-customer-results').style.display='none';
   kbSelectedCustomerId=(prefill&&prefill.customer_id)||null;
   document.getElementById('kb-quote-picker-wrap').style.display='none';
+  var _kbo=document.getElementById('kb-opp-wrap');if(_kbo){_kbo.innerHTML='';_kbo.style.display='none';}
   document.getElementById('kb-quote-select').innerHTML='<option value="">Intet tilbud</option>';
   var sel=document.getElementById('kb-user');
   var workforce=users.filter(function(u){return u.active&&userBookable(u);}).sort(function(a,b){return a.name.localeCompare(b.name,'da');});
@@ -20933,6 +20959,7 @@ function kbPickCustomer(r){
   kbLoadQuotesForCustomer();
 }
 async function kbLoadQuotesForCustomer(){
+  siteHandlerPicker('kb',kbSelectedCustomerId).catch(function(){});
   var wrap=document.getElementById('kb-quote-picker-wrap');
   var sel=document.getElementById('kb-quote-select');
   if(!kbSelectedCustomerId){wrap.style.display='none';return;}
@@ -20964,6 +20991,7 @@ async function saveKbAssign(){
     notes:document.getElementById('kb-notes').value.trim(),
     customer_id:kbSelectedCustomerId||null,
     quote_id:document.getElementById('kb-quote-select').value||null,
+    opportunity_id:(document.getElementById('kb-opp-select')||{}).value||null,
     visit_type:kbVisitType // RUNDE DA
   };
   var r=await api('/api/customer-visits/book-and-assign',{method:'POST',body:JSON.stringify(body)});
@@ -36110,6 +36138,7 @@ async function openCrmpDetail(entityType,id){
   if(!d||d.error){toast('Kunne ikke hente','❌');return;}
   crmpDetailEntity={type:entityType,id:id,data:d};
   document.getElementById('page-crmp-detail').classList.toggle('crx-opp',entityType==='opportunity');
+  setTimeout(function(){try{crxSiteRender();}catch(e){console.error(e);}},0);
   // RUNDE L — "+ Tilføj opgave"-formularen skal altid starte skjult ved en frisk
   // åbning af et lead/en opportunity (crmpxLoadTasks kaldes også ved genindlæsning
   // efter tilføj/slet, hvor den IKKE skal nulstilles, så det kun sker her).
@@ -36415,6 +36444,83 @@ function crmpxActivityGroup(kind){
 }
 var crmpxActivityFilter='all';
 // v3.19.0 — Lead/kundeside Idé A
+// v3.22.0 — HANDLEN ER KILDEN TIL ADRESSE/KONTAKT (se site-sync.js på serveren)
+// 1) "Adresse på handlen" på salgskortet
+function crxSiteRender(){
+  var pg=document.getElementById('page-crmp-detail');if(!pg)return;
+  var left=pg.querySelector('.crmpx-col-left');if(!left)return;
+  var el=document.getElementById('crx-site-panel');
+  var isOpp=crmpDetailEntity&&crmpDetailEntity.type==='opportunity';
+  if(!isOpp){if(el)el.style.display='none';return;}
+  if(!el){el=document.createElement('div');el.className='crmpx-panel';el.id='crx-site-panel';left.insertBefore(el,left.firstChild);}
+  el.style.display='';
+  var d=crmpDetailEntity.data||{};
+  function f(k,lbl,ph,type){var v=d['site_'+k]||'';return '<label class="crx-site-f"><span>'+lbl+'</span><input type="'+(type||'text')+'" data-crx-site="'+k+'" value="'+esc(v)+'" placeholder="'+esc(ph||'')+'"></label>';}
+  el.innerHTML='<h3><span>Adresse på handlen</span><i class="crx-site-st" id="crx-site-st"></i></h3>'
+    +f('address','Adresse',d.contact_address?'Samme som kontakt: '+d.contact_address:'Gade, nr., postnr. by')
+    +'<div class="crx-site-2">'+f('phone','Telefon på stedet',d.contact_phone||'','tel')+f('email','E-mail',d.contact_email||'','email')+'</div>'
+    +'<div class="crx-site-note">Bruges af projekt, opgaver, plan, kapacitet, testplan, tilbud og faktura. Retter du her, rettes det alle steder.</div>';
+}
+var crxSiteTimer=null;
+document.addEventListener('input',function(e){
+  var i=e.target.closest&&e.target.closest('[data-crx-site]');if(!i)return;
+  var st=document.getElementById('crx-site-st');if(st)st.textContent='Gemmer…';
+  clearTimeout(crxSiteTimer);crxSiteTimer=setTimeout(crxSiteSave,900);
+});
+document.addEventListener('focusout',function(e){if(e.target.closest&&e.target.closest('[data-crx-site]')&&crxSiteTimer){clearTimeout(crxSiteTimer);crxSiteSave();}});
+async function crxSiteSave(){
+  crxSiteTimer=null;if(!crmpDetailEntity||crmpDetailEntity.type!=='opportunity')return;
+  var body={};document.querySelectorAll('[data-crx-site]').forEach(function(i){body['site_'+i.dataset.crxSite]=i.value.trim();});
+  var r=await api('/api/crm/opportunities/'+crmpDetailEntity.id,{method:'PUT',body:JSON.stringify(body)});
+  var st=document.getElementById('crx-site-st');
+  if(r&&r.ok){Object.keys(body).forEach(function(k){crmpDetailEntity.data[k]=body[k];});if(st)st.textContent='Gemt ✓ — rettet alle steder';}
+  else if(st)st.textContent='Kunne ikke gemme';
+}
+// 2) "Book kundebesøg": vælg hvilken handel besøget hører til
+async function siteHandlerPicker(prefix,customerId){
+  var wrap=document.getElementById(prefix+'-quote-picker-wrap');if(!wrap)return;
+  var box=document.getElementById(prefix+'-opp-wrap');
+  if(!box){box=document.createElement('div');box.id=prefix+'-opp-wrap';box.style.marginTop='12px';wrap.parentNode.insertBefore(box,wrap);}
+  if(!customerId){box.innerHTML='';box.style.display='none';return;}
+  var r=await api('/api/customers/'+customerId+'/handler');var hs=(r&&r.handler)||[];
+  if(!hs.length){box.innerHTML='';box.style.display='none';return;}
+  box.style.display='';
+  var open=hs.filter(function(h){return !h.lost;});
+  box.innerHTML='<label class="form-label">Hvilken handel gælder besøget?</label><select id="'+prefix+'-opp-select" class="input"><option value="">Ingen bestemt handel</option>'
+    +hs.map(function(h){return '<option value="'+h.id+'">'+esc(h.name||('Handel #'+h.id))+(h.address?' — '+esc(h.address):'')+(h.lost?' (tabt)':'')+'</option>';}).join('')+'</select>'
+    +'<div class="crx-site-note" style="margin-top:6px">Adressen og telefonen hentes fra handlen og følger den, hvis den rettes.</div>';
+  var sel=document.getElementById(prefix+'-opp-select');
+  sel._h=hs;
+  sel.onchange=function(){var h=hs.filter(function(x){return String(x.id)===sel.value;})[0];if(!h)return;
+    var a=document.getElementById(prefix==='vb'?'visit-address':'kb-address'),p=document.getElementById(prefix==='vb'?'visit-phone':'kb-phone');
+    if(h.address&&a)a.value=h.address;if(h.phone&&p)p.value=h.phone;};
+  if(open.length===1){sel.value=String(open[0].id);sel.onchange();}
+}
+// 3) Adresse-tjek: aktive sager hvor adresserne ikke peger samme sted hen
+async function siteCheckLoad(){
+  var r=await api('/api/site-check');var items=(r&&r.items)||[];
+  var b=document.getElementById('site-check-btn');
+  if(b){b.style.display=items.length?'':'none';b.querySelector('b').textContent=items.length;}
+  return items;
+}
+var SC_SRC={handel:'Handlen',projekt:'Projektet',opgaver:'Opgaverne i planen',kontakt:'Kontaktpersonen',kunde:'Kundekortet'};
+async function siteCheckOpen(){
+  var items=await siteCheckLoad();
+  var m=document.getElementById('site-check-modal');
+  if(!m){m=document.createElement('div');m.className='mo';m.id='site-check-modal';m.innerHTML='<div class="modal"><div class="asg-head"><div class="asg-hl"><small>Adresse-tjek</small><h2>Sager med forskellige adresser</h2><div id="sc-sub" style="font-size:13px;color:#5F6B62;margin-top:3px"></div></div><button type="button" class="asg-x" aria-label="Luk" onclick="closeModal(\'site-check-modal\')">✕</button></div><div id="sc-list" class="sc-list"></div></div>';document.body.appendChild(m);
+    m.addEventListener('click',async function(e){var ok=e.target.closest('[data-sc-ok]');if(ok){var y=await api('/api/site-check/dismiss',{method:'POST',body:JSON.stringify({project_id:+ok.dataset.scOk,sig:ok.dataset.sig})});if(y&&y.ok){var it2=ok.closest('.sc-item');if(it2)it2.remove();siteCheckLoad();}return;}
+      var b=e.target.closest('[data-sc-use]');if(!b)return;b.disabled=true;b.textContent='Retter…';
+      var x=await api('/api/site-check/resolve',{method:'POST',body:JSON.stringify({opportunity_id:+b.dataset.opp,address:b.dataset.scUse})});
+      if(x&&x.ok){toast('Adressen er rettet alle steder','✓');var it=b.closest('.sc-item');if(it)it.remove();siteCheckLoad();try{loadAll();}catch(_){}}else{b.disabled=false;b.textContent='Brug denne';}});
+  }
+  document.getElementById('sc-sub').textContent=items.length?(items.length+' sag'+(items.length===1?'':'er')+' — vælg den rigtige adresse, så rettes handel, projekt, opgaver og tilbud'):'Alle aktive sager peger på samme adresse';
+  document.getElementById('sc-list').innerHTML=items.map(function(it){
+    return '<div class="sc-item"><div class="sc-h"><b>'+esc(it.name||'Sag')+'</b><span>'+esc(it.job_number||'')+'</span><a href="#" onclick="event.preventDefault();closeModal(\'site-check-modal\');openProjectDetail('+it.project_id+')">Åbn sagen</a></div>'
+      +it.candidates.map(function(c){return '<div class="sc-c"><div><div class="sc-a">'+esc(c.address)+'</div><div class="sc-s">'+c.sources.map(function(s){return SC_SRC[s]||s;}).join(' · ')+'</div></div><button type="button" class="sc-use" data-sc-use="'+esc(c.address)+'" data-opp="'+it.opportunity_id+'">Brug denne</button></div>';}).join('')+'<button type="button" class="sc-ok" data-sc-ok="'+it.project_id+'" data-sig="'+esc(it.sig)+'">Det er i orden — skjul</button></div>';
+  }).join('');
+  m.classList.add('open');
+}
+window.siteCheckOpen=siteCheckOpen;
 var CRX_IC={note:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2"/>',flow:'<path d="M4 7h11l-3-3M20 17H9l3 3"/>',deal:'<path d="M5 12l5 5L20 7"/>',sms:'<path d="M4 5h16v11H8l-4 4z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/>',bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
 function crxIcon(k,s){return '<svg viewBox="0 0 24 24" width="'+(s||16)+'" height="'+(s||16)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(CRX_IC[k]||CRX_IC.bolt)+'</svg>';}
 function crxRenderEstimate(acts){
@@ -38625,7 +38731,7 @@ function switchProjTab(name){
   if(!back){back=document.createElement('button');back.type='button';back.id='pjc-back-link';back.className='bly-segtab pjc-link';back.textContent='← Tilbage til sager';back.onclick=function(){switchPjView(pjView==='gantt'?'gantt':pjView);};document.getElementById('proj-tabs').insertBefore(back,document.getElementById('proj-tabs').children[2]);}
   back.style.display=isMain?'none':'';
 }
-async function loadPjProjects(){var r=await api('/api/projects');pjProjects=Array.isArray(r)?r:[];}
+async function loadPjProjects(){var r=await api('/api/projects');pjProjects=Array.isArray(r)?r:[];try{siteCheckLoad();}catch(_){}}
 // RUNDE AI (Martins ønske: "gør så jeg kan insnævre det endnu mere også på filtre
 // på FAGGRUPPE så jeg kan få breaked det helt ned") — samme filter-dropdown-
 // komponent (filterDropdownHTML) som Opgavepools eget faggruppe-filter allerede
