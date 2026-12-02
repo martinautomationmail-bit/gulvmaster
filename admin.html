@@ -7219,7 +7219,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.23.0 · 2026-12-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.23.1 · 2026-12-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -44702,7 +44702,7 @@ function qeTrustPreviewHtml(total){
     +'<div class="qe-tr-grid">'+items.map(function(it){return '<div class="qe-tr-card"><div class="qe-tr-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ic[it[0]]+'</svg></div><b>'+it[1]+'</b><span>'+it[2]+'</span></div>';}).join('')+'</div>'
     +(tg?'<div class="qe-tr-note">*Tidsgarantien gælder projekter over 150.000 kr. ekskl. moms og i henhold til vores tilbuds- og kontraktvilkår. Maks. 5 % af entreprisesummen.</div>':'')+'</div>';
 }
-// v2.98.2 — tilbud er som standard gyldige 6 måneder frem
+// v3.23.1 — tilbud er som standard gyldige 3 måneder frem (før 6)
 // v2.99.0 — slutdato = opstart + (højeste tal i varighed − 1) hverdage
 function qeCalcEndFromStart(){
   var st=document.getElementById('qe-start-date').value,dur=document.getElementById('qe-duration').value;
@@ -44713,7 +44713,7 @@ function qeCalcEndFromStart(){
   document.getElementById('qe-end-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 document.addEventListener('change',function(e){if(e.target&&(e.target.id==='qe-start-date'||e.target.id==='qe-duration')){qeCalcEndFromStart();if(typeof qeRecalc==='function')qeRecalc();}});
-function qeDefaultValidUntil(){var d=new Date();d.setMonth(d.getMonth()+6);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function qeDefaultValidUntil(){var d=new Date();d.setMonth(d.getMonth()+3);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function qeRenderPreview(){
   qeAdjustPreviewHeight();
   var t=qeComputeTotals();

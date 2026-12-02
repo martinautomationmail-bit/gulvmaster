@@ -27931,8 +27931,8 @@ function pdfDrawPlainNote(doc, y, html, ctx, isBottom) {
   renderRichText(doc, html, 40, y + 4, 515, { color: isBottom ? '#5B6470' : '#374151' });
   return Math.max(y + noteH + 22, (doc.y || 0) + 12);
 }
-// v2.98.2 — tilbud er som standard gyldige i 6 måneder
-function quoteDefaultValidUntil() { const d = new Date(); d.setMonth(d.getMonth() + 6); return d.toISOString().slice(0, 10); }
+// v3.23.1 — tilbud er som standard gyldige i 3 måneder (før 6)
+function quoteDefaultValidUntil() { const d = new Date(); d.setMonth(d.getMonth() + 3); return d.toISOString().slice(0, 10); }
 // v2.99.0 — varighed "5-7" → 7 (højeste tal); slutdato = opstart + (n-1) hverdage (weekender springes over)
 function quoteMaxDurationDays(txt) { const nums = String(txt || '').match(/\d+(?:[.,]\d+)?/g); if (!nums) return 0; return Math.ceil(Math.max(...nums.map(n => parseFloat(n.replace(',', '.'))))); }
 function addWorkdaysISO(startISO, workdays) {
@@ -32512,6 +32512,22 @@ async function start() {
   await recomputeProjectStatuses({ force: true }).then(r => console.log('Auto-stadier: ' + r.changed + ' sag(er) flyttet.')).catch(e => console.error('Auto-stadier fejlede:', e.message));
   await backfillProjectTaskMirrors().catch(error => console.error('Efterudfyldning af sags-opgaver fejlede:', error.message));
   await backfillCaseNumbers().catch(error => console.error('Efterudfyldning af sagsnumre fejlede:', error.message));
+  // v3.23.1 (Martin): ny standardtekst øverst i tilbud + gyldighed 3 mdr. i stedet for 6.
+  try {
+    const done = await pgOne("SELECT value FROM app_settings WHERE key='quote_topnote_v2'");
+    if (!done) {
+      const OLD = 'Tak for jeres henvendelse. Her er vores tilbud på opgaven.\nTilbuddet bygger på de oplysninger, vi har fået, og er lavet uden besigtigelse, medmindre andet er nævnt. Forventet varighed og slutdato står øverst.';
+      const NEW = 'Tak for jeres henvendelse. Her er vores tilbud på opgaven. Tilbuddet bygger på de oplysninger, vi har fået, og er lavet uden besigtigelse, medmindre andet er nævnt. Forventet varighed og slutdato står øverst i tilbuddet, når opstartsdato er aftalt.';
+      const cur = await pgOne("SELECT value FROM app_settings WHERE key='quote_top_note_default'");
+      await pool.query("INSERT INTO app_settings (key, value) VALUES ('quote_top_note_default', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [NEW]);
+      if (cur && cur.value) await pool.query("UPDATE quotes SET top_note=$1 WHERE status='draft' AND top_note=$2", [NEW, cur.value]);
+      await pool.query(`UPDATE quotes SET valid_until=to_char((substr(created_at,1,10)::date + INTERVAL '3 months'),'YYYY-MM-DD')
+        WHERE status='draft' AND valid_until ~ '^\\d{4}-\\d{2}-\\d{2}' AND created_at ~ '^\\d{4}-\\d{2}-\\d{2}'
+          AND valid_until::date > (substr(created_at,1,10)::date + INTERVAL '3 months')`);
+      await pool.query("INSERT INTO app_settings (key, value) VALUES ('quote_topnote_v2', $1) ON CONFLICT (key) DO NOTHING", [new Date().toISOString()]);
+      console.log('Tilbud: ny standardtekst øverst + gyldighed 3 mdr.');
+    }
+  } catch (e) { console.error('Tilbudstekst-opdatering fejlede:', e.message); }
   try { const n = await siteSync.fillDefaults(); if (n.length) console.log('Handel-oplysninger udfyldt fra kontaktkort: ' + n.length); } catch (e) { console.error('Udfyldning af handel-oplysninger fejlede:', e.message); }
   try {
     const { report } = await templateSync.resolveAll({ persist: true });
