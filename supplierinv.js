@@ -29,6 +29,10 @@ module.exports = function (app, d) {
         allow_bad_cert BOOLEAN DEFAULT false, enabled BOOLEAN DEFAULT true,
         state JSONB, last_sync_at TIMESTAMPTZ, last_error TEXT
       );
+      ALTER TABLE supinv_account ADD COLUMN IF NOT EXISTS oauth_email TEXT;
+      ALTER TABLE supinv_account ADD COLUMN IF NOT EXISTS oauth_refresh_enc TEXT;
+      ALTER TABLE supinv_account ADD COLUMN IF NOT EXISTS oauth_access_enc TEXT;
+      ALTER TABLE supinv_account ADD COLUMN IF NOT EXISTS oauth_expiry BIGINT;
       CREATE TABLE IF NOT EXISTS supplier_invoices (
         id SERIAL PRIMARY KEY,
         message_id TEXT NOT NULL,
@@ -172,9 +176,76 @@ module.exports = function (app, d) {
     }
     return true;
   }
+
+  // v3.25.2 — "Log ind med Google": debitor@ er en alias-adresse på en Google
+  // Workspace-konto. Programmet logger ind via Google (samme OAuth-app som
+  // Gmail-integrationen, kun læseadgang) og henter KUN mails sendt til aliasset
+  // via Gmail-søgningen to:<alias> has:attachment.
+  async function googleToken(acc) {
+    if (acc.oauth_access_enc && Number(acc.oauth_expiry) > Date.now() + 120000) return d.gDecrypt(acc.oauth_access_enc);
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: d.googleClientId(), client_secret: d.googleClientSecret(), refresh_token: d.gDecrypt(acc.oauth_refresh_enc), grant_type: 'refresh_token' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error('Google-adgangen er udløbet — log ind med Google igen (' + (j.error_description || j.error || r.status) + ')');
+    await pool.query('UPDATE supinv_account SET oauth_access_enc=$1, oauth_expiry=$2 WHERE id=1', [d.gEncrypt(j.access_token), Date.now() + Number(j.expires_in || 3600) * 1000]);
+    return j.access_token;
+  }
+  async function syncGmail(acc, opts) {
+    if (syncing) return { skipped: true };
+    syncing = true;
+    const { simpleParser } = require('mailparser');
+    let added = 0, seen = 0;
+    try {
+      const token = await googleToken(acc);
+      const st = acc.state || {};
+      const alias = String(acc.email || 'debitor@gulvmaster.dk').trim();
+      const sinceSec = st.gmailAfter ? Number(st.gmailAfter) - 86400 : Math.floor(Date.now() / 1000) - 60 * 86400;
+      const q = `to:${alias} has:attachment after:${sinceSec}`;
+      const ids = []; let pageToken = '';
+      for (let i = 0; i < 10; i++) {
+        const u = 'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=' + encodeURIComponent(q) + (pageToken ? '&pageToken=' + pageToken : '');
+        const r = await fetch(u, { headers: { Authorization: 'Bearer ' + token } });
+        const j = await r.json();
+        if (!r.ok) throw new Error('Gmail: ' + ((j.error && j.error.message) || r.status));
+        (j.messages || []).forEach(m => ids.push(m.id));
+        if (!j.nextPageToken) break; pageToken = j.nextPageToken;
+      }
+      const MAX = (opts && opts.max) || 40;
+      for (const id of ids.reverse()) {
+        if (added >= MAX) break;
+        const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/' + id + '?format=raw', { headers: { Authorization: 'Bearer ' + token } });
+        const j = await r.json(); seen++;
+        if (!r.ok || !j.raw) continue;
+        try {
+          const p = await simpleParser(Buffer.from(j.raw.replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
+          const from = (p.from && p.from.value && p.from.value[0]) || {};
+          const meta = { message_id: clip(p.messageId || ('gmail-' + id), 400), from_email: clip(from.address, 200), from_name: clip(from.name || from.address, 200), subject: clip(p.subject, 300), date: p.date || new Date() };
+          const mailText = clip((p.subject || '') + '\n' + (p.text || ''), 4000);
+          const pdfs = (p.attachments || []).filter(a => /pdf/i.test(a.contentType || '') || /\.pdf$/i.test(a.filename || ''));
+          for (let i = 0; i < pdfs.length; i++) if (await processPdf(meta, i, pdfs[i].content, clip(pdfs[i].filename || 'faktura.pdf', 200), mailText)) added++;
+        } catch (e) { console.error('Leverandørfaktura-mail kunne ikke læses:', id, e.message); }
+      }
+      const nextAfter = (added >= MAX) ? (st.gmailAfter || Math.floor(Date.now() / 1000) - 60 * 86400) : Math.floor(Date.now() / 1000);
+      await pool.query('UPDATE supinv_account SET state=$1, last_sync_at=now(), last_error=NULL WHERE id=1', [JSON.stringify(Object.assign({}, st, { gmailAfter: nextAfter }))]);
+      return { added, seen };
+    } catch (e) {
+      const msg = clip(e.message || e, 400);
+      await pool.query('UPDATE supinv_account SET last_error=$1, last_sync_at=now() WHERE id=1', [msg]);
+      throw new Error(msg);
+    } finally { syncing = false; }
+  }
+  async function saveGoogle({ email, refresh, access, expiresIn }) {
+    await pool.query(`INSERT INTO supinv_account (id, email, oauth_email, oauth_refresh_enc, oauth_access_enc, oauth_expiry, enabled, state)
+      VALUES (1, COALESCE((SELECT email FROM supinv_account WHERE id=1), 'debitor@gulvmaster.dk'), $1, $2, $3, $4, true, '{}')
+      ON CONFLICT (id) DO UPDATE SET oauth_email=$1, oauth_refresh_enc=$2, oauth_access_enc=$3, oauth_expiry=$4, enabled=true, last_error=NULL`,
+      [email, d.gEncrypt(refresh), d.gEncrypt(access), Date.now() + Number(expiresIn || 3600) * 1000]);
+    syncNow().catch(e => console.error('Leverandørfaktura-synk:', e.message));
+  }
+
   async function syncNow(opts) {
     if (syncing) return { skipped: true };
     const acc = await pgOne('SELECT * FROM supinv_account WHERE id=1');
+    if (acc && acc.oauth_refresh_enc && acc.enabled !== false) return syncGmail(acc, opts);
     if (!acc || !acc.password_enc || !acc.enabled) return { skipped: true, reason: 'not_configured' };
     syncing = true;
     const { simpleParser } = require('mailparser');
@@ -228,9 +299,19 @@ module.exports = function (app, d) {
   }
 
   // ── API ──
-  const accOut = a => a ? { email: a.email, imap_host: a.imap_host, imap_port: a.imap_port, username: a.username, has_password: !!a.password_enc, allow_bad_cert: a.allow_bad_cert, enabled: a.enabled, last_sync_at: a.last_sync_at, last_error: a.last_error } : null;
+  const accOut = a => a ? { email: a.email, imap_host: a.imap_host, imap_port: a.imap_port, username: a.username, has_password: !!(a.password_enc || a.oauth_refresh_enc), google: a.oauth_email || null, allow_bad_cert: a.allow_bad_cert, enabled: a.enabled, last_sync_at: a.last_sync_at, last_error: a.last_error } : null;
   app.get('/api/supinv/account', auth, access, asyncRoute(async (req, res) => {
     res.json({ account: accOut(await pgOne('SELECT * FROM supinv_account WHERE id=1')), categories: await getCats() });
+  }));
+  app.put('/api/supinv/alias', auth, access, asyncRoute(async (req, res) => {
+    const email = clip((req.body || {}).email || '', 200).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Skriv mailadressen' });
+    await pool.query("UPDATE supinv_account SET email=$1, state='{}' WHERE id=1", [email]);
+    res.json({ ok: true }); syncNow().catch(() => {});
+  }));
+  app.post('/api/supinv/google-disconnect', auth, access, asyncRoute(async (req, res) => {
+    await pool.query('UPDATE supinv_account SET oauth_email=NULL, oauth_refresh_enc=NULL, oauth_access_enc=NULL, oauth_expiry=NULL WHERE id=1');
+    res.json({ ok: true });
   }));
   app.put('/api/supinv/account', auth, access, asyncRoute(async (req, res) => {
     const b = req.body || {}; const cur = await pgOne('SELECT * FROM supinv_account WHERE id=1');
@@ -353,5 +434,5 @@ module.exports = function (app, d) {
     setTimeout(() => { syncNow().catch(() => {}); }, 45000);
     setInterval(() => { syncNow().catch(() => {}); }, 10 * 60 * 1000).unref();
   }
-  return { initSchema, startJobs, _test: { findMatch, caseNos, processPdf } };
+  return { initSchema, startJobs, saveGoogle, _test: { findMatch, caseNos, processPdf } };
 };

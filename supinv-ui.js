@@ -46,15 +46,24 @@ function accPill(a){
   return '<span class="si-acc"><i></i>'+esc(a.email)+' · hentet '+(a.last_sync_at?new Date(a.last_sync_at).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'}):'–')+'</span>';
 }
 function setupHtml(a){
+  var G='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg>';
+  var alias=esc((a&&a.email)||'debitor@gulvmaster.dk');
+  if(a&&a.google){
+    return '<div class="si-setup"><h3>Forbundet med Google</h3>'+
+     '<div style="font-size:14px;color:#33443A">Logget ind som <b>'+esc(a.google)+'</b>. Programmet henter kun mails sendt til adressen herunder — det sender, sletter og flytter ingen mails.</div>'+
+     '<div class="si-f"><label>Hent kun mails sendt til<input id="si-alias" value="'+alias+'"></label></div>'+
+     (a.last_error?'<div style="color:#A32D2D;font-size:13px;margin-top:10px">Sidste fejl: '+esc(a.last_error)+'</div>':'')+
+     '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="si-btn pri" data-a="savealias">Gem</button><button class="si-btn" data-a="google">'+G+' Skift Google-konto</button><button class="si-btn" data-a="gdisconnect">Afbryd</button><button class="si-btn" data-a="closesetup">Luk</button></div></div>';
+  }
   return '<div class="si-setup"><h3>Forbind debitor@gulvmaster.dk</h3>'+
-   '<div style="font-size:14px;color:#33443A">Programmet læser kun indbakken og henter PDF-fakturaer. Det sender, sletter og flytter ingen mails.</div>'+
-   '<div style="font-size:14px;color:#33443A;margin-top:8px">debitor@ er en ekstra adresse på din Google-konto, så programmet logger ind som dig og henter <b>kun</b> mails sendt til debitor@.</div>'+
-   '<ol><li>Åbn <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> logget ind som din egen Gulv Master-konto. Ser du ikke siden, skal "Totrinsbekræftelse" først slås til under Sikkerhed.</li><li>Lav en app-adgangskode med navnet "Gulv Master program" og kopiér de 16 tegn.</li><li>Udfyld herunder og tryk Forbind.</li></ol>'+
-   '<div class="si-f"><label>Din Google-konto (login)<input id="si-user" placeholder="fx martin@gulvmaster.dk" value="'+esc((a&&a.username&&a.username!==a.email)?a.username:'')+'"></label><label>App-adgangskode (16 tegn)<input id="si-pw" type="password" autocomplete="new-password" placeholder="'+(a&&a.has_password?'Gemt — skriv kun hvis den skal skiftes':'xxxx xxxx xxxx xxxx')+'"></label>'+
-   '<label>Hent kun mails sendt til<input id="si-email" value="'+esc((a&&a.email)||'debitor@gulvmaster.dk')+'"></label></div>'+
-   '<details style="margin-top:10px;font-size:13px;color:#5d584f"><summary style="cursor:pointer">Avanceret (server)</summary><div class="si-f" style="margin-top:8px"><label>IMAP-server<input id="si-host" value="'+esc((a&&a.imap_host)||'imap.gmail.com')+'"></label><label>Port<input id="si-port" value="'+esc((a&&a.imap_port)||993)+'"></label></div></details>'+
+   '<div style="font-size:14px;color:#33443A">debitor@ er en ekstra adresse på din Google-konto. Log ind med den konto — programmet får kun læseadgang og henter <b>kun</b> mails sendt til debitor@. Det sender, sletter og flytter ingen mails.</div>'+
+   '<div style="margin-top:16px"><button class="si-btn pri" data-a="google" style="display:inline-flex;align-items:center;gap:10px;padding:12px 18px;font-size:15px;background:#fff;color:#1f1f1f;border:1px solid #dadce0">'+G+'Log ind med Google</button></div>'+
    (a&&a.last_error?'<div style="color:#A32D2D;font-size:13px;margin-top:10px">Sidste fejl: '+esc(a.last_error)+'</div>':'')+
-   '<div style="margin-top:14px;display:flex;gap:8px"><button class="si-btn pri" data-a="connect">Forbind og hent fakturaer</button>'+(a&&a.has_password?'<button class="si-btn" data-a="closesetup">Luk</button>':'')+'</div></div>';
+   '<details style="margin-top:16px;font-size:13px;color:#5d584f"><summary style="cursor:pointer">Eller brug app-adgangskode i stedet</summary>'+
+   '<div class="si-f" style="margin-top:8px"><label>Din Google-konto (login)<input id="si-user" placeholder="fx martin@gulvmaster.dk" value="'+esc((a&&a.username&&a.username!==a.email)?a.username:'')+'"></label><label>App-adgangskode (16 tegn)<input id="si-pw" type="password" autocomplete="new-password" placeholder="'+(a&&a.has_password?'Gemt — skriv kun hvis den skal skiftes':'xxxx xxxx xxxx xxxx')+'"></label>'+
+   '<label>Hent kun mails sendt til<input id="si-email" value="'+alias+'"></label><label>IMAP-server<input id="si-host" value="'+esc((a&&a.imap_host)||'imap.gmail.com')+'"></label><label>Port<input id="si-port" value="'+esc((a&&a.imap_port)||993)+'"></label></div>'+
+   '<div style="margin-top:10px"><button class="si-btn" data-a="connect">Forbind med app-adgangskode</button></div></details>'+
+   (a&&a.has_password?'<div style="margin-top:14px"><button class="si-btn" data-a="closesetup">Luk</button></div>':'')+'</div>';
 }
 function rowPending(x){
   var lvl=x.match_level||0,has=!!x.match_project_id;
@@ -107,6 +116,9 @@ function bind(){
 var A={
   sync:function(){act(function(){return api('/api/supinv/sync',{method:'POST'});},function(r){return r&&r.skipped?'Hentning kører allerede':((r&&r.added)||0)+' nye fakturaer hentet';});toast('Henter fra debitor@…');},
   setup:function(){S.setup=!S.setup;render();},closesetup:function(){S.setup=false;render();},
+  google:function(){act(async function(){var r=await api('/api/supinv/google-auth-url');location.href=r.url;});},
+  savealias:function(){var v=document.getElementById('si-alias').value;act(async function(){await api('/api/supinv/alias',{method:'PUT',body:{email:v}});S.setup=false;},'Gemt — henter fakturaer');},
+  gdisconnect:function(){if(!confirm('Afbryd forbindelsen til Google?'))return;act(async function(){await api('/api/supinv/google-disconnect',{method:'POST',body:{}});},'Afbrudt');},
   connect:function(){var body={email:document.getElementById('si-email').value,username:(document.getElementById('si-user')||{}).value||'',password:document.getElementById('si-pw').value,imap_host:document.getElementById('si-host').value,imap_port:document.getElementById('si-port').value};
     act(async function(){var r=await api('/api/supinv/account',{method:'PUT',body:body});S.setup=false;return r;},'Forbundet — fakturaerne hentes nu i baggrunden');},
   upload:function(){var i=document.createElement('input');i.type='file';i.accept='application/pdf';i.multiple=true;i.onchange=async function(){var fs=[].slice.call(i.files);toast('Læser '+fs.length+' PDF…');

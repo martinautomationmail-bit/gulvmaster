@@ -12681,7 +12681,7 @@ app.get('/api/gmail/oauth-callback', asyncRoute(async (req, res) => {
   if (!code || !state) return fail('Mangler code/state fra Google');
   let payload;
   try { payload = jwt.verify(state, JWT_SECRET); } catch (e) { return fail('Ugyldigt eller udløbet state — prøv at forbinde igen'); }
-  if (!payload || payload.purpose !== 'gmail_oauth') return fail('Ugyldigt state');
+  if (!payload || (payload.purpose !== 'gmail_oauth' && payload.purpose !== 'supinv_oauth')) return fail('Ugyldigt state');
 
   const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -12703,6 +12703,11 @@ app.get('/api/gmail/oauth-callback', asyncRoute(async (req, res) => {
   }
   const userinfoResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: 'Bearer ' + tokenData.access_token } });
   const userinfo = await userinfoResp.json().catch(() => ({}));
+  if (payload.purpose === 'supinv_oauth') {
+    await supinv.saveGoogle({ email: userinfo.email || null, refresh: tokenData.refresh_token, access: tokenData.access_token, expiresIn: tokenData.expires_in });
+    await logSystemEvent('supinv', 'info', 'Leverandørfakturaer forbundet via Google: ' + (userinfo.email || '?'));
+    return res.redirect('/admin#supinv');
+  }
 
   await pool.query(`
     INSERT INTO gmail_connection (id, email, access_token_enc, refresh_token_enc, token_expiry, connected_by, connected_at, last_synced_at, last_sync_error)
@@ -31552,7 +31557,14 @@ const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelA
 require('./home')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages }); // v3.6.0 forside 2.0
 app.get('/rework-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'rework-ui.js')); });
 app.get('/home-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'home-ui.js')); });
-const supinv = require('./supplierinv')(app, { pool, pgOne, auth, panelAccess, asyncRoute, storedFileUrl, aiCallModelWithTools, projectQuotes, costAllocQuoteId, enc: mailbox._test.enc, dec: mailbox._test.dec });
+const supinv = require('./supplierinv')(app, { pool, pgOne, auth, panelAccess, asyncRoute, storedFileUrl, aiCallModelWithTools, projectQuotes, costAllocQuoteId, enc: mailbox._test.enc, dec: mailbox._test.dec, gEncrypt: gmailEncrypt, gDecrypt: gmailDecrypt, googleClientId: () => GOOGLE_CLIENT_ID, googleClientSecret: () => GOOGLE_CLIENT_SECRET });
+// v3.25.2 — Leverandørfakturaer: "Log ind med Google" (samme OAuth-app og callback som Gmail-integrationen).
+app.get('/api/supinv/google-auth-url', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  if (!gmailIsConfigured()) return res.status(400).json({ error: 'Google-login er ikke sat op på serveren' });
+  const state = jwt.sign({ purpose: 'supinv_oauth', uid: req.user.id }, JWT_SECRET, { expiresIn: '10m' });
+  const params = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: gmailRedirectUri(req), response_type: 'code', scope: GMAIL_SCOPES, access_type: 'offline', prompt: 'consent select_account', state });
+  res.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString() });
+}));
 app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'supinv-ui.js')); });
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
 app.get('/navb-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'navb-ui.js')); });
