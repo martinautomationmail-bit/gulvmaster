@@ -1,6 +1,6 @@
 {
   "name": "gulvmaster-postgres-portal",
-  "version": "3.24.2",
+  "version": "3.25.0",
   "description": "Gulv Master Employee & Planning Portal — Render Postgres edition (native SQLite migration reader)",
   "main": "server.js",
   "scripts": {

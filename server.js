@@ -30394,185 +30394,214 @@ app.get(/^\/ny-kunde$/i, asyncRoute(async (req, res) => {
     "SELECT label, options FROM crm_custom_fields WHERE entity_type='opportunity' AND key='projekt_type' LIMIT 1"
   );
   const projektTypeOptions = projektTypeDef && Array.isArray(projektTypeDef.options) ? projektTypeDef.options : [];
-  const html = `<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bliv kunde hos ${esc(company.name)}</title>
+  // v3.25.0 — nyt design (Martins valg "A · Trin for trin"): tre korte trin med
+  // store knapper — 1) hvad skal laves (Projekt Type som fliser), 2) billeder +
+  // kort beskrivelse, 3) kontaktoplysninger. Samme felter, samme validering og
+  // samme endpoints som før (/api/public/ny-kunde-lead + upload-photo, honeypot).
+  const ptIcon = (o) => {
+    const s = String(o || '').toLowerCase();
+    const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    if (/slib|behandl|lak|olie/.test(s)) return P('<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>');
+    if (/mal/.test(s)) return P('<path d="M4 4h12v5H4z"/><path d="M16 6h3v5l-7 2v3"/><rect x="10.5" y="16" width="3" height="5" rx="1"/>');
+    if (/tæppe|tæpper|vinyl|lvt/.test(s)) return P('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 15h18"/>');
+    if (/renov|enterprise|total|bad|køkken|tømrer|byg/.test(s)) return P('<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>');
+    if (/lægn|gulv|parket|plank|sildeben/.test(s)) return P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>');
+    return P('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>');
+  };
+  const hasPT = projektTypeOptions.length > 0;
+  const steps = hasPT ? 3 : 2;
+  const html = `<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Få et tilbud · ${esc(company.name)}</title>
+<meta name="theme-color" content="#F9F7F2">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing:border-box; }
-  body{font-family:'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#F4F6FB;color:#111318;margin:0;padding:24px 16px 60px}
-  .wrap{max-width:560px;margin:0 auto}
-  .card{background:#fff;border-radius:16px;padding:24px 22px;box-shadow:0 8px 30px rgba(15,17,24,.08);margin-bottom:16px}
-  .doc-top{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid #EEF0F3;margin-bottom:18px}
-  .company-logo-lg{max-width:200px;max-height:72px;object-fit:contain}
-  .company-name-fallback{font-size:18px;font-weight:900;font-family:'Barlow Condensed',sans-serif}
-  .intro-box{background:#F5F5FF;border:2px solid #C7D2FE;border-radius:14px;padding:16px 18px;margin-bottom:18px}
-  .intro-eyebrow{font-size:10px;font-weight:700;color:#4F46E5;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
-  .intro-text{font-size:15px;font-weight:700;color:#3730A3;line-height:1.5}
-  label{display:block;font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.03em;margin:14px 0 6px}
-  input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;border:1px solid #E5E7EB;border-radius:10px;padding:12px 14px;font-size:14.5px;font-family:inherit}
-  textarea{resize:vertical;min-height:80px}
-  /* RETTET (okt. 2026, Martin: "Ret knappens stil ved projek type til billy
-     style") — select-dropdownen (Projekt Type) manglede helt sin egen styling
-     og faldt derfor tilbage til browserens grimme standardudseende, mens alle
-     andre felter på siden allerede var pænt formaterede — rettet ved at lade
-     select'en dele samme ramme/radius/padding som input-felterne ovenfor, plus
-     en ensartet, selvtegnet pil (appearance:none fjerner browserens egen) så
-     den ser ud som et rigtigt, konsistent valg-felt i stedet for et løst,
-     uensartet element. Sig endelig til hvis du mente noget andet specifikt
-     med "billy style" — så retter jeg til.*/
-  select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%234F46E5'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px;padding-right:38px;cursor:pointer;color:#111318}
-  select:invalid{color:#9CA3AF}
-  .req{color:#DC2626}
-  .hint{font-size:11.5px;color:#9CA3AF;margin-top:6px}
+  :root{--g:#003509;--gl:#eef5f0;--bg:#F9F7F2;--tx:#0a0a0a;--tx2:#6f7785;--bd:rgba(0,53,9,.1);--bd2:rgba(0,53,9,.18)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 'DM Sans',-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  .wrap{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+  .top{display:flex;align-items:center;gap:12px;min-height:44px}
+  .logo{max-height:40px;max-width:170px;object-fit:contain}
+  .logo-txt{font:900 22px/1 'Barlow Condensed',Arial,sans-serif;color:var(--g)}
+  .back{margin-left:auto;display:flex;align-items:center;gap:4px;border:0;background:none;font:inherit;font-weight:500;color:var(--g);padding:8px 0;cursor:pointer;visibility:hidden}
+  .back.on{visibility:visible}
+  .back svg{width:18px;height:18px}
+  .bar{display:flex;gap:6px;margin:14px 0 22px}
+  .bar span{flex:1;height:5px;border-radius:3px;background:var(--bd);transition:background .25s}
+  .bar span.on{background:var(--g)}
+  .step{display:none;flex:1;flex-direction:column;animation:in .25s ease}
+  .step.on{display:flex}
+  @keyframes in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+  .eyebrow{font-size:13px;font-weight:500;color:var(--tx2);margin-bottom:4px}
+  h1{font:900 38px/1 'Barlow Condensed',Arial,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+  .sub{color:var(--tx2);margin:0 0 20px;font-size:15px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:#fff;border:1.5px solid var(--bd);border-radius:16px;padding:18px 10px 14px;text-align:center;font:inherit;font-weight:500;font-size:15px;color:var(--tx);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:112px;justify-content:center;transition:border-color .15s,background .15s}
+  .tile svg{width:30px;height:30px;color:var(--g)}
+  .tile.on{border:2px solid var(--g);background:var(--gl)}
+  .tile:active{transform:scale(.98)}
+  .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ph{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#ebe6da}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .ph .rm{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;background:rgba(10,10,10,.6);color:#fff;border:0;font-size:14px;line-height:1;cursor:pointer}
+  .ph .spin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(249,247,242,.75);font-size:12px;font-weight:700;color:var(--g)}
+  .add{aspect-ratio:1;border:2px dashed var(--g);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--g);font-size:13px;font-weight:500;cursor:pointer;background:#fff}
+  .add svg{width:28px;height:28px}
+  .add input{display:none}
+  .photos.empty{grid-template-columns:1fr}
+  .photos.empty .add{aspect-ratio:auto;padding:30px 12px;font-size:15px}
+  label.l{display:block;font-size:14px;font-weight:500;margin:16px 0 6px}
+  label.l .opt{color:var(--tx2);font-weight:400}
+  input[type=text],input[type=tel],input[type=email],textarea{width:100%;border:1.5px solid var(--bd2);background:#fff;border-radius:14px;padding:14px 15px;font:inherit;font-size:16px;color:var(--tx);outline:0;transition:border-color .15s}
+  input:focus,textarea:focus{border-color:var(--g)}
+  textarea{resize:vertical;min-height:96px}
+  .hint{font-size:13px;color:var(--tx2);margin-top:8px}
+  .grow{flex:1;min-height:20px}
+  .next{width:100%;border:0;border-radius:14px;background:var(--g);color:#F9F7F2;font:inherit;font-weight:700;font-size:17px;padding:17px;cursor:pointer;margin-top:18px;transition:opacity .15s}
+  .next:disabled{opacity:.35;cursor:default}
+  .err{background:#fdecec;color:#a32d2d;border-radius:12px;padding:11px 14px;font-size:14px;margin-top:12px;display:none}
+  .err.on{display:block}
   .hp-field{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden}
-  /* NYT (okt. 2026, Martin: "Kunden SKAL uploade billeder og have mulighed for
-     at uploade flere ... De kan ikke trykke send uden") — samme visuelle
-     upload-knap/miniature-grid som /svar/:token allerede bruger (genbrugt
-     ordret, se CSS-klasserne dér), så det føles som ét sammenhængende system
-     og ikke et andet, mindre poleret flow. */
-  .upload-btn{display:block;width:100%;text-align:center;border:2px dashed #C7D2FE;background:#F9FAFF;border-radius:12px;padding:16px;font-size:13.5px;font-weight:700;color:#4F46E5;cursor:pointer}
-  .upload-btn input{display:none}
-  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:12px}
-  .photo-thumb{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#F1F5F9}
-  .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .photo-thumb .rm{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(17,19,24,.65);color:#fff;border:0;font-size:13px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
-  .photo-thumb .spin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);font-size:11px;font-weight:700;color:#4F46E5}
-  .send-btn{width:100%;margin-top:18px;background:#4F46E5;color:#fff;border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(79,70,229,.35)}
-  .send-btn:disabled{opacity:.55;box-shadow:none;cursor:default}
-  .err-box{background:#FEF2F2;border:1px solid #FCA5A5;color:#B91C1C;border-radius:12px;padding:12px 14px;font-size:13px;margin-top:14px;display:none}
-  .err-box.show{display:block}
-  .thanks-box{background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D;border-radius:12px;padding:20px 18px;text-align:center;display:none}
-  .thanks-box.show{display:block}
-  .thanks-box h2{margin:0 0 6px;font-size:17px}
-  .thanks-box p{margin:0;font-size:13.5px;line-height:1.5}
-  .pagefooter{max-width:560px;margin:0 auto;text-align:center;font-size:11px;color:#9CA3AF;padding:6px 8px 0}
+  .done{text-align:center;justify-content:center}
+  .done .ok{width:76px;height:76px;border-radius:50%;background:var(--g);color:#F9F7F2;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+  .done .ok svg{width:38px;height:38px}
+  .foot{text-align:center;font-size:12px;color:var(--tx2);margin-top:18px}
+  .foot a{color:inherit}
 </style></head><body><div class="wrap">
-<div class="card" id="form-card">
-  <div class="doc-top">
-    ${company.logoUrl ? `<img class="company-logo-lg" src="${esc(company.logoUrl)}" alt="${esc(company.name)}">` : `<div class="company-name-fallback">${esc(company.name)}</div>`}
-  </div>
-  <div class="intro-box">
-    <div class="intro-eyebrow">Bliv kunde</div>
-    <div class="intro-text">Udfyld dine oplysninger herunder, så kontakter vi dig hurtigst muligt angående din opgave.</div>
-  </div>
-  <label for="f-name">Navn <span class="req">*</span></label>
-  <input type="text" id="f-name" placeholder="Dit fulde navn">
-  <label for="f-phone">Telefon</label>
-  <input type="tel" id="f-phone" placeholder="Dit telefonnummer">
-  <label for="f-email">Email</label>
-  <input type="email" id="f-email" placeholder="Din emailadresse">
-  <div class="hint">Udfyld mindst ét af telefon eller email, så vi kan kontakte dig.</div>
-  <label for="f-address">Adresse</label>
-  <input type="text" id="f-address" placeholder="Adresse for opgaven (valgfrit)">
-  ${projektTypeOptions.length ? `<label for="f-projekt-type">${esc(projektTypeDef.label || 'Projekt Type')} <span class="req">*</span></label>
-  <select id="f-projekt-type"><option value="">— Vælg —</option>${projektTypeOptions.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>` : ''}
-  <label for="f-note">Hvad drejer det sig om?</label>
-  <textarea id="f-note" placeholder="Kort beskrivelse af opgaven (valgfrit)"></textarea>
-  <label>Billeder af opgaven <span class="req">*</span></label>
-  <label class="upload-btn" id="upload-label">📷 Tryk for at vælge billeder (du kan vælge flere ad gangen)
-    <input type="file" id="file-input" accept="image/*" multiple>
-  </label>
-  <div class="hint">Mindst ét billede er påkrævet, så vi bedre kan forberede os på opgaven.</div>
-  <div class="photo-grid" id="photo-grid"></div>
-  <div class="hp-field" aria-hidden="true"><label for="f-website">Website</label><input type="text" id="f-website" tabindex="-1" autocomplete="off"></div>
-  <button type="button" class="send-btn" id="send-btn" disabled>Send</button>
-  <div class="err-box" id="err-box"></div>
-  <div class="thanks-box" id="thanks-box"><h2>✓ Tak!</h2><p>Vi har modtaget dine oplysninger og kontakter dig hurtigst muligt.</p></div>
+<div class="top">
+  ${company.logoUrl ? `<img class="logo" src="${esc(company.logoUrl)}" alt="${esc(company.name)}">` : `<div class="logo-txt">${esc(company.name)}</div>`}
+  <button type="button" class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>Tilbage</button>
 </div>
-<div class="pagefooter">${esc(company.name)}${company.phone ? ' · ' + esc(company.phone) : ''}</div>
+<div class="bar" id="bar">${Array.from({ length: steps }, (_, i) => `<span${i === 0 ? ' class="on"' : ''}></span>`).join('')}</div>
+
+${hasPT ? `<section class="step on" data-step="type">
+  <div class="eyebrow">Trin 1 af ${steps}</div>
+  <h1>Hvad skal vi hjælpe med?</h1>
+  <p class="sub">Vælg det, der passer bedst.</p>
+  <div class="tiles">${projektTypeOptions.map(o => `<button type="button" class="tile" data-pt="${esc(o)}">${ptIcon(o)}<span>${esc(o)}</span></button>`).join('')}</div>
+  <div class="grow"></div>
+  <button type="button" class="next" data-next disabled>Næste</button>
+</section>` : ''}
+
+<section class="step${hasPT ? '' : ' on'}" data-step="photos">
+  <div class="eyebrow">Trin ${hasPT ? 2 : 1} af ${steps}</div>
+  <h1>Vis os opgaven</h1>
+  <p class="sub">Et par billeder giver det bedste tilbud — fx hele rummet og et tæt på.</p>
+  <div class="photos empty" id="photos">
+    <label class="add" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="add-txt">Tag eller vælg billeder</span><input type="file" id="file-input" accept="image/*" multiple></label>
+  </div>
+  <label class="l" for="f-note">Fortæl kort om opgaven <span class="opt">(valgfrit)</span></label>
+  <textarea id="f-note" placeholder="Fx ca. 60 m² stuegulv i eg, der skal slibes og lakeres"></textarea>
+  <div class="grow"></div>
+  <button type="button" class="next" data-next id="photos-next" disabled>Næste</button>
+</section>
+
+<section class="step" data-step="contact">
+  <div class="eyebrow">Trin ${steps} af ${steps}</div>
+  <h1>Hvor kan vi fange dig?</h1>
+  <p class="sub">Så kontakter vi dig hurtigst muligt om opgaven.</p>
+  <label class="l" for="f-name">Navn</label>
+  <input type="text" id="f-name" autocomplete="name" placeholder="Dit fulde navn">
+  <label class="l" for="f-phone">Telefon</label>
+  <input type="tel" id="f-phone" autocomplete="tel" inputmode="tel" placeholder="12 34 56 78">
+  <label class="l" for="f-email">E-mail</label>
+  <input type="email" id="f-email" autocomplete="email" placeholder="navn@mail.dk">
+  <div class="hint">Telefon eller e-mail er nok.</div>
+  <label class="l" for="f-address">Adresse for opgaven <span class="opt">(valgfrit)</span></label>
+  <input type="text" id="f-address" autocomplete="street-address" placeholder="Vej, nr., postnr. og by">
+  <div class="hp-field" aria-hidden="true"><label for="f-website">Website</label><input type="text" id="f-website" tabindex="-1" autocomplete="off"></div>
+  <div class="err" id="err-box"></div>
+  <div class="grow"></div>
+  <button type="button" class="next" id="send-btn">Send</button>
+</section>
+
+<section class="step done" data-step="done">
+  <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+  <h1>Tak!</h1>
+  <p class="sub">Vi har fået dine oplysninger og billeder og kontakter dig hurtigst muligt.</p>
+</section>
+
+<div class="foot">${esc(company.name)}${company.phone ? ` · <a href="tel:${esc(String(company.phone).replace(/\s/g, ''))}">${esc(company.phone)}</a>` : ''}</div>
 </div>
 <script>
 (function(){
-  // NYT (okt. 2026, Martin: "Kunden SKAL uploade billeder og have mulighed
-  // for at uploade flere ... De kan ikke trykke send uden") — samme
-  // upload-ét-ad-gangen-mønster som /svar/:token (skånsomt for mobil-
-  // forbindelser), men mod den nye, kunde-uafhængige stagings-rute
-  // (/api/public/ny-kunde-lead/upload-photo), da der endnu ikke findes nogen
-  // kunde at knytte billederne til på dette tidspunkt. "Send"-knappen starter
-  // disabled (se disabled-attributten i HTML'en) og først når mindst ét
-  // billede er færdig-uploadet, aktiveres den — og tjekkes IGEN server-side i
-  // selve /api/public/ny-kunde-lead, så den heller ikke kan omgås.
-  var photoUrls=[];
-  var grid=document.getElementById('photo-grid');
-  var sendBtnEl=document.getElementById('send-btn');
-  function updateSendBtnState(){ sendBtnEl.disabled=photoUrls.length===0; }
+  var order=[].slice.call(document.querySelectorAll('.step')).map(function(s){return s.dataset.step;});
+  var cur=0,projektType='',photoUrls=[],pending=0;
+  var bar=[].slice.call(document.querySelectorAll('#bar span'));
+  var backBtn=document.getElementById('back');
+  function show(i){
+    cur=i;
+    document.querySelectorAll('.step').forEach(function(s){s.classList.toggle('on',s.dataset.step===order[i]);});
+    bar.forEach(function(b,k){b.classList.toggle('on',k<=i);});
+    var done=order[i]==='done';
+    document.getElementById('bar').style.visibility=done?'hidden':'';
+    backBtn.classList.toggle('on',i>0&&!done);
+    window.scrollTo(0,0);
+  }
+  backBtn.addEventListener('click',function(){if(cur>0)show(cur-1);});
+  document.querySelectorAll('[data-next]').forEach(function(b){b.addEventListener('click',function(){if(!b.disabled)show(cur+1);});});
+  document.querySelectorAll('.tile').forEach(function(t){t.addEventListener('click',function(){
+    document.querySelectorAll('.tile').forEach(function(x){x.classList.remove('on');});
+    t.classList.add('on');projektType=t.dataset.pt;
+    var nb=t.closest('.step').querySelector('[data-next]');nb.disabled=false;
+    setTimeout(function(){show(cur+1);},220);
+  });});
+  var grid=document.getElementById('photos'),add=document.getElementById('add'),photosNext=document.getElementById('photos-next');
+  function refresh(){
+    var n=grid.querySelectorAll('.ph').length;
+    grid.classList.toggle('empty',n===0);
+    document.getElementById('add-txt').textContent=n?'Tilføj flere':'Tag eller vælg billeder';
+    photosNext.disabled=photoUrls.length===0||pending>0;
+    photosNext.textContent=pending>0?'Uploader billeder…':'Næste';
+  }
   document.getElementById('file-input').addEventListener('change',function(e){
-    var files=Array.prototype.slice.call(e.target.files||[]);
-    files.forEach(uploadOne);
-    e.target.value='';
+    var files=[].slice.call(e.target.files||[]);files.forEach(uploadOne);e.target.value='';
   });
   function uploadOne(file){
-    var cell=document.createElement('div');
-    cell.className='photo-thumb';
-    var previewUrl=URL.createObjectURL(file);
-    cell.innerHTML='<img src="'+previewUrl+'"><div class="spin">Uploader…</div>';
-    grid.appendChild(cell);
+    var cell=document.createElement('div');cell.className='ph';
+    cell.innerHTML='<img src="'+URL.createObjectURL(file)+'" alt=""><div class="spin">Uploader…</div>';
+    grid.insertBefore(cell,add);pending++;refresh();
     var reader=new FileReader();
     reader.onload=function(){
-      fetch('/api/public/ny-kunde-lead/upload-photo',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({image:reader.result})
-      }).then(function(r){return r.json();}).then(function(d){
-        var spin=cell.querySelector('.spin');
+      fetch('/api/public/ny-kunde-lead/upload-photo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:reader.result})})
+      .then(function(r){return r.json();}).then(function(d){
+        pending--;var spin=cell.querySelector('.spin');
         if(d&&d.ok){
-          photoUrls.push(d.url);
-          if(spin)spin.remove();
-          var rm=document.createElement('button');
-          rm.type='button';rm.className='rm';rm.textContent='✕';
-          rm.addEventListener('click',function(){
-            var i=photoUrls.indexOf(d.url);if(i>-1)photoUrls.splice(i,1);
-            cell.remove();
-            updateSendBtnState();
-          });
+          photoUrls.push(d.url);if(spin)spin.remove();
+          var rm=document.createElement('button');rm.type='button';rm.className='rm';rm.setAttribute('aria-label','Fjern billede');rm.textContent='✕';
+          rm.addEventListener('click',function(){var i=photoUrls.indexOf(d.url);if(i>-1)photoUrls.splice(i,1);cell.remove();refresh();});
           cell.appendChild(rm);
-          updateSendBtnState();
-        } else {
-          if(spin){spin.textContent='Fejlede';spin.style.color='#B91C1C';}
-        }
-      }).catch(function(){
-        var spin=cell.querySelector('.spin');
-        if(spin){spin.textContent='Fejlede';spin.style.color='#B91C1C';}
-      });
+        } else if(spin){spin.textContent='Fejlede';spin.style.color='#a32d2d';setTimeout(function(){cell.remove();refresh();},2500);}
+        refresh();
+      }).catch(function(){pending--;var spin=cell.querySelector('.spin');if(spin){spin.textContent='Fejlede';spin.style.color='#a32d2d';}setTimeout(function(){cell.remove();refresh();},2500);refresh();});
     };
     reader.readAsDataURL(file);
   }
-  sendBtnEl.addEventListener('click',function(){
-    var btn=this;
+  var sendBtn=document.getElementById('send-btn'),errBox=document.getElementById('err-box');
+  function err(m){errBox.textContent=m;errBox.classList.add('on');}
+  ['f-name','f-phone','f-email'].forEach(function(id){document.getElementById(id).addEventListener('input',function(){errBox.classList.remove('on');});});
+  sendBtn.addEventListener('click',function(){
     var name=document.getElementById('f-name').value.trim();
     var phone=document.getElementById('f-phone').value.trim();
     var email=document.getElementById('f-email').value.trim();
     var address=document.getElementById('f-address').value.trim();
     var note=document.getElementById('f-note').value.trim();
     var website=document.getElementById('f-website').value;
-    var projektTypeField=document.getElementById('f-projekt-type');
-    var projektType=projektTypeField?projektTypeField.value:'';
-    var errBox=document.getElementById('err-box');
-    errBox.classList.remove('show');
-    if(!name){errBox.textContent='Skriv dit navn.';errBox.classList.add('show');return;}
-    if(!phone&&!email){errBox.textContent='Udfyld mindst ét af telefon eller email.';errBox.classList.add('show');return;}
-    if(projektTypeField&&!projektType){errBox.textContent='Vælg venligst projekt type.';errBox.classList.add('show');return;}
-    if(photoUrls.length===0){errBox.textContent='Upload mindst ét billede af opgaven.';errBox.classList.add('show');return;}
-    btn.disabled=true;btn.textContent='Sender…';
-    var customFields=projektTypeField?{projekt_type:projektType}:{};
-    fetch('/api/public/ny-kunde-lead',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:name,phone:phone,email:email,address:address,note:note,website:website,custom_fields:customFields,photo_urls:photoUrls})
+    errBox.classList.remove('on');
+    if(!name){err('Skriv dit navn.');return;}
+    if(!phone&&!email){err('Skriv telefon eller e-mail, så vi kan kontakte dig.');return;}
+    if(order.indexOf('type')>-1&&!projektType){show(0);return;}
+    if(photoUrls.length===0){show(order.indexOf('photos'));return;}
+    sendBtn.disabled=true;sendBtn.textContent='Sender…';
+    fetch('/api/public/ny-kunde-lead',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name,phone:phone,email:email,address:address,note:note,website:website,custom_fields:projektType?{projekt_type:projektType}:{},photo_urls:photoUrls})
     }).then(function(r){return r.json();}).then(function(d){
-      if(d&&d.ok){
-        document.getElementById('form-card').querySelectorAll('label,input,select,textarea,.send-btn,.intro-box,.hint,.photo-grid').forEach(function(el){el.style.display='none';});
-        document.getElementById('thanks-box').classList.add('show');
-      } else {
-        btn.disabled=false;btn.textContent='Send';
-        errBox.textContent=(d&&d.error)||'Kunne ikke sende — prøv igen';
-        errBox.classList.add('show');
-      }
-    }).catch(function(){
-      btn.disabled=false;btn.textContent='Send';
-      errBox.textContent='Netværksfejl — prøv igen';
-      errBox.classList.add('show');
-    });
+      if(d&&d.ok){show(order.indexOf('done'));}
+      else{sendBtn.disabled=false;sendBtn.textContent='Send';err((d&&d.error)||'Kunne ikke sende. Prøv igen.');}
+    }).catch(function(){sendBtn.disabled=false;sendBtn.textContent='Send';err('Ingen forbindelse. Prøv igen.');});
   });
 })();
 </script>
