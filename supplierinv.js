@@ -198,6 +198,14 @@ module.exports = function (app, d) {
           if (m && m.source) {
             try {
               const p = await simpleParser(m.source);
+              // v3.25.1 — debitor@ er en alias-adresse på en almindelig Google-konto:
+              // programmet logger ind som kontoen, men tager KUN mails, der er sendt
+              // til alias-adressen (To/Cc/Delivered-To/X-Original-To i headerne).
+              if (acc.username && acc.email && acc.username.toLowerCase() !== acc.email.toLowerCase()) {
+                const raw = m.source.toString('utf8');
+                const hdr = raw.slice(0, Math.max(0, raw.search(/\r?\n\r?\n/)) || 20000).toLowerCase();
+                if (!hdr.includes(acc.email.toLowerCase())) { lastDone = Number(uid); continue; }
+              }
               const from = (p.from && p.from.value && p.from.value[0]) || {};
               const meta = { message_id: clip(p.messageId || ('uid-' + mb.uidValidity + '-' + uid), 400), from_email: clip(from.address, 200), from_name: clip(from.name || from.address, 200), subject: clip(p.subject, 300), date: p.date || new Date() };
               const mailText = clip((p.subject || '') + '\n' + (p.text || ''), 4000);
@@ -229,9 +237,9 @@ module.exports = function (app, d) {
     const email = clip(b.email || 'debitor@gulvmaster.dk', 200).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Skriv mailadressen' });
     if (!b.password && !(cur && cur.password_enc)) return res.status(400).json({ error: 'Skriv adgangskoden til mailkontoen' });
-    const host = clip(b.imap_host || 'mail.gulvmaster.dk', 200).trim(), port = Number(b.imap_port) || 993;
+    const host = clip(b.imap_host || 'imap.gmail.com', 200).trim(), port = Number(b.imap_port) || 993;
     const pw = b.password ? enc(String(b.password).replace(/\s+/g, '')) : cur.password_enc;
-    const test = { email, imap_host: host, imap_port: port, username: clip(b.username || email, 200), password_enc: pw, allow_bad_cert: !!b.allow_bad_cert };
+    const test = { email, imap_host: host, imap_port: port, username: clip(String(b.username || '').trim().toLowerCase() || email, 200), password_enc: pw, allow_bad_cert: !!b.allow_bad_cert };
     try { const c = imapClient(test); await c.connect(); await c.status('INBOX', { messages: true }); await c.logout(); }
     catch (e) { return res.status(400).json({ error: 'Kunne ikke logge ind på mailen: ' + clip(e.responseText || e.message, 200) }); }
     await pool.query(`INSERT INTO supinv_account (id, email, imap_host, imap_port, username, password_enc, allow_bad_cert, enabled) VALUES (1,$1,$2,$3,$4,$5,$6,true)
