@@ -7150,7 +7150,8 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
       <!-- v3.0.0 — Samtaler (tråde pr. kunde, som i Arkitekt-portalen) er nu standard; den gamle mailvisning ligger under "Alle mails" -->
       <div class="navdrop-menu">
         <a class="navdrop-item" href="#mail-inbox" data-page="mail-inbox">💬 Samtaler</a>
-        <a class="navdrop-item" href="#mail" data-page="mail">📥 Alle mails, mapper og skabeloner</a>
+        <a class="navdrop-item" href="#mail/planlagt" data-page="mail" data-mailtab-jump="planlagt">🕒 Planlagt</a>
+        <a class="navdrop-item" href="#mail/signaturer" data-page="mail" data-mailtab-jump="signaturer">✍️ Signaturer</a>
       </div>
     </div>
 
@@ -7221,7 +7222,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.26.0 · 2026-12-03</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.26.1 · 2026-12-03</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -7705,11 +7706,11 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
 <section class="page" id="page-mail-inbox"></section>
 <section class="page" id="page-mail">
   <div class="bly-pagehead">
-    <div><h2>✉️ Mails</h2><div class="sub">Skriv, send og se alle mails til leads, handler og kunder — ét sted. Modtaget/Ulæste hentes direkte fra jeres forbundne Gmail-postkasse.</div></div>
+    <div><h2 id="mail-page-title">🕒 Planlagte mails</h2><div class="sub" id="mail-page-sub">Mails der er sat til at blive sendt senere.</div></div>
     <button class="nb blue" id="mail-compose-btn" type="button">✍️ Skriv ny mail</button>
   </div>
 
-  <div class="bly-segtabs" id="mail-tabs">
+  <div class="bly-segtabs" id="mail-tabs" style="display:none">
     <button class="bly-segtab active" data-mailtab="modtaget" type="button">📥 Modtaget</button>
     <button class="bly-segtab" data-mailtab="sendt" type="button">📤 Sendt</button>
     <button class="bly-segtab" data-mailtab="ulaest" type="button">🔵 Ulæste</button>
@@ -14705,7 +14706,7 @@ function mailOpenEmojiPicker(anchorBtn,editable){
 // indlæses før/efter dette afsnit forskelligt afhængigt af hvilken side man
 // åbner appen på).
 // ══════════════════════════════════════════════════════════════
-var mailState={tab:'modtaget',folderFilter:'',search:'',messages:[],offset:0,limit:60,folders:[],signatures:[],templates:[],compose:{attachments:[],customerId:null,leadId:null,opportunityId:null,bulk:null}};
+var mailState={tab:'planlagt',folderFilter:'',search:'',messages:[],offset:0,limit:60,folders:[],signatures:[],templates:[],compose:{attachments:[],customerId:null,leadId:null,opportunityId:null,bulk:null}};
 var mailDetailCurrent=null,mailBound=false,mailComposeBound=false,mailSearchDebounce=null,mailEditingSigId=null;
 var MAIL_TAB_BOX={modtaget:'received',sendt:'sent',ulaest:'unread',planlagt:'scheduled'};
 // RUNDE CU — kompose-modulets ÉN-GANGS-opsætning (værktøjslinje, modal-
@@ -14761,12 +14762,19 @@ async function mailInit(){
   mailRefreshUnreadBadge();
 }
 function switchMailTab(name,skipHash){
-  if(!MAIL_TAB_BOX.hasOwnProperty(name)&&name!=='signaturer')name='modtaget';
+  // v3.26.1 (Martin: "FJERN Modtaget/Sendt/Ulæste … 2 Planlagt/Signaturer i menuen og selvf. Samtaler") —
+  // indbakke/sendt/ulæste ligger nu kun i Samtaler; denne side viser kun Planlagt eller Signaturer.
+  if(name!=='signaturer')name='planlagt';
+  var tt=document.getElementById('mail-page-title'),ts=document.getElementById('mail-page-sub');
+  if(tt)tt.textContent=name==='signaturer'?'✍️ Signaturer':'🕒 Planlagte mails';
+  if(ts)ts.textContent=name==='signaturer'?'Signaturer der kan sættes under mails.':'Mails der er sat til at blive sendt senere.';
+  document.querySelectorAll('.navdrop-item[data-mailtab-jump]').forEach(function(x){x.classList.toggle('active',x.dataset.mailtabJump===name);});
+  var ff=document.getElementById('mail-folder-filter'),nf=document.getElementById('mail-new-folder-btn');if(ff)ff.style.display='none';if(nf)nf.style.display='none';
   mailState.tab=name;
   document.querySelectorAll('#mail-tabs .bly-segtab').forEach(function(b){b.classList.toggle('active',b.dataset.mailtab===name);});
   document.getElementById('mailtab-list').classList.toggle('active',name!=='signaturer');
   document.getElementById('mailtab-signaturer').classList.toggle('active',name==='signaturer');
-  if(!skipHash)navPushHash('mail'+(name==='modtaget'?'':'/'+name));
+  if(!skipHash)navPushHash('mail/'+name);
   // RUNDE CZ (Martin: "jeg kan ikke lave dem nogle steder" — signaturer) —
   // root cause: både hashchange-lytteren og "genskab siden ved genindlæsning"
   // (se de to steder der kalder switchPage('mail') efterfulgt af
@@ -29854,7 +29862,7 @@ async function bind(){
     // #tasklist/<fane> ovenfor (læser også det TOMME andet segment, så
     // tilbage-knappen fra #mail/sendt til bare #mail rent faktisk skifter
     // fanen tilbage til Indbakke).
-    if(parts[0]==='mail')switchMailTab(parts[1]||'modtaget',true);
+    if(parts[0]==='mail')switchMailTab(parts[1]||'planlagt',true);
   });
   // .tab/.navdrop-item er nu rigtige <a href="#side">-links (i stedet for <button>),
   // så man kan højreklikke og åbne en side i en ny fane/vindue. Venstreklik håndteres
@@ -30360,9 +30368,9 @@ async function bind(){
   document.querySelectorAll('[data-mailtab-jump]').forEach(function(btn){
     btn.addEventListener('click',function(e){
       e.preventDefault();
-      switchPage('mail',true);
-      if(!document.getElementById('page-mail').classList.contains('active'))return;
-      switchMailTab(btn.dataset.mailtabJump);
+      // v3.26.1 — gå via hash-routeren (samme vej som ved genindlæsning), så sidepanelet viser Mails-gruppen.
+      var h='#mail/'+btn.dataset.mailtabJump;
+      if(location.hash===h){switchPage('mail',true);switchMailTab(btn.dataset.mailtabJump,true);}else location.hash=h;
     });
   });
   // "Leads" og "Sales" i sidebaren peger begge på #page-crmp, men skal hver
@@ -31046,7 +31054,7 @@ async function bind(){
     if(initialPage==='notif-settings'&&initialParts[1])switchSetTab(initialParts[1],true);
     if(initialPage==='tasklist')switchTlTab(initialParts[1]||'open',true);
     if(initialPage==='templates')switchTplTab(initialParts[1]||'tasks',true);
-    if(initialPage==='mail')switchMailTab(initialParts[1]||'modtaget',true);
+    if(initialPage==='mail')switchMailTab(initialParts[1]||'planlagt',true);
     // Åbnet direkte via et #quotes/tilbud/123-link (fx højreklik → åbn i ny fane)
     if(initialPage==='quotes'&&initialParts[1]==='tilbud'&&initialParts[2])openQuoteEditor(Number(initialParts[2]));
     // RUNDE P — faktura-dybe-links bruger nu #qz-invoices/faktura/<id>, se

@@ -145,7 +145,7 @@ function findActive(){
   groups.forEach(function(g){g.items.forEach(function(it){var h=hashOf(it.href);if(!h||h.charAt(0)==='/')return;
     if((cur===h||cur.indexOf(h+'/')===0)&&h.length>bestLen){best={g:g.id,href:it.href};bestLen=h.length;}});});
   if(!best){ // fx kundekort/sagskort: behold den gruppe der sidst var aktiv
-    var map={'customer-detail':'crm-subdrop','crmp-detail':'crm-subdrop','project-detail':'projects-subdrop','quote-edit':'quotes-subdrop','qe':'quotes-subdrop'};
+    var map={'mail':'mail-subdrop','customer-detail':'crm-subdrop','crmp-detail':'crm-subdrop','project-detail':'projects-subdrop','quote-edit':'quotes-subdrop','qe':'quotes-subdrop'};
     var k=Object.keys(map).find(function(x){return cur.indexOf(x)===0;});
     if(k)best={g:map[k],href:null};
   }
