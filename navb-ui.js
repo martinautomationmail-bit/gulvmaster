@@ -226,13 +226,17 @@ function ctxOpen(gr,btn){
   ctxClose();tip.style.opacity='0';
   var items=gr.items.length?gr.items:(gr.main?[{label:gr.label,el:gr.main}]:[]);
   ctxEl=document.createElement('div');ctxEl.className='nb-ctx';ctxEl.setAttribute('role','menu');
-  ctxEl.innerHTML='<div class="nb-ctx-h">'+esc(gr.label)+'</div>'+items.map(function(it,i){var on=state.activeHref&&it.href===state.activeHref;
+  ctxEl.innerHTML='<div class="nb-ctx-h">'+esc(gr.label)+' · åbn i ny fane</div>'+items.map(function(it,i){var on=state.activeHref&&it.href===state.activeHref;
     return '<button type="button" role="menuitem" class="nb-ctx-i'+(on?' on':'')+'" data-i="'+i+'">'+(it.parent?'<span class="nb-ctx-p">'+esc(it.parent)+' · </span>':'')+esc(it.label)+(it.badge&&it.badge!=='0'?'<span class="nb-n">'+esc(it.badge)+'</span>':'')+'</button>';}).join('');
   document.body.appendChild(ctxEl);
   var r=btn.getBoundingClientRect(),h=ctxEl.offsetHeight;
   ctxEl.style.left=(r.right+8)+'px';ctxEl.style.top=Math.max(8,Math.min(r.top,window.innerHeight-h-8))+'px';
-  ctxEl.querySelectorAll('.nb-ctx-i').forEach(function(x){x.onclick=function(){var it=items[Number(x.dataset.i)];ctxClose();
-    state.shown=gr.id;if(it&&it.el)it.el.click();setTimeout(render,30);};});
+  // v3.27.2 (Martin): "Når jeg højreklikker skal den åbne i ny fane — det er hele idéen".
+  ctxEl.querySelectorAll('.nb-ctx-i').forEach(function(x){x.onclick=function(){var it=items[Number(x.dataset.i)];ctxClose();if(!it)return;
+    var h=it.href||(it.el&&it.el.getAttribute&&it.el.getAttribute('href'))||'';
+    if(h&&h.charAt(0)==='#')window.open(location.pathname+h,'_blank');
+    else if(h)window.open(h,'_blank');
+    else{state.shown=gr.id;if(it.el)it.el.click();setTimeout(render,30);}};});
   var f=ctxEl.querySelector('.nb-ctx-i');if(f)f.focus();
 }
 document.addEventListener('mousedown',function(e){if(ctxEl&&!ctxEl.contains(e.target))ctxClose();},true);
