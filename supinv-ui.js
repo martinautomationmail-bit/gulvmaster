@@ -48,9 +48,9 @@ function accPill(a){
 function setupHtml(a){
   return '<div class="si-setup"><h3>Forbind debitor@gulvmaster.dk</h3>'+
    '<div style="font-size:14px;color:#33443A">Programmet læser kun indbakken og henter PDF-fakturaer. Det sender, sletter og flytter ingen mails.</div>'+
-   '<ol><li>Log ind i Google som <b>debitor@gulvmaster.dk</b> og åbn <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">App-adgangskoder</a> (kræver totrinsbekræftelse på kontoen).</li><li>Lav en app-adgangskode, fx med navnet "Gulv Master program", og kopiér de 16 tegn.</li><li>Indsæt den herunder og tryk Forbind.</li></ol>'+
-   '<div class="si-f"><label>Mailadresse<input id="si-email" value="'+esc((a&&a.email)||'debitor@gulvmaster.dk')+'"></label><label>App-adgangskode<input id="si-pw" type="password" autocomplete="new-password" placeholder="'+(a&&a.has_password?'Gemt — skriv kun hvis den skal skiftes':'16 tegn fra Google')+'"></label>'+
-   '<label>IMAP-server<input id="si-host" value="'+esc((a&&a.imap_host)||'imap.gmail.com')+'"></label><label>Port<input id="si-port" value="'+esc((a&&a.imap_port)||993)+'"></label></div>'+
+   '<ol><li>Find adgangskoden til <b>debitor@gulvmaster.dk</b> — den samme, som bruges når man logger ind på mailen (webmail, Mail eller Outlook).</li><li>Skriv den herunder og tryk Forbind. Mailen ligger på samme server som info@ (mail.gulvmaster.dk), så resten er udfyldt.</li></ol>'+
+   '<div class="si-f"><label>Mailadresse<input id="si-email" value="'+esc((a&&a.email)||'debitor@gulvmaster.dk')+'"></label><label>Adgangskode til mailen<input id="si-pw" type="password" autocomplete="new-password" placeholder="'+(a&&a.has_password?'Gemt — skriv kun hvis den skal skiftes':'Adgangskoden til debitor@')+'"></label></div>'+
+   '<details style="margin-top:10px;font-size:13px;color:#5d584f"><summary style="cursor:pointer">Avanceret (server)</summary><div class="si-f" style="margin-top:8px"><label>IMAP-server<input id="si-host" value="'+esc((a&&a.imap_host)||'mail.gulvmaster.dk')+'"></label><label>Port<input id="si-port" value="'+esc((a&&a.imap_port)||993)+'"></label></div></details>'+
    (a&&a.last_error?'<div style="color:#A32D2D;font-size:13px;margin-top:10px">Sidste fejl: '+esc(a.last_error)+'</div>':'')+
    '<div style="margin-top:14px;display:flex;gap:8px"><button class="si-btn pri" data-a="connect">Forbind og hent fakturaer</button>'+(a&&a.has_password?'<button class="si-btn" data-a="closesetup">Luk</button>':'')+'</div></div>';
 }

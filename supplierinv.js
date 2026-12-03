@@ -228,8 +228,8 @@ module.exports = function (app, d) {
     const b = req.body || {}; const cur = await pgOne('SELECT * FROM supinv_account WHERE id=1');
     const email = clip(b.email || 'debitor@gulvmaster.dk', 200).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Skriv mailadressen' });
-    if (!b.password && !(cur && cur.password_enc)) return res.status(400).json({ error: 'Skriv app-adgangskoden til mailkontoen' });
-    const host = clip(b.imap_host || 'imap.gmail.com', 200).trim(), port = Number(b.imap_port) || 993;
+    if (!b.password && !(cur && cur.password_enc)) return res.status(400).json({ error: 'Skriv adgangskoden til mailkontoen' });
+    const host = clip(b.imap_host || 'mail.gulvmaster.dk', 200).trim(), port = Number(b.imap_port) || 993;
     const pw = b.password ? enc(String(b.password).replace(/\s+/g, '')) : cur.password_enc;
     const test = { email, imap_host: host, imap_port: port, username: clip(b.username || email, 200), password_enc: pw, allow_bad_cert: !!b.allow_bad_cert };
     try { const c = imapClient(test); await c.connect(); await c.status('INBOX', { messages: true }); await c.logout(); }
