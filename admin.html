@@ -7222,7 +7222,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.27.2 · 2026-12-03</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.27.3 · 2026-12-03</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9264,6 +9264,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
              før (se bind() og renderQeInvoicingPanel()) — teksten skifter
              fortsat dynamisk til "📄 Fakturér flere linjer" ved delfaktura,
              se renderQeInvoicingPanel(). -->
+        <!-- v3.27.3 (Martin): "Tilknyt til lead/handel … kør den op som en knap ved siden af Lav faktura og Gem — kald den Handel, og åbn handlen i en ny fane". -->
+        <button type="button" class="bly-btn outline" id="qe-deal-btn" onclick="qeDealBtn()">🤝 Handel</button>
         <button type="button" class="bly-btn outline" id="qe-convert-btn" style="display:none">📄 Lav faktura</button>
         <!-- RUNDE H #306 (Martins ønske: "jeg kan lave en faktura men når [jeg]
              sætte[r] den som kladde [skal] den ikke automatisk [være] låst") —
@@ -9366,7 +9368,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
              hænger sammen så man ved hvad sager der har hvilke data") — kun
              relevant hvis tilbuddet IKKE allerede er koblet fra "📝 Lav tilbud"
              på selve CRM-kortet (så er koblingen jo givet i forvejen). -->
-        <div style="margin-top:10px">
+        <div style="margin-top:10px;display:none" id="qe-crm-link-block">
           <label class="qe-label">Tilknyt til lead/handel <span class="opt-tag" style="text-transform:none;font-weight:400">valgfrit</span></label>
           <div id="qe-crm-link-chip" style="display:none"></div>
           <div class="qe-customer-pop" id="qe-crm-link-search-wrap">
@@ -44931,9 +44933,22 @@ function qeUnlinkCrm(){
   qeRenderCrmLinkChip();
   qeRenderCrmNotePanel(null);
 }
+function qeDealBtn(){
+  if(qeState.crmEntityType&&qeState.crmEntityId){
+    window.open('/admin#crmp-detail/'+(qeState.crmEntityType==='lead'?'lead':'opportunity')+'/'+qeState.crmEntityId,'_blank');return;}
+  var blk=document.getElementById('qe-crm-link-block');if(!blk)return;
+  blk.style.display='';blk.scrollIntoView({block:'center',behavior:'smooth'});
+  var inp=document.getElementById('qe-crm-link-search');if(inp)setTimeout(function(){inp.focus();},250);
+}
+window.qeDealBtn=qeDealBtn;
 function qeRenderCrmLinkChip(){
   var chip=document.getElementById('qe-crm-link-chip');
   var searchWrap=document.getElementById('qe-crm-link-search-wrap');
+  var dealBtn=document.getElementById('qe-deal-btn'),blk=document.getElementById('qe-crm-link-block');
+  if(dealBtn){var linked=!!(qeState.crmEntityType&&qeState.crmEntityId);
+    dealBtn.textContent=linked?(qeState.crmEntityType==='lead'?'🎯 Lead ↗':'🤝 Handel ↗'):'🤝 Tilknyt handel';
+    dealBtn.title=linked?('Åbn '+(qeState.crmEntityType==='lead'?'lead':'handel')+' "'+(qeState.crmEntityName||'')+'" i en ny fane'):'Tilknyt tilbuddet til et lead eller en handel';
+    if(blk&&linked)blk.style.display='none';}
   if(!qeState.crmEntityType||!qeState.crmEntityId){chip.style.display='none';searchWrap.style.display='';return;}
   // RUNDE AS (Martin: "fra det tilbud man åbner kan gå til ... Handlen?") — ny
   // "åbn"-knap (→) foran fjern-knappen (✕), så man kan hoppe direkte til
