@@ -31557,7 +31557,7 @@ const sprog = require('./sprog')(app, { pool, pgOne, auth, asyncRoute, rootDir: 
 // ══════════════════════════════════════════════════════════════
 const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_APP_URL, callAnthropicJSONMulti, sendPushToUser });
 // v3.0.0 — Samtaler: fælles indbakke (IMAP/SMTP) samlet i tråde pr. kunde — porteret fra Arkitekt & Boligrenovering-portalen
-const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl, gEncrypt: gmailEncrypt, gDecrypt: gmailDecrypt, googleClientId: () => GOOGLE_CLIENT_ID, googleClientSecret: () => GOOGLE_CLIENT_SECRET });
+const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl, gEncrypt: gmailEncrypt, gDecrypt: gmailDecrypt, googleClientId: () => GOOGLE_CLIENT_ID, googleClientSecret: () => GOOGLE_CLIENT_SECRET, aiCall: (...a) => aiCallModelWithTools(...a) });
 // v3.26.0 — Mails: "Log ind med Google" (fuld mailadgang, så der også kan svares fra programmet).
 app.get('/api/mailbox/google-auth-url', auth, panelAccess('mail'), asyncRoute(async (req, res) => {
   if (!gmailIsConfigured()) return res.status(400).json({ error: 'Google-login er ikke sat op på serveren' });

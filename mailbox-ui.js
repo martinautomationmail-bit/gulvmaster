@@ -37,6 +37,8 @@ var CSS=''+
 '.mb-thh{padding:14px 18px;border-bottom:1px solid #F1EDE7;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mb-thh h2{font-size:18px;margin:0;flex:1 1 260px;min-width:0}'+
 '.mb-thh select{border:1px solid #E7E1D8;border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;background:#fff}'+
 '.mb-msgs{flex:1;overflow:auto;padding:16px 18px;background:#FBFAF8;display:flex;flex-direction:column;gap:12px}'+
+'.mb-ai{border-color:#C9B6F0!important;color:#5B3FA8!important}.mb-sum{background:#F7F3FF;border:1px solid #DDD0F7;border-radius:14px;padding:12px 16px;max-width:880px;width:100%}.mb-sum-h{display:flex;align-items:center;gap:8px}.mb-sum-h b{color:#4A2F94}.mb-sum-mood{font-size:12px;padding:2px 8px;border-radius:999px;background:#EDE5FF;color:#4A2F94}.mb-sum-x{margin-left:auto;border:0;background:none;cursor:pointer;color:#8A8178;font-size:14px}.mb-sum p{margin:8px 0}.mb-sum-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mb-sum h4{margin:4px 0;font-size:12.5px;color:#6B6259}.mb-sum ul{margin:0;padding-left:18px;font-size:13.5px}.mb-sum-none{font-size:13px;color:#8A8178}'+
+'.mb-ai-load{padding:12px 0;color:#6B6259}.mb-ai-ans p{font-size:15px;margin:6px 0 10px}.mb-ai-ans blockquote{margin:0 0 12px;padding:8px 12px;border-left:3px solid #C9B6F0;background:#F7F3FF;border-radius:0 8px 8px 0;font-size:13.5px;color:#3B2F25}.mb-ai-rel{margin-top:14px;display:flex;flex-direction:column;gap:6px}.mb-ai-ref{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid #E7E1D8;background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit}.mb-ai-ref span{font-size:12px;color:#8A8178}.mb-msg.mb-hit{box-shadow:0 0 0 3px #C9B6F0;transition:box-shadow .3s}'+
 '.mb-msg{background:#fff;border:1px solid #E7E1D8;border-radius:14px;max-width:880px;width:100%}.mb-msg.out{align-self:flex-end;border-color:#E9D3C4;background:#FFFCF9}'+
 '.mb-mh{display:flex;gap:10px;align-items:center;padding:11px 14px;cursor:pointer}.mb-mh .w{flex:1;min-width:0}.mb-mh b{font-size:14px}.mb-mh .e{font-size:12px;color:#8A8178;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mb-mh .t{font-size:12px;color:#8A8178;white-space:nowrap}'+
 '.mb-mb{padding:0 14px 12px}.mb-mb iframe{width:100%;border:0;display:block;height:40px}.mb-msg.col .mb-mb{display:none}.mb-msg.col .mb-pre{display:block}.mb-pre{display:none;padding:0 14px 12px;color:#8A8178;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
@@ -84,10 +86,11 @@ function setup(){var adm=me().role==='admin';
   if(adm)$('#mb-add',S.root).onclick=function(){accDlg(null);};}
 function shell(){var adm=me().role==='admin';
   S.root.innerHTML='<div class="mb"><div class="mb-top"><h1>Samtaler</h1><input class="mb-q" id="mb-q" placeholder="Søg i mails, navne og emner" value="'+H(S.q)+'"><div class="mb-seg" id="mb-seg"></div>'+
-    '<span class="mb-sync" id="mb-sync"></span><button class="mb-btn ghost sm" id="mb-ref" title="Hent nye mails nu">↻</button>'+(adm?'<button class="mb-btn ghost sm" id="mb-acc">Mailkonti</button>':'')+'<button class="mb-btn" id="mb-new">✎ Ny mail</button></div>'+
+    '<button class="mb-btn ghost sm mb-ai" id="mb-ask" title="Spørg AI om jeres mails">✨ Spørg mails</button><span class="mb-sync" id="mb-sync"></span><button class="mb-btn ghost sm" id="mb-ref" title="Hent nye mails nu">↻</button>'+(adm?'<button class="mb-btn ghost sm" id="mb-acc">Mailkonti</button>':'')+'<button class="mb-btn" id="mb-new">✎ Ny mail</button></div>'+
     '<div class="mb-body" id="mb-body"><div class="mb-list" id="mb-list"><div class="mb-empty">Henter…</div></div><div class="mb-th" id="mb-th"><div class="mb-empty">Vælg en samtale</div></div><aside class="mb-side" id="mb-side"></aside></div></div>';
   var q=$('#mb-q',S.root),tq;q.oninput=function(){clearTimeout(tq);tq=setTimeout(function(){S.q=q.value;loadList();},300);};
   $('#mb-new',S.root).onclick=compose;
+  $('#mb-ask',S.root).onclick=askDlg;
   if(adm)$('#mb-acc',S.root).onclick=accountsDlg;
   $('#mb-ref',S.root).onclick=async function(){var b=this;b.disabled=true;try{for(var i=0;i<S.accounts.length;i++)await api('/api/mailbox/accounts/'+S.accounts[i].id+'/sync',{method:'POST'});S.accounts=await api('/api/mailbox/accounts');await loadList();toast('Mails er hentet');}catch(e){toast(e.message);}b.disabled=false;};
 }
@@ -124,7 +127,7 @@ function renderThread(keepDraft){var T=S.thread,th=$('#mb-th',S.root),draft=keep
   var lastId=T.messages[T.messages.length-1].id;
   th.innerHTML='<div class="mb-thh"><button class="mb-btn ghost sm mb-back" id="mb-bk">‹ Tilbage</button><h2>'+H(T.subject||'(intet emne)')+'</h2>'+
     '<select id="mb-as" aria-label="Tildel til"><option value="">Ikke tildelt</option>'+S.users.map(function(u){return '<option value="'+u.id+'" '+(u.id===T.assigned_to?'selected':'')+'>'+H(u.name)+'</option>';}).join('')+'</select>'+
-    '<button class="mb-btn ghost sm" id="mb-un">Markér ulæst</button><button class="mb-btn sm '+(T.status==='closed'?'':'ghost')+'" id="mb-st">'+(T.status==='closed'?'↺ Genåbn':'✓ Luk samtale')+'</button></div>'+
+    '<button class="mb-btn ghost sm mb-ai" id="mb-sum">✨ Opsummér</button><button class="mb-btn ghost sm" id="mb-un">Markér ulæst</button><button class="mb-btn sm '+(T.status==='closed'?'':'ghost')+'" id="mb-st">'+(T.status==='closed'?'↺ Genåbn':'✓ Luk samtale')+'</button></div>'+
     '<div class="mb-msgs" id="mb-msgs">'+(hidden?'<button class="mb-more" id="mb-more">Vis '+hidden+' tidligere</button>':'')+items.map(function(x){return x.n?noteHtml(x.n):msgHtml(x.m,x.m.id!==lastId&&items.length>2);}).join('')+'</div>'+
     '<div class="mb-cmp"><div class="tabs"><button data-mode="reply" class="'+(S.mode==='reply'?'on':'')+'">Svar</button><button data-mode="note" class="note '+(S.mode==='note'?'on':'')+'">📝 Intern note</button></div>'+
     (S.mode==='reply'?'<div class="mb-fl"><span>Til</span><input id="mb-to" value="'+H(replyTo(T))+'"><span>Cc</span><input id="mb-cc" placeholder="valgfri"></div>':'')+
@@ -140,14 +143,51 @@ function renderThread(keepDraft){var T=S.thread,th=$('#mb-th',S.root),draft=keep
   $('#mb-bk',th).onclick=function(){$('#mb-body',S.root).classList.remove('thread');};
   $('#mb-as',th).onchange=async function(){await api('/api/mailbox/threads/'+encodeURIComponent(T.key),{method:'PUT',body:{assigned_to:this.value||null}});T.assigned_to=Number(this.value)||null;toast(this.value?'Tildelt':'Ikke tildelt');loadList(true);};
   $('#mb-st',th).onclick=async function(){var st=T.status==='closed'?'open':'closed';await api('/api/mailbox/threads/'+encodeURIComponent(T.key),{method:'PUT',body:{status:st}});T.status=st;toast(st==='closed'?'Samtalen er lukket':'Samtalen er genåbnet');renderThread(true);loadList(true);};
+  $('#mb-sum',th).onclick=summarize;
   $('#mb-un',th).onclick=async function(){await api('/api/mailbox/threads/'+encodeURIComponent(T.key)+'/unread',{method:'POST'});toast('Markeret som ulæst');loadList(true);};
   $$('[data-mode]',th).forEach(function(b){b.onclick=function(){S.mode=b.dataset.mode;renderThread(true);};});
   $$('[data-cmd]',th).forEach(function(b){b.onmousedown=function(e){e.preventDefault();var c=b.dataset.cmd;if(c==='link'){var u=prompt('Link (https://…)');if(u)document.execCommand('createLink',false,u);}else document.execCommand(c);};});
   var fi=$('#mb-file',th);if(fi)fi.onchange=function(){upload(fi.files,function(){var ch=$('#mb-chips',th);if(ch)ch.innerHTML=S.attach.map(function(a){return '<span>📎 '+H(a.filename)+'</span>';}).join('');});};
   $('#mb-send',th).onclick=send;
   var ms=$('#mb-msgs',th);ms.scrollTop=ms.scrollHeight;
+  if(S.sumFor===T.key&&S.sum)showSummary(S.sum);
   renderSide();
+  if(S.jump&&S.jump.key===T.key){var J=S.jump;S.jump=null;jumpTo(J);}
 }
+// v3.27.0 — AI: opsummering af samtalen
+async function summarize(){var T=S.thread,b=$('#mb-sum',S.root);if(!T)return;b.disabled=true;b.textContent='✨ Opsummerer…';
+  try{var r=await api('/api/mailbox/threads/'+encodeURIComponent(T.key)+'/summary',{method:'POST'});S.sum=r;S.sumFor=T.key;showSummary(r);}catch(e){toast(e.message);}
+  b.disabled=false;b.textContent='✨ Opsummér';}
+function showSummary(r){var ms=$('#mb-msgs',S.root);if(!ms)return;var old=$('#mb-sumbox',S.root);if(old)old.remove();
+  var li=function(a){return a&&a.length?'<ul>'+a.map(function(x){return '<li>'+H(x)+'</li>';}).join('')+'</ul>':'<div class="mb-sum-none">Intet</div>';};
+  var box=document.createElement('div');box.className='mb-sum';box.id='mb-sumbox';
+  box.innerHTML='<div class="mb-sum-h"><b>✨ Opsummering</b>'+(r.stemning?'<span class="mb-sum-mood">'+H(r.stemning)+'</span>':'')+'<button class="mb-sum-x" aria-label="Luk">✕</button></div><p>'+H(r.resume)+'</p><div class="mb-sum-g"><div><h4>Aftaler</h4>'+li(r.aftaler)+'</div><div><h4>Mangler / næste skridt</h4>'+li(r.mangler)+'</div></div>';
+  ms.insertBefore(box,ms.firstChild);ms.scrollTop=0;
+  $('.mb-sum-x',box).onclick=function(){box.remove();S.sum=null;S.sumFor=null;};}
+// v3.27.0 — AI: spørg mails → svar + kør op til mailen
+function askDlg(){var m=modal('<h2>✨ Spørg jeres mails</h2><p class="mb-note2" style="margin-top:-6px">Fx "Hvornår kommer Ahmed til Sofie Hausted?" eller "Hvad var prisen vi gav på Arresøgade?"</p><div class="mb-f"><input id="ai_q" placeholder="Skriv dit spørgsmål…" autocomplete="off"></div><div id="ai_r"></div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="mb-btn ghost" data-x>Luk</button><button class="mb-btn" id="ai_go">Spørg</button></div>',function(ov,close){
+  var q=$('#ai_q',ov),out=$('#ai_r',ov),go=$('#ai_go',ov);setTimeout(function(){q.focus();},30);
+  q.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();go.click();}};
+  go.onclick=async function(){var v=q.value.trim();if(!v){out.innerHTML='<div class="mb-err">Skriv et spørgsmål først</div>';return;}
+    go.disabled=true;out.innerHTML='<div class="mb-ai-load">Leder i mails…</div>';
+    try{var r=await api('/api/mailbox/ask',{method:'POST',body:{question:v}});
+      var src=r.source,ref=function(x){return '<button class="mb-ai-ref" data-k="'+H(x.thread_key)+'" data-id="'+x.id+'"><b>'+H(x.subject||'(intet emne)')+'</b><span>'+H(x.from||'')+' · '+full(x.date)+'</span></button>';};
+      out.innerHTML='<div class="mb-ai-ans"><p>'+H(r.answer)+'</p>'+(r.quote&&src?'<blockquote>“'+H(r.quote)+'”</blockquote>':'')+(src?'<button class="mb-btn" id="ai_jump">Gå til mailen ↓</button>':'')+
+        (r.related&&r.related.length?'<div class="mb-ai-rel"><div class="mb-note2">Andre relevante mails</div>'+r.related.map(ref).join('')+'</div>':'')+'</div>';
+      var j=$('#ai_jump',ov);if(j)j.onclick=function(){close();goTo({key:src.thread_key,id:src.id,quote:r.quote});};
+      $$('.mb-ai-ref',ov).forEach(function(b){b.onclick=function(){close();goTo({key:b.dataset.k,id:Number(b.dataset.id)});};});
+    }catch(e){out.innerHTML='<div class="mb-err">'+H(e.message)+'</div>';}
+    go.disabled=false;};});}
+function goTo(J){S.jump=J;S.showAll=true;openThread(J.key,false).then(function(){if(S.jump)jumpTo(S.jump);S.jump=null;});}
+function jumpTo(J){var th=$('#mb-th',S.root);if(!S.showAll){S.showAll=true;S.jump=J;renderThread(true);return;}
+  var f=$('iframe[data-mid="'+J.id+'"]',th);if(!f)return;var box=f.closest('.mb-msg');box.classList.remove('col');fitFrame(f);
+  box.classList.add('mb-hit');setTimeout(function(){box.classList.remove('mb-hit');},4000);
+  var doScroll=function(){var ms=$('#mb-msgs',th);ms.scrollTop=box.offsetTop-ms.offsetTop-12;
+    if(J.quote){try{var doc=f.contentDocument;markQuote(doc,J.quote,function(el){var y=el.getBoundingClientRect().top;ms.scrollTop=box.offsetTop-ms.offsetTop+y-80;});}catch(e){}}};
+  setTimeout(doScroll,350);setTimeout(doScroll,1200);}
+function markQuote(doc,quote,cb){if(!doc||!doc.body||doc.querySelector('mark.mb-q-hit'))return;var needle=quote.replace(/\s+/g,' ').trim().toLowerCase().slice(0,60);if(needle.length<6)return;
+  var w=doc.createTreeWalker(doc.body,4),n;while((n=w.nextNode())){var t=n.nodeValue.replace(/\s+/g,' ').toLowerCase(),i=t.indexOf(needle.slice(0,30));
+    if(i>-1){var r=doc.createRange();try{r.setStart(n,Math.min(i,n.nodeValue.length));r.setEnd(n,Math.min(i+needle.length,n.nodeValue.length));var mk=doc.createElement('mark');mk.className='mb-q-hit';mk.style.cssText='background:#FFE58F;border-radius:3px;padding:0 2px';r.surroundContents(mk);cb(mk);}catch(e){}return;}}}
 function replyTo(T){for(var i=T.messages.length-1;i>=0;i--){var m=T.messages[i];if(m.direction==='in')return m.from_email;}return (T.who&&T.who.email)||'';}
 function msgHtml(m,collapse){var out=m.direction==='out';var nm=out?(m.from_name||'Os'):(m.from_name||m.from_email);
   return '<div class="mb-msg '+(out?'out ':'')+(collapse?'col':'')+'"><div class="mb-mh"><div class="mb-av" style="width:30px;height:30px;font-size:11px;background:'+(out?'#241F1A':col(m.from_email))+'">'+H(ini(nm))+'</div><div class="w"><b>'+H(nm)+'</b>'+(m.created_by_name?' <span class="mb-by">· sendt af '+H(m.created_by_name)+'</span>':'')+'<div class="e">'+H(out?'Til '+(m.to_emails||''):m.from_email)+(m.cc_emails?' · Cc '+H(m.cc_emails):'')+'</div></div><span class="t">'+full(m.internal_date)+'</span></div>'+

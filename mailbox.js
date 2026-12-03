@@ -375,6 +375,72 @@ module.exports = function (app, deps) {
     const others = who.email ? (await pool.query(`SELECT thread_key, MAX(subject) AS subject, MAX(internal_date) AS last_at, COUNT(*)::int AS n FROM customer_emails WHERE counterpart=$1 AND thread_key<>$2 AND thread_key IS NOT NULL GROUP BY thread_key ORDER BY MAX(internal_date) DESC LIMIT 8`, [who.email, k])).rows : [];
     res.json({ key: k, subject: last.subject, messages: msgs, notes, status: meta.status || 'open', assigned_to: meta.assigned_to || null, who, others });
   }));
+  // ════════ v3.27.0 — AI: opsummér en samtale + "spørg mails" ════════
+  // Martin: "en AI der kan opsummere samtalen i den chat man ønsker? Og en AI som
+  // man kan spørge om noget og så finder den svaret og kører en op til det svar".
+  const plain = s => String(s || '').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr)>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  // Fjern citeret historik ("Den ... skrev:", "On ... wrote:", ">"-linjer), så AI'en ser selve beskeden.
+  const stripQuoted = s => { const i = s.search(/\n?\s*(Den .{5,80} skrev|On .{5,120} wrote|-----\s*Original|Fra:\s.*\nSendt:)/i); return (i > 40 ? s.slice(0, i) : s).split('\n').filter(l => !/^\s*>/.test(l)).join('\n').trim(); };
+  const msgText = m => stripQuoted(plain(m.body_text || m.body_raw || m.body_html));
+  const fmtDate = ms => { try { return new Date(Number(ms)).toLocaleString('da-DK', { timeZone: 'Europe/Copenhagen', dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
+  const toolOut = (data, name) => { const b = (data && data.content || []).find(c => c.type === 'tool_use' && c.name === name); return b ? b.input : null; };
+  function aiNeeded() { if (typeof d.aiCall !== 'function') { const e = new Error('AI er ikke sat op på serveren'); throw e; } }
+
+  app.post('/api/mailbox/threads/:key/summary', auth, mailAccess, asyncRoute(async (req, res) => {
+    aiNeeded();
+    const msgs = (await pool.query(`SELECT id, subject, from_email, from_name, to_emails, direction, internal_date, body_text, body_raw, body_html FROM customer_emails WHERE thread_key=$1 ORDER BY internal_date ASC`, [req.params.key])).rows;
+    if (!msgs.length) return res.status(404).json({ error: 'Tråden findes ikke' });
+    const notes = (await pool.query('SELECT n.body, n.created_at, u.name FROM mail_thread_notes n LEFT JOIN users u ON u.id=n.user_id WHERE n.thread_key=$1 ORDER BY n.created_at', [req.params.key])).rows;
+    let budget = 60000; const parts = [];
+    for (const m of msgs.slice().reverse()) { const txt = msgText(m).slice(0, 6000); budget -= txt.length; if (budget < 0 && parts.length) break; parts.unshift(`[${fmtDate(m.internal_date)}] ${m.direction === 'out' ? 'Gulv Master' : (m.from_name || m.from_email)} skrev:\n${txt}`); }
+    notes.forEach(n => parts.push(`[Intern note, ${n.name || ''}] ${clip(n.body, 1500)}`));
+    const sys = 'Du er assistent for Gulv Master Enterprise (gulv, slibning, maler, renovering). Opsummér mailsamtalen på dansk, kort og præcist, til en kollega der skal overtage den. Brug værktøjet.';
+    const tools = [{ name: 'opsummering', description: 'Opsummering af mailsamtalen', input_schema: { type: 'object', properties: {
+      resume: { type: 'string', description: '2-4 sætninger: hvad handler samtalen om, og hvor står den nu' },
+      aftaler: { type: 'array', items: { type: 'string' }, description: 'Konkrete aftaler, datoer, tider, priser, adresser (tom liste hvis ingen)' },
+      mangler: { type: 'array', items: { type: 'string' }, description: 'Hvad venter vi på / hvad skal vi gøre nu (tom liste hvis intet)' },
+      stemning: { type: 'string', description: 'Ét ord om kundens stemning, fx tilfreds, utålmodig, utilfreds, neutral' } }, required: ['resume', 'aftaler', 'mangler'] } }];
+    const data = await d.aiCall(sys, [{ role: 'user', content: 'Emne: ' + (msgs[msgs.length - 1].subject || '') + '\n\n' + parts.join('\n\n---\n\n') }], tools, { type: 'tool', name: 'opsummering' });
+    const out = toolOut(data, 'opsummering');
+    if (!out) return res.status(502).json({ error: 'AI gav intet svar — prøv igen' });
+    res.json(out);
+  }));
+
+  app.post('/api/mailbox/ask', auth, mailAccess, asyncRoute(async (req, res) => {
+    aiNeeded();
+    const question = clip((req.body || {}).question, 500).trim();
+    if (!question) return res.status(400).json({ error: 'Skriv et spørgsmål' });
+    const today = new Date().toISOString().slice(0, 10);
+    // 1) søgeord
+    const kw = toolOut(await d.aiCall('Du laver søgeord til at finde mails i en dansk gulv-/renoveringsvirksomheds indbakke. Dags dato: ' + today + '. Brug værktøjet.',
+      [{ role: 'user', content: question }],
+      [{ name: 'soeg', description: 'Søgeord', input_schema: { type: 'object', properties: {
+        ord: { type: 'array', items: { type: 'string' }, description: '3-10 korte søgeord/fraser (navne, adresser, sagsnumre, emner, synonymer og bøjninger), uden fyldord' },
+        dage: { type: 'integer', description: 'Hvor mange dage tilbage der skal søges (fx 30, 365, 730)' } }, required: ['ord'] } }], { type: 'tool', name: 'soeg' }), 'soeg') || {};
+    const words = [...new Set((kw.ord || []).map(w => String(w).toLowerCase().trim()).filter(w => w.length >= 2))].slice(0, 10);
+    if (!words.length) words.push(...question.toLowerCase().split(/[^a-zæøå0-9@.-]+/).filter(w => w.length >= 4).slice(0, 8));
+    const days = Math.max(14, Math.min(1095, Number(kw.dage) || 365));
+    const since = Date.now() - days * 86400000;
+    const args = [since]; const scoreParts = [];
+    words.forEach(w => { args.push('%' + w + '%'); const p = '$' + args.length;
+      scoreParts.push(`(CASE WHEN lower(COALESCE(subject,'')) LIKE ${p} THEN 4 ELSE 0 END + CASE WHEN lower(COALESCE(from_name,'')||' '||COALESCE(from_email,'')||' '||COALESCE(to_emails,'')) LIKE ${p} THEN 4 ELSE 0 END + CASE WHEN lower(COALESCE(body_text, body_raw, body_html, '')) LIKE ${p} THEN 1 ELSE 0 END)`); });
+    const rows = (await pool.query(`SELECT * FROM (SELECT id, thread_key, subject, from_email, from_name, to_emails, direction, internal_date, body_text, body_raw, body_html, (${scoreParts.join(' + ')}) AS score
+      FROM customer_emails WHERE thread_key IS NOT NULL AND internal_date >= $1) x WHERE score > 0 ORDER BY score DESC, internal_date DESC LIMIT 30`, args)).rows;
+    if (!rows.length) return res.json({ answer: 'Jeg fandt ingen mails, der matcher (søgte efter: ' + words.join(', ') + ').', found: false, words });
+    const ctx = rows.map(m => `<mail id="${m.id}" dato="${fmtDate(m.internal_date)}" fra="${m.direction === 'out' ? 'Gulv Master' : (m.from_name || m.from_email)}" til="${clip(m.to_emails, 120)}" emne="${clip(m.subject, 160)}">\n${msgText(m).slice(0, 2500)}\n</mail>`).join('\n\n');
+    const sys2 = 'Du besvarer spørgsmål ud fra Gulv Master Enterprises mails. Dags dato: ' + today + '. Svar kort på dansk og KUN ud fra mailene herunder. Vælg den ene mail, der bedst indeholder svaret, og citér ordret et kort uddrag (maks 200 tegn, kopieret tegn for tegn fra mailens tekst). Står svaret ikke i mailene, så sig det ærligt og sæt mail_id til 0.';
+    const ans = toolOut(await d.aiCall(sys2, [{ role: 'user', content: 'Spørgsmål: ' + question + '\n\nMails:\n' + ctx }],
+      [{ name: 'svar', description: 'Svaret', input_schema: { type: 'object', properties: {
+        svar: { type: 'string', description: 'Kort svar på dansk (1-4 sætninger)' },
+        mail_id: { type: 'integer', description: 'id på mailen med svaret, 0 hvis intet' },
+        citat: { type: 'string', description: 'Ordret uddrag fra mailen, maks 200 tegn' },
+        andre_ids: { type: 'array', items: { type: 'integer' }, description: 'Op til 3 andre relevante mail-id' } }, required: ['svar', 'mail_id'] } }], { type: 'tool', name: 'svar' }), 'svar');
+    if (!ans) return res.status(502).json({ error: 'AI gav intet svar — prøv igen' });
+    const pick = id => rows.find(r => Number(r.id) === Number(id));
+    const ref = m => m ? { id: m.id, thread_key: m.thread_key, subject: m.subject, from: m.direction === 'out' ? 'Gulv Master' : (m.from_name || m.from_email), date: Number(m.internal_date) } : null;
+    res.json({ answer: ans.svar, found: !!pick(ans.mail_id), source: ref(pick(ans.mail_id)), quote: clip(ans.citat, 240), related: (ans.andre_ids || []).map(pick).filter(Boolean).slice(0, 3).map(ref), words });
+  }));
+
   app.post('/api/mailbox/threads/:key/read', auth, mailAccess, asyncRoute(async (req, res) => {
     await pool.query("UPDATE customer_emails SET is_read=1 WHERE thread_key=$1 AND direction='in' AND COALESCE(is_read,1)=0", [req.params.key]);
     await pool.query('INSERT INTO mail_thread_reads (thread_key,user_id,read_at) VALUES ($1,$2,now()) ON CONFLICT (thread_key,user_id) DO UPDATE SET read_at=now()', [req.params.key, req.user.id]);
