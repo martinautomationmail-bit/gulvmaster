@@ -25,6 +25,7 @@ module.exports = function (app, deps) {
   const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
   const lc = v => String(v || '').trim().toLowerCase();
   const mailAccess = panelAccess('mail');
+  const d = deps;
 
   // ── kryptering af adgangskoder ──
   const KEY = crypto.createHash('sha256').update(String(process.env.MAIL_ENC_KEY || ('mailbox:' + (process.env.JWT_SECRET || 'dev')))).digest();
@@ -39,6 +40,10 @@ module.exports = function (app, deps) {
         username TEXT, password_enc TEXT, allow_bad_cert BOOLEAN DEFAULT false, enabled BOOLEAN DEFAULT true,
         sync_days INTEGER DEFAULT 90, state JSONB DEFAULT '{}'::jsonb, last_sync_at TIMESTAMPTZ, last_error TEXT,
         created_by INTEGER, created_at TIMESTAMPTZ DEFAULT now());
+      ALTER TABLE mail_accounts ADD COLUMN IF NOT EXISTS oauth_email TEXT;
+      ALTER TABLE mail_accounts ADD COLUMN IF NOT EXISTS oauth_refresh_enc TEXT;
+      ALTER TABLE mail_accounts ADD COLUMN IF NOT EXISTS oauth_access_enc TEXT;
+      ALTER TABLE mail_accounts ADD COLUMN IF NOT EXISTS oauth_expiry BIGINT;
       ALTER TABLE customer_emails ADD COLUMN IF NOT EXISTS account_id INTEGER;
       ALTER TABLE customer_emails ADD COLUMN IF NOT EXISTS rfc_message_id TEXT;
       ALTER TABLE customer_emails ADD COLUMN IF NOT EXISTS in_reply_to TEXT;
@@ -168,10 +173,26 @@ module.exports = function (app, deps) {
   }
 
   // ── IMAP ──
+  // v3.26.0 — "Log ind med Google": konti forbundet via Google OAuth (scope
+  // https://mail.google.com/) bruger IMAP/SMTP med XOAUTH2-token i stedet for
+  // adgangskode. Tokenet fornyes automatisk med refresh-tokenet.
+  const isG = acc => !!(acc && acc.oauth_refresh_enc);
+  async function prepAuth(acc) {
+    if (!isG(acc)) return acc;
+    if (acc.oauth_access_enc && Number(acc.oauth_expiry) > Date.now() + 120000) { acc._tok = d.gDecrypt(acc.oauth_access_enc); return acc; }
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: d.googleClientId(), client_secret: d.googleClientSecret(), refresh_token: d.gDecrypt(acc.oauth_refresh_enc), grant_type: 'refresh_token' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error('Google-adgangen er udløbet — log ind med Google igen under Mailkonti (' + (j.error_description || j.error || r.status) + ')');
+    await pool.query('UPDATE mail_accounts SET oauth_access_enc=$2, oauth_expiry=$3 WHERE id=$1', [acc.id, d.gEncrypt(j.access_token), Date.now() + Number(j.expires_in || 3600) * 1000]);
+    acc._tok = j.access_token; return acc;
+  }
+  const authFor = acc => isG(acc) ? { user: acc.email, accessToken: acc._tok } : { user: acc.username || acc.email, pass: dec(acc.password_enc) };
+  const smtpAuthFor = acc => isG(acc) ? { type: 'OAuth2', user: acc.email, accessToken: acc._tok } : { user: acc.username || acc.email, pass: dec(acc.password_enc) };
   function imapClient(acc) {
     const { ImapFlow } = require('imapflow');
     return new ImapFlow({ host: acc.imap_host, port: acc.imap_port || 993, secure: (acc.imap_port || 993) === 993,
-      auth: { user: acc.username || acc.email, pass: dec(acc.password_enc) }, logger: false,
+      auth: authFor(acc), logger: false,
       tls: acc.allow_bad_cert ? { rejectUnauthorized: false } : undefined, socketTimeout: 60000, greetingTimeout: 20000 });
   }
   async function findSent(client) {
@@ -184,8 +205,9 @@ module.exports = function (app, deps) {
     if (syncing.has(acc.id)) return { skipped: true };
     syncing.add(acc.id);
     const { simpleParser } = require('mailparser');
-    const client = imapClient(acc); let added = 0;
+    let client = null; let added = 0;
     try {
+      await prepAuth(acc); client = imapClient(acc);
       await client.connect();
       const state = acc.state || {};
       const sent = await findSent(client);
@@ -216,10 +238,10 @@ module.exports = function (app, deps) {
       const msg = String(e.responseText || e.message || e).slice(0, 400) + (/certificate|self.signed|altname/i.test(String(e.message)) ? ' – prøv at slå "Tillad servercertifikat" til, eller brug serverens eget navn (fx xxx.a2hosting.com) som server.' : '');
       await pool.query('UPDATE mail_accounts SET last_error=$2, last_sync_at=now() WHERE id=$1', [acc.id, msg]);
       throw new Error(msg);
-    } finally { syncing.delete(acc.id); try { await client.logout(); } catch (e) { /* */ } }
+    } finally { syncing.delete(acc.id); try { if (client) await client.logout(); } catch (e) { /* */ } }
   }
   async function syncAll() {
-    const accs = (await pool.query('SELECT * FROM mail_accounts WHERE enabled AND password_enc IS NOT NULL')).rows;
+    const accs = (await pool.query('SELECT * FROM mail_accounts WHERE enabled AND (password_enc IS NOT NULL OR oauth_refresh_enc IS NOT NULL)')).rows;
     for (const a of accs) { try { await syncAccount(a); } catch (e) { /* gemt i last_error */ } }
   }
 
@@ -227,16 +249,37 @@ module.exports = function (app, deps) {
   async function sendFromAccount(acc, mail) {
     const nodemailer = require('nodemailer'); const MailComposer = require('nodemailer/lib/mail-composer');
     const port = acc.smtp_port || 465;
-    const t = nodemailer.createTransport({ host: acc.smtp_host || acc.imap_host, port, secure: port === 465, auth: { user: acc.username || acc.email, pass: dec(acc.password_enc) }, tls: acc.allow_bad_cert ? { rejectUnauthorized: false } : undefined });
+    await prepAuth(acc);
+    const t = nodemailer.createTransport({ host: acc.smtp_host || acc.imap_host, port, secure: port === 465, auth: smtpAuthFor(acc), tls: acc.allow_bad_cert ? { rejectUnauthorized: false } : undefined });
     const raw = await new MailComposer(mail).compile().build();
     await t.sendMail({ envelope: { from: acc.email, to: [].concat(mail.to || [], mail.cc || []).flatMap(x => String(x).split(',')).map(s => s.trim()).filter(Boolean) }, raw });
-    try { const c = imapClient(acc); await c.connect(); const sent = await findSent(c); if (sent) await c.append(sent, raw, ['\\Seen']); await c.logout(); } catch (e) { console.error('Kunne ikke lægge kopi i Sendt:', e.message); }
+    if (!isG(acc)) try { const c = imapClient(acc); await c.connect(); const sent = await findSent(c); if (sent) await c.append(sent, raw, ['\\Seen']); await c.logout(); } catch (e) { console.error('Kunne ikke lægge kopi i Sendt:', e.message); }
     return raw;
+  }
+
+
+  async function saveGoogle({ email, refresh, access, expiresIn, userId }) {
+    email = String(email || '').toLowerCase();
+    const enc2 = d.gEncrypt;
+    const cur = await pgOne('SELECT id FROM mail_accounts WHERE lower(email)=$1 ORDER BY id LIMIT 1', [email]);
+    const vals = [email, enc2(refresh), enc2(access), Date.now() + Number(expiresIn || 3600) * 1000];
+    let id;
+    if (cur) {
+      await pool.query(`UPDATE mail_accounts SET oauth_email=$2, oauth_refresh_enc=$3, oauth_access_enc=$4, oauth_expiry=$5, imap_host='imap.gmail.com', imap_port=993, smtp_host='smtp.gmail.com', smtp_port=465, username=$2, allow_bad_cert=false, enabled=true, state='{}'::jsonb, last_error=NULL WHERE id=$1`, [cur.id].concat(vals));
+      id = cur.id;
+    } else {
+      const r = await pgOne(`INSERT INTO mail_accounts (label,email,from_name,imap_host,imap_port,smtp_host,smtp_port,username,oauth_email,oauth_refresh_enc,oauth_access_enc,oauth_expiry,enabled,sync_days,created_by)
+        VALUES ($1,$1,'Gulv Master','imap.gmail.com',993,'smtp.gmail.com',465,$1,$1,$2,$3,$4,true,90,$5) RETURNING id`, vals.concat([userId || null]));
+      id = r.id;
+    }
+    const acc = await pgOne('SELECT * FROM mail_accounts WHERE id=$1', [id]);
+    syncAccount(acc).catch(e => console.error('Mail-synk efter Google-login:', e.message));
+    return id;
   }
 
   // ════════ API: konti ════════
   const accOut = a => ({ id: a.id, label: a.label, email: a.email, from_name: a.from_name, imap_host: a.imap_host, imap_port: a.imap_port, smtp_host: a.smtp_host, smtp_port: a.smtp_port,
-    username: a.username, has_password: !!a.password_enc, allow_bad_cert: a.allow_bad_cert, enabled: a.enabled, sync_days: a.sync_days, last_sync_at: a.last_sync_at, last_error: a.last_error });
+    username: a.username, has_password: !!(a.password_enc || a.oauth_refresh_enc), google: a.oauth_email || null, allow_bad_cert: a.allow_bad_cert, enabled: a.enabled, sync_days: a.sync_days, last_sync_at: a.last_sync_at, last_error: a.last_error });
   app.get('/api/mailbox/accounts', auth, mailAccess, asyncRoute(async (req, res) => {
     res.json((await pool.query('SELECT * FROM mail_accounts ORDER BY id')).rows.map(accOut));
   }));
@@ -269,9 +312,9 @@ module.exports = function (app, deps) {
   app.post('/api/mailbox/accounts/:id/test', auth, adminOnly, asyncRoute(async (req, res) => {
     const a = await pgOne('SELECT * FROM mail_accounts WHERE id=$1', [req.params.id]); if (!a) return res.status(404).json({ error: 'Findes ikke' });
     const out = { imap: null, smtp: null };
-    try { const c = imapClient(a); await c.connect(); const st = await c.status('INBOX', { messages: true, unseen: true }); out.imap = { ok: true, messages: st.messages, unseen: st.unseen, sent: await findSent(c) }; await c.logout(); }
+    try { await prepAuth(a); const c = imapClient(a); await c.connect(); const st = await c.status('INBOX', { messages: true, unseen: true }); out.imap = { ok: true, messages: st.messages, unseen: st.unseen, sent: await findSent(c) }; await c.logout(); }
     catch (e) { out.imap = { ok: false, error: String(e.responseText || e.message).slice(0, 300) }; }
-    try { const nodemailer = require('nodemailer'); const port = a.smtp_port || 465; const t = nodemailer.createTransport({ host: a.smtp_host || a.imap_host, port, secure: port === 465, auth: { user: a.username || a.email, pass: dec(a.password_enc) }, tls: a.allow_bad_cert ? { rejectUnauthorized: false } : undefined }); await t.verify(); out.smtp = { ok: true }; }
+    try { const nodemailer = require('nodemailer'); const port = a.smtp_port || 465; const t = nodemailer.createTransport({ host: a.smtp_host || a.imap_host, port, secure: port === 465, auth: smtpAuthFor(a), tls: a.allow_bad_cert ? { rejectUnauthorized: false } : undefined }); await t.verify(); out.smtp = { ok: true }; }
     catch (e) { out.smtp = { ok: false, error: String(e.message).slice(0, 300) }; }
     res.json(out);
   }));
@@ -413,5 +456,5 @@ module.exports = function (app, deps) {
     setTimeout(() => { syncAll().catch(() => {}); }, 20000);
     setInterval(() => { syncAll().catch(() => {}); }, 2 * 60 * 1000).unref();
   }
-  return { initSchema, startJobs, _test: { storeParsed, findThreadKey, enc, dec, syncAccount } };
+  return { initSchema, startJobs, saveGoogle, _test: { storeParsed, findThreadKey, enc, dec, syncAccount } };
 };

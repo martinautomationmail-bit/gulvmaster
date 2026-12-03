@@ -12681,7 +12681,7 @@ app.get('/api/gmail/oauth-callback', asyncRoute(async (req, res) => {
   if (!code || !state) return fail('Mangler code/state fra Google');
   let payload;
   try { payload = jwt.verify(state, JWT_SECRET); } catch (e) { return fail('Ugyldigt eller udløbet state — prøv at forbinde igen'); }
-  if (!payload || (payload.purpose !== 'gmail_oauth' && payload.purpose !== 'supinv_oauth')) return fail('Ugyldigt state');
+  if (!payload || !['gmail_oauth', 'supinv_oauth', 'mailbox_oauth'].includes(payload.purpose)) return fail('Ugyldigt state');
 
   const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -12703,6 +12703,11 @@ app.get('/api/gmail/oauth-callback', asyncRoute(async (req, res) => {
   }
   const userinfoResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers: { Authorization: 'Bearer ' + tokenData.access_token } });
   const userinfo = await userinfoResp.json().catch(() => ({}));
+  if (payload.purpose === 'mailbox_oauth') {
+    await mailbox.saveGoogle({ email: userinfo.email, refresh: tokenData.refresh_token, access: tokenData.access_token, expiresIn: tokenData.expires_in, userId: payload.uid });
+    await logSystemEvent('mail', 'info', 'Mailkonto forbundet via Google: ' + (userinfo.email || '?'));
+    return res.redirect('/admin#mail-inbox');
+  }
   if (payload.purpose === 'supinv_oauth') {
     await supinv.saveGoogle({ email: userinfo.email || null, refresh: tokenData.refresh_token, access: tokenData.access_token, expiresIn: tokenData.expires_in });
     await logSystemEvent('supinv', 'info', 'Leverandørfakturaer forbundet via Google: ' + (userinfo.email || '?'));
@@ -31552,7 +31557,14 @@ const sprog = require('./sprog')(app, { pool, pgOne, auth, asyncRoute, rootDir: 
 // ══════════════════════════════════════════════════════════════
 const notes = require('./notes')(app, { pool, pgOne, auth, asyncRoute, PUBLIC_APP_URL, callAnthropicJSONMulti, sendPushToUser });
 // v3.0.0 — Samtaler: fælles indbakke (IMAP/SMTP) samlet i tråde pr. kunde — porteret fra Arkitekt & Boligrenovering-portalen
-const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl });
+const mailbox = require('./mailbox')(app, { pool, pgOne, auth, adminOnly, panelAccess, authOrQueryToken, asyncRoute, PUBLIC_APP_URL, storedFileUrl, storedFileIdFromUrl, gEncrypt: gmailEncrypt, gDecrypt: gmailDecrypt, googleClientId: () => GOOGLE_CLIENT_ID, googleClientSecret: () => GOOGLE_CLIENT_SECRET });
+// v3.26.0 — Mails: "Log ind med Google" (fuld mailadgang, så der også kan svares fra programmet).
+app.get('/api/mailbox/google-auth-url', auth, panelAccess('mail'), asyncRoute(async (req, res) => {
+  if (!gmailIsConfigured()) return res.status(400).json({ error: 'Google-login er ikke sat op på serveren' });
+  const state = jwt.sign({ purpose: 'mailbox_oauth', uid: req.user.id }, JWT_SECRET, { expiresIn: '10m' });
+  const params = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: gmailRedirectUri(req), response_type: 'code', scope: 'https://mail.google.com/ https://www.googleapis.com/auth/userinfo.email', access_type: 'offline', prompt: 'consent select_account', state, login_hint: String(req.query.hint || '') });
+  res.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString() });
+}));
 // v3.4.0 — leverandørfakturaer fra debitor@ (se supplierinv.js)
 require('./home')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages }); // v3.6.0 forside 2.0
 app.get('/rework-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'rework-ui.js')); });
