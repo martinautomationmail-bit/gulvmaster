@@ -29292,6 +29292,11 @@ app.post('/api/quotes/:id/send', auth, panelAccess('quotes'), asyncRoute(async (
       portalLink: portalLink !== signLink ? portalLink : null
     });
   }
+  // v3.28.1 — vedhæftede billeder vises også som små billeder i selve mailen (klik = fuld størrelse).
+  {
+    const ph = (quote.attachments || []).filter(a => /res\.cloudinary\.com\/.+\/image\//.test(a.url || '') || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(a.url || '')).slice(0, 12);
+    if (ph.length) bodyHtml += `<div style="margin:18px 0 6px;font:700 14px Arial,sans-serif;color:#111318">Billeder</div><div>${ph.map(a => `<a href="${escPublic(a.url)}" target="_blank" style="display:inline-block;margin:0 6px 6px 0"><img src="${escPublic(String(a.url).replace('/image/upload/', '/image/upload/c_fill,w_220,h_220,q_auto,f_jpg/'))}" width="110" height="110" alt="Billede" style="display:block;width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid #E5E7EB"></a>`).join('')}</div>`;
+  }
   bodyHtml = await appendUserSignature(bodyHtml, req.user.id); // RUNDE DA
   let pdfBuffer;
   // RUNDE AC — mailen kunden modtager skal have PRÆCIS samme PDF som
@@ -29586,6 +29591,11 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
     }
     tilvalgHtml = `<div class="card tv-card"><div class="tv-h">${pending ? 'Tilpas dit tilbud' : 'Dine valg'}</div>${pending ? '<p class="tv-lead">Vælg en anden løsning eller sæt kryds ved det, du gerne vil have med. Prisen regnes om med det samme og kommer med, når du accepterer.</p>' : ''}${inner}${pending ? `<div class="tv-tot"><span>Din pris inkl. moms</span><b id="tv-total">${optKr(quote.total)}</b></div>` : ''}</div>`;
   }
+  // v3.28.1 (Martin: "de billeder jeg har tilføjet tilføjes ikke til kundens link") — vedhæftede
+  // billeder vises nu også som galleri på tilbudssiden (klik = fuld størrelse).
+  const docPhotos = (await pool.query("SELECT url, caption FROM document_attachments WHERE doc_type='quote' AND doc_id=$1 ORDER BY id", [quote.id]).catch(() => ({ rows: [] }))).rows
+    .filter(a => /^https?:\/\//.test(a.url || '') && /\.(jpe?g|png|webp|gif|heic)(\?|$)/i.test(a.url) || /res\.cloudinary\.com\/.+\/image\//.test(a.url || ''));
+  const photosHtml = docPhotos.length ? `<div class="tq-photos"><div class="tq-photos-h">Billeder</div><div class="tq-photos-g">${docPhotos.map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener"><img src="${esc(a.url.replace('/image/upload/', '/image/upload/c_fill,w_480,h_480,q_auto,f_auto/'))}" alt="${esc(a.caption || 'Billede')}" loading="lazy"></a>`).join('')}</div></div>` : '';
   const stickyAcceptBarHtml = pending ? `
     <div class="sticky-accept-bar" id="sticky-accept-bar">
       <button type="button" onclick="scrollToAccept()">✍️ Accepter tilbuddet</button>
@@ -29650,6 +29660,7 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
 .tv-card .tv-h{font-size:16px;font-weight:800;color:#111318;margin-bottom:4px}
   .tv-lead{font-size:13px;color:#6B7280;margin:0 0 12px}
   .tv-grp{font-size:13px;font-weight:700;color:#111318;margin:14px 0 8px}
+  .tq-photos{margin-top:22px}.tq-photos-h{font-weight:700;font-size:15px;margin-bottom:10px}.tq-photos-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.tq-photos-g a{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#F3F4F6}.tq-photos-g img{width:100%;height:100%;object-fit:cover;display:block}
   .tv-opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #E5E7EB;border-radius:12px;margin-bottom:8px;cursor:pointer;transition:border-color .12s,background .12s}
   .tv-opt.on{border:2px solid #4F46E5;background:#F5F3FF;padding:11px 13px}
   .tv-opt input{position:absolute;opacity:0;pointer-events:none}
@@ -29761,6 +29772,7 @@ ${acceptBannerHtml}
   </div>
   ${quotePlanHtml(quote)}
   ${quote.notes ? `<div class="notecard">${quote.notes}</div>` : ''}
+  ${photosHtml}
 </div>
 ${tilvalgHtml}
 <div class="card">${statusBlock}
