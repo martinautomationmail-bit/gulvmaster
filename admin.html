@@ -951,7 +951,7 @@ input.bly-search-lg{padding:13px 16px 13px 40px;font-size:14px;background-size:1
 .qe-opt-rep{flex:1;min-width:180px;height:auto;padding-top:6px;padding-bottom:6px}
 .qe-opt-chosen{font-size:11px;font-weight:700;color:#15803D}
 .qe-opt-del{margin-left:auto;border:0;background:transparent;color:#DC2626;cursor:pointer;font-size:14px}
-.qe-opt-desc{min-height:44px;resize:vertical}
+.qe-opt-desc,.qe-opt-note{min-height:44px;height:auto!important;field-sizing:content;resize:vertical;font-family:inherit;font-size:14px;line-height:1.45;overflow:hidden;width:100%}.qe-opt-note{min-height:38px}.qe-pdf-opt span{white-space:pre-line}
 .qe-opt-nums{display:grid;grid-template-columns:70px 80px 1fr 1fr 1.2fr;gap:8px;align-items:end}
 .qe-opt-nums label{display:flex;flex-direction:column;font-size:10.5px;font-weight:700;color:var(--bly-sub);gap:3px}
 .qe-opt-delta{font-size:10.5px;font-weight:700;color:var(--bly-sub);display:flex;flex-direction:column;align-items:flex-end}
@@ -7222,7 +7222,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.27.4 · 2026-12-04</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.27.5 · 2026-12-04</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -44648,7 +44648,7 @@ function qeRenderOptions(){
       +'<div class="qe-opt-top"><span class="qe-opt-kind '+o.kind+'">'+(o.kind==='alt'?'⇄ Alternativ':'＋ Tilvalg')+'</span>'+(o.kind==='alt'?'<span class="qe-opt-for">i stedet for</span>'+qeOptAltSelectHtml(o):'')
       +(o.chosen?'<span class="qe-opt-chosen">✓ Valgt af kunden</span>':'')+'<button type="button" class="qe-opt-del" data-del="'+i+'" title="Fjern">✕</button></div>'
       +'<textarea class="qe-input qe-opt-desc" data-f="description" rows="2" placeholder="Fx Hårdvoksolie, 2 lag">'+esc(o.description)+'</textarea>'
-      +'<input class="qe-input qe-opt-note" data-f="note" placeholder="Kort forklaring til kunden (valgfri)" value="'+esc(o.note||'')+'">'
+      +'<textarea class="qe-input qe-opt-note" data-f="note" rows="1" placeholder="Kort forklaring til kunden (valgfri)">'+esc(o.note||'')+'</textarea>'
       +'<div class="qe-opt-nums"><label>Antal<input class="qe-input" data-f="quantity" type="number" step="0.01" value="'+o.quantity+'"></label>'
       +'<label>Enhed<input class="qe-input" data-f="unit" value="'+esc(o.unit)+'"></label>'
       +'<label>Kostpris<input class="qe-input" data-f="cost_price" type="number" step="0.01" value="'+o.cost_price+'"></label>'
@@ -44656,7 +44656,10 @@ function qeRenderOptions(){
       +'<div class="qe-opt-delta">'+(o.kind==='alt'?'Forskel':'Pris')+' ekskl. moms<b data-delta>'+(d>=0?'+ ':'− ')+krFmt(Math.abs(d))+'</b></div></div>'
     +'</div>';
   }).join('');
+  setTimeout(function(){list.querySelectorAll('.qe-opt-desc,.qe-opt-note').forEach(qeOptGrow);},0);
 }
+// v3.27.5 — tilvalgs-tekstfelterne vokser med teksten, så hele beskrivelsen/noten kan ses.
+function qeOptGrow(t){if(!t||!t.offsetParent||(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content')))return;t.style.setProperty('height','auto','important');t.style.setProperty('height',(t.scrollHeight+2)+'px','important');}
 function qeOptChanged(){qeRenderPreview();if(typeof qeAutoSaveDebounced==='function')qeAutoSaveDebounced();}
 (function(){
   var list=document.getElementById('qe-opt-list');if(!list)return;
@@ -44671,6 +44674,7 @@ function qeOptChanged(){qeRenderPreview();if(typeof qeAutoSaveDebounced==='funct
   document.getElementById('qe-opt-add-addon').addEventListener('click',function(){add('addon');});
   document.getElementById('qe-opt-add-alt').addEventListener('click',function(){add('alt');});
   list.addEventListener('input',function(e){
+    if(e.target.matches&&e.target.matches('.qe-opt-desc,.qe-opt-note'))qeOptGrow(e.target);
     var card=e.target.closest('.qe-opt-card'),f=e.target.dataset.f;if(!card||!f||f==='rep')return;
     var o=qeState.options[+card.dataset.i];if(!o)return;
     o[f]=['quantity','sell_price','cost_price'].indexOf(f)>-1?(Number(e.target.value)||0):e.target.value;
@@ -44700,7 +44704,7 @@ function qePreviewOptionsHtml(){
   if(!opts.length||qeState.directInvoice)return '';
   var r=1+(Number(qeState.taxRate)||0)/100;
   return '<div class="qe-pdf-opts"><div class="qe-pdf-opts-h">Kan tilvælges</div><div class="qe-pdf-opts-sub">Ikke med i prisen ovenfor. Vælg dem til på tilbudssiden, når du accepterer.</div>'
-    +opts.map(function(o){var d=qeOptDelta(o)*r;var t=String(o.description).split('\n')[0];var sub=(o.kind==='alt'&&o._ref?'I stedet for: '+qeOptLineLabel(o._ref):'')+(o.note?(o.kind==='alt'&&o._ref?' · ':'')+o.note:'');
+    +opts.map(function(o){var d=qeOptDelta(o)*r;var dl=String(o.description).split('\n');var t=dl[0];var sub=[o.kind==='alt'&&o._ref?'I stedet for: '+qeOptLineLabel(o._ref):'',dl.slice(1).map(function(x){return x.trim();}).filter(Boolean).join('\n'),o.note?String(o.note).trim():''].filter(Boolean).join('\n');
       return '<div class="qe-pdf-opt"><span class="qe-pdf-opt-box"></span><div><b>'+esc(t)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div><em>'+(d>=0?'+ ':'− ')+krFmt(Math.abs(d))+'</em></div>';}).join('')
     +'<div class="qe-pdf-opts-sub" style="margin-top:4px">Priser på tilvalg er inkl. moms.</div></div>';
 }

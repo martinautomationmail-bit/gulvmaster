@@ -28205,8 +28205,12 @@ function drawDocumentPdf(doc, kind, record, company, attachments) {
       y += 16;
       for (const o of pOpts) {
         const base = o.kind === 'alt' ? (record.lines || []).find(l => Number(l.id) === Number(o.replaces_line_id)) : null;
-        const title = String(o.description || '').split('\n')[0];
-        const sub = (base ? 'I stedet for: ' + String(base.description).split('\n')[0] : '') + (o.note ? (base ? ' · ' : '') + String(o.note).replace(/\s+/g, ' ').slice(0, 200) : '');
+        // v3.27.5 (Martin: "hvorfor kan jeg ikke se alt teksten på tilbuddet som tilvalg?") —
+        // hele beskrivelsen (alle linjer) og hele noten vises nu, ikke kun første linje/200 tegn.
+        const dl = String(o.description || '').split('\n');
+        const title = dl[0];
+        const rest = dl.slice(1).map(x => x.trim()).filter(Boolean).join('\n');
+        const sub = [base ? 'I stedet for: ' + String(base.description).split('\n')[0] : '', rest, o.note ? String(o.note).trim() : ''].filter(Boolean).join('\n');
         const tH = doc.font('DMSans-Bold').fontSize(9.5).heightOfString(title, { width: 380 });
         const sH = sub ? doc.font('DMSans').fontSize(8.5).heightOfString(sub, { width: 380 }) : 0;
         const h = tH + sH + 16;
@@ -29546,7 +29550,7 @@ app.get('/tilbud/:token', asyncRoute(async (req, res) => {
   const qOpts = quoteOptionsOf(quote);
   const qDeltas = qOpts.length ? quoteOptionDeltas(quote, lines) : {};
   const optKr = n => Math.round(Number(n) || 0).toLocaleString('da-DK') + ' kr';
-  const optCard = (o, type, name, checked, priceLbl) => `<label class="tv-opt${checked ? ' on' : ''}"><input type="${type}" name="${name}" value="${esc(o.id || '')}" data-delta="${Number(qDeltas[o.id]) || 0}"${checked ? ' checked' : ''}${pending ? '' : ' disabled'}><span class="tv-mark"></span><span class="tv-txt"><b>${esc(String(o.description || '').split('\n')[0])}</b>${String(o.description || '').split('\n').slice(1).join(' ').trim() ? `<span>${esc(String(o.description).split('\n').slice(1).join(' ').trim())}</span>` : ''}${o.note ? `<span>${esc(String(o.note).slice(0, 300))}</span>` : ''}</span><span class="tv-p">${priceLbl}</span></label>`;
+  const optCard = (o, type, name, checked, priceLbl) => `<label class="tv-opt${checked ? ' on' : ''}"><input type="${type}" name="${name}" value="${esc(o.id || '')}" data-delta="${Number(qDeltas[o.id]) || 0}"${checked ? ' checked' : ''}${pending ? '' : ' disabled'}><span class="tv-mark"></span><span class="tv-txt"><b>${esc(String(o.description || '').split('\n')[0])}</b>${String(o.description || '').split('\n').slice(1).join('\n').trim() ? `<span style="white-space:pre-line">${esc(String(o.description).split('\n').slice(1).map(x => x.trim()).filter(Boolean).join('\n'))}</span>` : ''}${o.note ? `<span style="white-space:pre-line">${esc(String(o.note).trim())}</span>` : ''}</span><span class="tv-p">${priceLbl}</span></label>`;
   let tilvalgHtml = '';
   if (qOpts.length && (pending || qOpts.some(o => o.chosen))) {
     const altGroups = {};
