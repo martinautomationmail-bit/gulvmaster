@@ -66,7 +66,7 @@ module.exports = function (deps) {
          FROM projects WHERE lower(trim(name))=lower(trim($1)) ORDER BY created_at DESC LIMIT 1`, [jn]);
     const pid = project ? project.id : -1, pqid = project && project.quote_id ? project.quote_id : -1;
     const quotes = (await pool.query(
-      `SELECT id,quote_number,quote_title,status,total,accept_token,created_at,customer_id,customer_address,customer_phone,customer_email,job_number
+      `SELECT id,quote_number,quote_title,status,total,accept_token,created_at,customer_id,customer_address,customer_phone,customer_email,job_number,end_date
          FROM quotes WHERE (lower(trim(job_name))=lower(trim($1)) OR project_id=$2 OR id=$3) AND status<>'draft' ORDER BY created_at DESC`, [jn, pid, pqid])).rows;
     const qids = quotes.map(q => q.id);
     const invoices = (await pool.query(
@@ -107,7 +107,7 @@ module.exports = function (deps) {
       return Object.values(byTask);
     }
     const days = [];
-    for (let i = 0; i < 21 && days.length < 7; i++) {
+    for (let i = 0; i < 8 && days.length < 7; i++) { // v3.29.0 — kun den kommende uge
       const d = iso(new Date(Date.now() + i * 86400000));
       const w = dateObj(d).getDay();
       const items = onDay(d);
@@ -138,7 +138,13 @@ module.exports = function (deps) {
     const hi = first(custName);
     const address = (project && project.customer_address) || (customer && customer.address) || (quotes[0] && quotes[0].customer_address) || '';
     const jobNo = (project && project.job_number) || (quotes.find(q => q.job_number) || {}).job_number || '';
-    const deadline = project && project.customer_deadline;
+    // v3.29.0 (Martin valgte løsning 1): kunden ser KUN den aftalte slutdato (tilbuddets
+    // "Aftalt slutdato" / sagens kundefrist) — aldrig en slutdato udledt af den interne kalender.
+    // Interne bookinger bruges kun til fremdrift og "hvem kommer de næste dage".
+    const acceptedQ = quotes.filter(q => ['accepted', 'converted'].includes(q.status));
+    const deadline = (acceptedQ.map(q => q.end_date).filter(Boolean).sort().slice(-1)[0]) || (project && project.customer_deadline) || null;
+    const firstBk = bookings.map(b => day(b.start_date)).filter(Boolean).sort()[0] || null;
+    const startDay = (project && project.start_date ? day(project.start_date) : null) || firstBk;
 
     // ── HTML-stykker ─────────────────────────────────────────────
     const I = {
@@ -186,7 +192,8 @@ module.exports = function (deps) {
     const photosHtml = photos.length ? `<div class="sec"><div class="sh"><h2>Billeder</h2>${photos.length > 6 ? `<button type="button" class="lnk" id="ph-more">Se alle ${photos.length}</button>` : ''}</div>
       <div class="pgrid" id="pgrid">${photos.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener" class="ph${i >= 6 ? ' hid' : ''}"><img src="${esc(u)}" loading="lazy" alt=""></a>`).join('')}</div></div>` : '';
 
-    const progress = tasks.length ? `<div class="card"><div class="prow"><b>${pct} % færdig</b><span>${deadline ? 'Forventet færdig ' + esc(fmtShort(deadline)) : doneN + ' af ' + tasks.length + ' dele'}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>` : '';
+    const progress = tasks.length ? `<div class="card"><div class="prow"><b>${pct} % færdig</b><span>${doneN} af ${tasks.length} dele</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>` : '';
+    const planDates = (startDay || deadline || tasks.length) ? `<div class="card pdates"><div><small>Opstart</small><b${startDay ? '' : ' class="m"'}>${startDay ? esc(fmtShort(startDay)) : 'Aftales'}</b></div><div><small>Aftalt færdig</small><b${deadline ? '' : ' class="m"'}>${deadline ? esc(fmtShort(deadline)) : 'Aftales med jer'}</b></div></div>` : '';
 
     // Plan-fanen: kommende dage + alle dele grupperet
     const groupsHtml = (() => {
@@ -198,7 +205,7 @@ module.exports = function (deps) {
         const bk = bkByTask[String(t.id)] || [];
         const ds = bk.map(b => day(b.start_date)).sort()[0], de = bk.map(b => day(b.end_date || b.start_date)).sort().slice(-1)[0];
         const ppl = [...new Set(bk.map(b => first(b.user_name)).filter(Boolean))];
-        const sub = [ds ? (ds === de ? fmtShort(ds) : fmtShort(ds) + ' – ' + fmtShort(de)) : '', st !== 'done' && ppl.length ? joinNames(ppl) : ''].filter(Boolean).join(' · ');
+        const sub = [st === 'now' && ppl.length ? joinNames(ppl) : ''].filter(Boolean).join(' · '); // v3.29.0 — ingen interne datoer pr. del
         return `<div class="trow ${st}"><span class="dot">${st === 'done' ? ic('check', 13, '#fff', 3) : ''}</span><div><b>${esc(niceName(t.name))}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div></div>`;
       };
       const sect = (title, list, st) => list.length ? `<div class="tgroup"><div class="tgh ${st}">${title} · ${list.length}</div>${list.map(t => row(t, st)).join('')}</div>` : '';
@@ -255,6 +262,7 @@ h2{font-size:17px;font-weight:700;margin:0;letter-spacing:-.01em}
 .tile b{font-size:17px;margin-top:10px;line-height:1.2}.tile span{font-size:12.5px;color:#5F6B62;line-height:1.35}.tile.warn span{color:#B4540A;font-weight:600}
 .tile:active{transform:scale(.98)}
 .sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.lnk{font:600 13.5px inherit;font-family:inherit;color:#003509;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.pdates{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pdates small{display:block;font-size:12px;color:#5F6B62;font-weight:600}.pdates b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24px;margin-top:2px}.pdates b.m{font-family:inherit;font-weight:600;font-size:15px;color:#5F6B62;margin-top:6px}
 .dayrow{display:flex;gap:14px;align-items:center;padding:10px 12px;border-radius:14px}.dayrow.today{background:#EEF5F0}
 .dd{width:42px;text-align:center;flex-shrink:0}.dd small{display:block;font-size:10.5px;font-weight:700;color:#5F6B62;letter-spacing:.04em}.dayrow.today .dd small{color:#003509}.dd b{font-size:21px}
 .dw b{display:block;font-size:15px;line-height:1.3}.dw span{display:block;font-size:12.5px;color:#5F6B62;margin-top:2px}
@@ -286,12 +294,14 @@ nav.bn button{background:none;border:0;font:600 11.5px inherit;font-family:inher
   <div><h1>Hej ${esc(hi)}</h1><p class="lead">${esc(contact.name !== company.name ? 'Din kontaktperson er ' + contact.name : 'Alt om din opgave samlet ét sted')}</p></div>
   ${pendingQuote && pendingQuote.accept_token ? `<a class="banner" href="/tilbud/${esc(pendingQuote.accept_token)}"><div><b>Dit tilbud er klar</b><span>${esc(pendingQuote.quote_number || '')} · ${kr(pendingQuote.total)}</span></div><span class="go">Se og godkend</span></a>` : ''}
   ${tiles}
+  ${planDates}
   <div><div class="sh"><h2>De næste dage</h2><button type="button" class="lnk" data-go="plan">Hele planen</button></div>${dayRows(days, 4)}</div>
   ${photosHtml}
 </section>
 
 <section class="tab" data-pane="plan">
   <h1>Plan</h1>
+  ${planDates}
   ${progress}
   <div><div class="sh"><h2>Det sker hos dig</h2></div>${dayRows(days, 7)}</div>
   ${groupsHtml}
