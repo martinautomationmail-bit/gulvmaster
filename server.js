@@ -26202,6 +26202,7 @@ function sanitizeQuoteOptions(arr, lineIdByIndex) {
       sell_price: Number(o && o.sell_price) || 0, cost_price: Number(o && o.cost_price) || 0,
       product_type: o && o.product_type === 'materialer' ? 'materialer' : 'service',
       discount_pct: Number(o && o.discount_pct) || 0, discount_type: o && o.discount_type === 'fixed' ? 'fixed' : 'pct',
+      product_id: Number(o && o.product_id) || null,
       chosen: !!(o && o.chosen)
     };
   }).filter(o => o.description && (o.kind === 'addon' || o.replaces_line_id));

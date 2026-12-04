@@ -952,7 +952,7 @@ input.bly-search-lg{padding:13px 16px 13px 40px;font-size:14px;background-size:1
 .qe-opt-chosen{font-size:11px;font-weight:700;color:#15803D}
 .qe-opt-del{margin-left:auto;border:0;background:transparent;color:#DC2626;cursor:pointer;font-size:14px}
 .qe-opt-desc,.qe-opt-note{min-height:44px;height:auto!important;field-sizing:content;resize:vertical;font-family:inherit;font-size:14px;line-height:1.45;overflow:hidden;width:100%}.qe-opt-note{min-height:38px}.qe-pdf-opt span{white-space:pre-line}
-.qe-opt-nums{display:grid;grid-template-columns:70px 80px 1fr 1fr 1.2fr;gap:8px;align-items:end}
+.qe-opt-nums{display:grid;grid-template-columns:60px 68px minmax(64px,1fr) minmax(64px,1fr) 132px minmax(86px,1fr);gap:8px;align-items:end}.qe-opt-disc{display:flex;gap:4px}.qe-opt-disc input{min-width:62px;flex:1}.qe-opt-disc select{width:56px;flex:0 0 56px;padding-left:6px;padding-right:2px}.qe-opt-desc-hint{font-size:11.5px;color:#8A8178;margin:-2px 0 6px}
 .qe-opt-nums label{display:flex;flex-direction:column;font-size:10.5px;font-weight:700;color:var(--bly-sub);gap:3px}
 .qe-opt-delta{font-size:10.5px;font-weight:700;color:var(--bly-sub);display:flex;flex-direction:column;align-items:flex-end}
 .qe-opt-delta b{font-size:14px;color:var(--bly-ink)}
@@ -7222,7 +7222,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.28.1 · 2026-12-04</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.28.2 · 2026-12-04</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -44647,7 +44647,7 @@ function qeLoadOptions(raw){
 function qeOptItemLines(){return qeState.lines.filter(function(l){return l.line_type!=='text'&&String(l.description||'').trim();});}
 function qeOptLineLabel(l){var t=String(l.description||'').split('\n')[0].trim();return t.length>60?t.slice(0,58)+'…':t;}
 function qeOptLineTotal(l){var g=(Number(l.quantity)||0)*(Number(l.sell_price)||0);var d=Number(l.discount_pct)||0;return g-(l.discount_type==='fixed'?Math.min(d,g):g*d/100);}
-function qeOptDelta(o){var mine=(Number(o.quantity)||0)*(Number(o.sell_price)||0);return o.kind==='alt'&&o._ref?mine-qeOptLineTotal(o._ref):mine;}
+function qeOptDelta(o){var mine=qeOptLineTotal(o); /* v3.28.2 — med rabat */return o.kind==='alt'&&o._ref?mine-qeOptLineTotal(o._ref):mine;}
 function qeOptAltSelectHtml(o){
   return '<select class="qe-input qe-opt-rep" data-f="rep">'+(o._ref?'':'<option value="">Vælg linjen det erstatter…</option>')+qeOptItemLines().map(function(l){var i=qeState.lines.indexOf(l);return '<option value="'+i+'"'+(o._ref===l?' selected':'')+'>'+esc(qeOptLineLabel(l))+'</option>';}).join('')+'</select>';
 }
@@ -44662,12 +44662,13 @@ function qeRenderOptions(){
     return '<div class="qe-opt-card'+(o.chosen?' chosen':'')+'" data-i="'+i+'">'
       +'<div class="qe-opt-top"><span class="qe-opt-kind '+o.kind+'">'+(o.kind==='alt'?'⇄ Alternativ':'＋ Tilvalg')+'</span>'+(o.kind==='alt'?'<span class="qe-opt-for">i stedet for</span>'+qeOptAltSelectHtml(o):'')
       +(o.chosen?'<span class="qe-opt-chosen">✓ Valgt af kunden</span>':'')+'<button type="button" class="qe-opt-del" data-del="'+i+'" title="Fjern">✕</button></div>'
-      +'<textarea class="qe-input qe-opt-desc" data-f="description" rows="2" placeholder="Fx Hårdvoksolie, 2 lag">'+esc(o.description)+'</textarea>'
+      +'<textarea class="qe-input qe-opt-desc" data-f="description" rows="2" placeholder="Skriv for at søge i produkterne — fx Hårdvoksolie" autocomplete="off">'+esc(o.description)+'</textarea>'
       +'<textarea class="qe-input qe-opt-note" data-f="note" rows="1" placeholder="Kort forklaring til kunden (valgfri)">'+esc(o.note||'')+'</textarea>'
       +'<div class="qe-opt-nums"><label>Antal<input class="qe-input" data-f="quantity" type="number" step="0.01" value="'+o.quantity+'"></label>'
       +'<label>Enhed<input class="qe-input" data-f="unit" value="'+esc(o.unit)+'"></label>'
       +'<label>Kostpris<input class="qe-input" data-f="cost_price" type="number" step="0.01" value="'+o.cost_price+'"></label>'
       +'<label>Salgspris<input class="qe-input" data-f="sell_price" type="number" step="0.01" value="'+o.sell_price+'"></label>'
+      +'<label>Rabat<span class="qe-opt-disc"><input class="qe-input" data-f="discount_pct" type="number" step="0.01" min="0" value="'+(Number(o.discount_pct)||0)+'"><select class="qe-input" data-f="discount_type"><option value="pct"'+(o.discount_type!=='fixed'?' selected':'')+'>%</option><option value="fixed"'+(o.discount_type==='fixed'?' selected':'')+'>kr</option></select></span></label>'
       +'<div class="qe-opt-delta">'+(o.kind==='alt'?'Forskel':'Pris')+' ekskl. moms<b data-delta>'+(d>=0?'+ ':'− ')+krFmt(Math.abs(d))+'</b></div></div>'
     +'</div>';
   }).join('');
@@ -44692,7 +44693,12 @@ function qeOptChanged(){qeRenderPreview();if(typeof qeAutoSaveDebounced==='funct
     if(e.target.matches&&e.target.matches('.qe-opt-desc,.qe-opt-note'))qeOptGrow(e.target);
     var card=e.target.closest('.qe-opt-card'),f=e.target.dataset.f;if(!card||!f||f==='rep')return;
     var o=qeState.options[+card.dataset.i];if(!o)return;
-    o[f]=['quantity','sell_price','cost_price'].indexOf(f)>-1?(Number(e.target.value)||0):e.target.value;
+    o[f]=['quantity','sell_price','cost_price','discount_pct'].indexOf(f)>-1?(Number(e.target.value)||0):e.target.value;
+    // v3.28.2 (Martin: "i Tilvalg … bruger den også databasen") — søg i produktkataloget mens man skriver
+    // første linje; et valg udfylder tekst, enhed, kost-/salgspris og note fra produktet.
+    if(f==='description'&&typeof qzShowLineAutocomplete==='function'&&String(e.target.value).indexOf('\n')<0){
+      if(!qzProducts||!qzProducts.length){try{loadQzProducts&&loadQzProducts();}catch(_){}}
+      qzShowLineAutocomplete(e.target,qeState.options,+card.dataset.i,null,qeRenderOptions,qeOptChanged);}
     var d=qeOptDelta(o),el=card.querySelector('[data-delta]');if(el)el.textContent=(d>=0?'+ ':'− ')+krFmt(Math.abs(d));
     qeOptChanged();
   });
