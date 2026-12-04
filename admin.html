@@ -7222,7 +7222,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.27.5 · 2026-12-04</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.28.0 · 2026-12-04</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9212,6 +9212,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
           <button type="button" class="bly-btn outline filter-dropdown-btn" data-action="filter-dropdown-toggle">📄 Dokumenter ▾</button>
           <div class="filter-dropdown-menu">
             <a class="filter-dropdown-item" id="qe-pdf-link" href="#" target="_blank">📄 Åbn PDF</a>
+            <!-- v3.28.0 (Martin: "vælge den gamle … så gamle kunder der får ekstra tilbud ikke får den nye") -->
+            <button type="button" class="filter-dropdown-item" id="qe-design-btn" style="display:none" onclick="qeToggleDesign()">🎨 Brug gammelt design</button>
             <!-- RUNDE AO (Martin: "Kan du lave så jeg kan kopiere et tilbud ... så kan jeg
                  hurtig når kunden skal have 2 tilbud hvor der bare er små ændringer kopiere
                  det") — laver en helt ny, uafhængig kopi af DETTE tilbud (samme kunde/
@@ -9561,6 +9563,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
           <div class="iv-more-menu" id="iv-more-menu">
             <button class="iv-more-item" id="iv-edit-lines-btn" type="button" title="Redigér linjer/rabat — kun muligt før fakturaen er sendt">✎ Redigér linjer</button>
             <a class="iv-more-item" id="iv-pdf-link" href="#" target="_blank">📄 Åbn PDF i nyt vindue</a>
+            <button class="iv-more-item" id="iv-design-btn" type="button" onclick="ivToggleDesign()">🎨 Brug gammelt design</button>
             <!-- RUNDE H #316 (Martins ønske: "Det burde være en knap når jeg åbner en
                  faktura med send rykker og så en popup hvor jeg kan vælge template")
                  — vises kun når der reelt er noget udestående, ligesom "✓ Markér betalt". -->
@@ -43769,7 +43772,9 @@ async function openQuoteEditor(id,prefillCustomer){
     qeState.jobName=qd.job_name||'';
     qeState.lastStatus=qd.status;
     // v2.97.6 — tilbud udstedt før designskiftet vises (og PDF'es) i det gamle design
-    qeState.legacyDesign=!!(qd.created_at&&String(qd.created_at).replace('T',' ').slice(0,19)<'2026-11-30 18:15:00'&&qd.status!=='draft');
+    qeState.pdfDesign=qd.pdf_design||null;
+    qeState.legacyDesign=qd.pdf_design==='old'?true:qd.pdf_design==='new'?false:!!(qd.created_at&&String(qd.created_at).replace('T',' ').slice(0,19)<'2026-11-30 18:15:00'&&qd.status!=='draft');
+    qeSyncDesignBtn();
     qeState.customerId=qd.customer_id||null;
     // RUNDE S — se kommentaren ved qeState herover.
     qeState.crmEntityType=qd.crm_lead_id?'lead':(qd.crm_opportunity_id?'opportunity':null);
@@ -44034,6 +44039,16 @@ function qeSetLineButtonsLocked(locked){
 // skjulte (fx "Fakturering" på et helt nyt, ugemt tilbud) — ellers kan man
 // åbne en dropdown der er helt tom. Kaldes overalt hvor en af knappernes
 // EGEN display sættes (loadQuoteFull() og renderQeInvoicingPanel() nedenfor).
+function qeSyncDesignBtn(){var b=document.getElementById('qe-design-btn');if(!b)return;
+  b.style.display=(qeState.id&&!qeState.directInvoice)?'':'none';
+  b.textContent=qeState.legacyDesign?'🎨 Brug nyt design':'🎨 Brug gammelt design';
+  b.title=qeState.legacyDesign?'Tilbuddet bruger det gamle design (lilla). Skift til det nye.':'Til gamle kunder: brug det gamle design (lilla) på dette tilbud og fakturaer lavet ud fra det.';}
+async function qeToggleDesign(){if(!qeState.id)return;var want=qeState.legacyDesign?'new':'old';
+  var r=await api('/api/quotes/'+qeState.id+'/design',{method:'PUT',body:JSON.stringify({design:want})});
+  if(!r||!r.ok){toast((r&&r.error)||'Kunne ikke skifte design','❌');return;}
+  qeState.pdfDesign=want;qeState.legacyDesign=want==='old';qeSyncDesignBtn();qeRenderPreview();
+  toast(want==='old'?'Gammelt design valgt — PDF og fakturaer fra tilbuddet bruger det':'Nyt design valgt','✓');}
+window.qeToggleDesign=qeToggleDesign;
 function qeToolbarSyncGroupVisibility(){
   /* RUNDE (okt. 2026, Martin: "Ændre Knappen Kunde til Send Tilbud ... /
      Ændre faktura til en kun 1 klik knappe") — qe-customer-group og
@@ -44041,7 +44056,7 @@ function qeToolbarSyncGroupVisibility(){
      og qe-convert-btn er nu selvstændige 1-klik-knapper i selve
      værktøjslinjen, se markup), så de to grupper er fjernet herfra.
      qe-share-btn ("Kundeportal") er flyttet ind i qe-docs-group. */
-  [['qe-docs-group',['qe-pdf-link','qe-duplicate-btn','qe-project-link-btn','qe-share-btn','qe-materials-list-btn','qe-payment-plan-btn']]
+  [['qe-docs-group',['qe-pdf-link','qe-design-btn','qe-duplicate-btn','qe-project-link-btn','qe-share-btn','qe-materials-list-btn','qe-payment-plan-btn']]
   ].forEach(function(g){
     var anyVisible=g[1].some(function(id){var el=document.getElementById(id);return el&&el.style.display!=='none';});
     var wrap=document.getElementById(g[0]);
@@ -46383,6 +46398,12 @@ document.addEventListener('click',async function(e){
     else if(k==='quote')location.hash='#quotes/tilbud/'+id;
   }
 });
+function ivSyncDesignBtn(){var b=document.getElementById('iv-design-btn');if(b)b.textContent=ivState.legacyDesign?'🎨 Brug nyt design':'🎨 Brug gammelt design';}
+async function ivToggleDesign(){if(!ivState.id)return;var want=ivState.legacyDesign?'new':'old';
+  var r=await api('/api/invoices/'+ivState.id+'/design',{method:'PUT',body:JSON.stringify({design:want})});
+  if(!r||!r.ok){toast((r&&r.error)||'Kunne ikke skifte design','❌');return;}
+  ivState.pdfDesign=want;ivState.legacyDesign=want==='old';ivSyncDesignBtn();toast(want==='old'?'Gammelt design valgt — åbn PDF for at se den':'Nyt design valgt','✓');}
+window.ivToggleDesign=ivToggleDesign;
 async function openInvoiceDetail(id){
   ivState.id=id;
   document.getElementById('iv-pdf-link').href=qzPdfUrl('/api/invoices/'+id+'/pdf'); // RUNDE BQ
@@ -46391,6 +46412,9 @@ async function openInvoiceDetail(id){
   if(!inv||inv.error){toast('Kunne ikke hente fakturaen','❌');return;}
   setAppTitle(inv.job_name||inv.invoice_number);
   document.getElementById('iv-title').textContent=inv.invoice_number;
+  ivState.pdfDesign=inv.pdf_design||inv._quote_pdf_design||null;
+  ivState.legacyDesign=ivState.pdfDesign==='old'?true:ivState.pdfDesign==='new'?false:!!(inv.created_at&&String(inv.created_at).replace('T',' ').slice(0,19)<'2026-11-30 18:15:00'&&inv.status!=='draft');
+  ivSyncDesignBtn();
   // Sagsnummer (se skema-kommentaren ved quotes.job_number, Martins ønske) —
   // vist her, ligesom på tilbudseditoren (qe-subtitle).
   document.getElementById('iv-subtitle').textContent=(inv.job_name||'')+(inv.job_number?' · Sag '+inv.job_number:'')+' · '+(QZ_INVOICE_STATUS[inv.status]?QZ_INVOICE_STATUS[inv.status].label:inv.status);

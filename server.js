@@ -1362,6 +1362,8 @@ async function initSchema() {
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS payment_plan JSONB;
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS payment_plan_generated_at TEXT;
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS payment_plan_show BOOLEAN DEFAULT TRUE;
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS pdf_design TEXT;
+    ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pdf_design TEXT;
     ALTER TABLE quotes ADD COLUMN IF NOT EXISTS project_counted BOOLEAN;
     -- RUNDE CM (Martins ønske: "en knap jeg kan gerener og sende en pdf med
     -- en materiale liste til mine suppliers ... Den skal med AI udregne alt
@@ -26708,6 +26710,7 @@ app.post('/api/invoices/direct-create', auth, panelAccess('quotes'), asyncRoute(
 async function loadInvoiceFull(id) {
   const invoice = await pgOne('SELECT * FROM invoices WHERE id=$1', [id]);
   if (!invoice) return null;
+  if (!invoice.pdf_design && invoice.quote_id) { const qd = await pgOne('SELECT pdf_design FROM quotes WHERE id=$1', [invoice.quote_id]).catch(() => null); if (qd && qd.pdf_design) invoice._quote_pdf_design = qd.pdf_design; }
   const lines = await pool.query('SELECT * FROM invoice_lines WHERE invoice_id=$1 ORDER BY position ASC, id ASC', [id]);
   const payments = await pool.query('SELECT * FROM invoice_payments WHERE invoice_id=$1 ORDER BY paid_at ASC, id ASC', [id]);
   const creditNotes = await pool.query('SELECT * FROM credit_notes WHERE invoice_id=$1 ORDER BY created_at ASC, id ASC', [id]);
@@ -26828,6 +26831,12 @@ app.put('/api/invoices/:id/links', auth, panelAccess('quotes'), asyncRoute(async
   res.json(Object.assign({ ok: true }, await invoiceLinks(fresh)));
 }));
 
+// v3.28.0 — vælg tilbuds-/faktura-design: 'old' (gammelt), 'new' (nyt) eller null (automatisk efter dato).
+app.put('/api/:kind(quotes|invoices)/:id/design', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
+  const v = (req.body || {}).design; const design = v === 'old' || v === 'new' ? v : null;
+  await pool.query(`UPDATE ${req.params.kind} SET pdf_design=$1 WHERE id=$2`, [design, req.params.id]);
+  res.json({ ok: true, design });
+}));
 app.put('/api/invoices/:id', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
   const current = await pgOne('SELECT * FROM invoices WHERE id=$1', [req.params.id]);
   if (!current) return res.status(404).json({ error: 'Fakturaen blev ikke fundet' });
@@ -28279,6 +28288,11 @@ function cnKr(n) { return Math.round(Number(n) || 0).toLocaleString('da-DK') + '
 // skiftet beholder det gamle udseende, så kunder ikke undrer sig. Kladder fra før skiftet får det nye design.
 const PDF_DESIGN_CUTOFF = '2026-11-30 18:15:00'; // UTC (= 19:15 dansk tid, lige før det nye design gik live)
 function pdfIsLegacy(record) {
+  // v3.28.0 (Martin: "så gamle kunder der får ekstra tilbud ikke får den nye") — valgt design
+  // på dokumentet vinder; en faktura arver tilbuddets valg, hvis den ikke selv har et.
+  const pick = record && (record.pdf_design || record._quote_pdf_design);
+  if (pick === 'old') return true;
+  if (pick === 'new') return false;
   if (!record || !record.created_at) return false;
   const created = String(record.created_at).replace('T', ' ').slice(0, 19);
   if (created >= PDF_DESIGN_CUTOFF) return false;
