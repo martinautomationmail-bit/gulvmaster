@@ -7222,7 +7222,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.27.3 · 2026-12-03</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.27.4 · 2026-12-04</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -45624,6 +45624,11 @@ async function qpOpenModal(){
   var shw=document.getElementById('qp-show');if(shw)shw.checked=qd.payment_plan_show!==false;
   if(phases.length){
     phases.forEach(qpAddRow);
+    // v3.27.4 (Martin: "alle posterne er valgt men den giver ikke 100 %") — en fase med valgte
+    // poster gemte sin procent fra dengang posterne blev valgt. Ændres tilbuddets linjer/priser
+    // bagefter, passede procenten ikke længere. Nu regnes beløbet altid frisk ud fra posterne.
+    Array.prototype.slice.call(document.querySelectorAll('#qp-rows .qp-row')).forEach(function(r){
+      if(!r.classList.contains('qp-row-invoiced')&&JSON.parse(r.dataset.lines||'[]').length)qpApplyLines(r);});
     document.getElementById('qp-pdf-link').style.display='inline-flex';
     document.getElementById('qp-pdf-link').href=qzPdfUrl('/api/quotes/'+qpState.quoteId+'/payment-plan/pdf');
   } else {
@@ -45814,7 +45819,10 @@ function qpRecalcSummary(){
   });
   var summaryEl=document.getElementById('qp-summary');
   var roundedSum=Math.round(sumPct*100)/100;
-  summaryEl.textContent='Total: '+roundedSum+'% / '+krFmt(Math.round(qpState.total*roundedSum)/100);
+  var usedKeys={};rows.forEach(function(r){JSON.parse(r.dataset.lines||'[]').forEach(function(k){usedKeys[String(k)]=1;});});
+  var anyLinked=Object.keys(usedKeys).length>0;
+  var missing=anyLinked?(qeState.lines||[]).map(function(l,i){return {l:l,k:qpLineKey(l,i)};}).filter(function(o){return o.l.line_type!=='section'&&o.l.line_type!=='text'&&qeOptLineTotal(o.l)>0&&!usedKeys[o.k];}):[];
+  summaryEl.textContent='Total: '+roundedSum+'% / '+krFmt(Math.round(qpState.total*roundedSum)/100)+(missing.length?' · '+missing.length+' post'+(missing.length===1?'':'er')+' er ikke med i nogen fase ('+missing.slice(0,3).map(function(o){return String(o.l.description||'').split('\n')[0].slice(0,28);}).join(', ')+(missing.length>3?' …':'')+')':'');
   summaryEl.style.color=Math.abs(roundedSum-100)<0.5?'#15803D':'#B91C1C';
   var picked=rows.filter(function(r){var c=r.querySelector('.qp-pick');return c&&c.checked;});
   var bulk=document.getElementById('qp-bulk');
