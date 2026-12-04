@@ -6982,6 +6982,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .cvx-sub{font-size:13px;color:#6b665c;margin-top:3px}
 .cvx-note{font-size:13px;margin-top:6px;color:#2c2a26}
 .cvx-who{flex:0 0 30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#asg-name.asg-name-link{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,53,9,.25);text-underline-offset:4px}#asg-name.asg-name-link:hover{color:#005d12;text-decoration-color:currentColor}#asg-name.asg-name-link::after{content:' ↗';font-size:.6em;vertical-align:super;color:#6F7785}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7222,7 +7223,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.29.0 · 2026-12-04</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.29.1 · 2026-12-04</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -19524,7 +19525,10 @@ function openAssign(ctx){
   var caseLink=(t&&t.project_id)?(' <a href="#project-detail/'+t.project_id+'" onclick="closeModal(\'assign-modal\')" style="color:#1D4ED8;font-weight:700;text-decoration:underline">↗ Åbn sagen</a>'):'';
   var primaryName=t?esc(t.customer_name||t.job_name||t.name):'';
   document.getElementById('assign-title').textContent=b?'Booking':'Planlæg opgave';
-  document.getElementById('asg-name').textContent=t?(t.customer_name||t.job_name||t.name||'Opgave'):'Vælg en opgave';
+  var asgNm=document.getElementById('asg-name');asgNm.textContent=t?(t.customer_name||t.job_name||t.name||'Opgave'):'Vælg en opgave';
+  // v3.29.1 (Martin): klik på kundenavnet → åbner handlen på opgaven i en ny fane.
+  asgNm.classList.toggle('asg-name-link',!!t);asgNm.title=t?'Åbn handlen i en ny fane':'';
+  asgNm.onclick=t?function(){asgOpenDeal(t);}:null;
   document.getElementById('asg-sub').innerHTML=t?([t.job_number?'Sag '+esc(t.job_number):'',(t.project_id?'<a href="#project-detail/'+t.project_id+'" onclick="asgClose()">Åbn sagen</a>':'')].filter(Boolean).join(' · ')):'';
   var tdesc=String(t&&t.name||'').trim();
   document.getElementById('assign-info').innerHTML=tdesc?('<div class="asg-desc-t">'+esc(tdesc)+'</div>'+(tdesc.length>140?'<button type="button" class="asg-more" onclick="this.parentElement.classList.toggle(\'open\');this.textContent=this.parentElement.classList.contains(\'open\')?\'Vis mindre\':\'Vis mere\'">Vis mere</button>':'')):'';
@@ -19615,6 +19619,15 @@ function assignRenderDayTimes(b){
     if(dd){var pop=await setBookingDayTime(b,dd.dataset.adtDay);var rc=dd.getBoundingClientRect();pop.style.left=Math.min(rc.left,window.innerWidth-pop.offsetWidth-8)+'px';pop.style.top=Math.min(rc.bottom+6,window.innerHeight-pop.offsetHeight-8)+'px';
       var obs=new MutationObserver(function(){if(!document.body.contains(pop)){obs.disconnect();assignRenderDayTimes(bookings.find(function(x){return +x.id===+b.id;})||b);}});obs.observe(document.body,{childList:true});}
   };
+}
+async function asgOpenDeal(t){
+  var w=window.open('about:blank','_blank');
+  try{var r=await api('/api/tasks/'+encodeURIComponent(t.id)+'/deal'+(t.project_id?'?project_id='+t.project_id:''));
+    var url=r&&r.opportunity_id?('/admin#crmp-detail/opportunity/'+r.opportunity_id):(t.project_id?'/admin#project-detail/'+t.project_id:null);
+    if(!url){if(w)w.close();toast('Opgaven er ikke koblet til en handel','⚠️');return;}
+    if(!r.opportunity_id)toast('Ingen handel fundet — åbner sagen i stedet','ℹ️');
+    if(w)w.location.href=url;else window.open(url,'_blank');
+  }catch(e){if(w)w.close();toast('Kunne ikke finde handlen','❌');}
 }
 var asgTimer=null,asgSaving=false,asgSavedSilently=false,asgAgain=false;
 function asgResetSave(){clearTimeout(asgTimer);asgTimer=null;asgAgain=false;var st=document.getElementById('asg-save-status');if(st)st.textContent='';}

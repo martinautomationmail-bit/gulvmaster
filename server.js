@@ -31529,6 +31529,18 @@ const kundeside = require('./kundeside')({ pool, pgOne, getCompanyInfo, portalNo
 const siteSync = require('./site-sync')({ pool, pgOne, nowTextSQL });
 const templateSync = require('./template-sync').createTemplateSync({ pool });
 // v3.22.0 — Adresse-tjek: aktive sager hvor adresserne ikke peger samme sted hen.
+// v3.29.1 (Martin): kundenavnet i booking-panelet åbner handlen i ny fane — find handlen for en opgave.
+app.get('/api/tasks/:id/deal', auth, asyncRoute(async (req, res) => {
+  const t = await pgOne('SELECT id, opportunity_id, project_id, job_name FROM jt_tasks WHERE id::text=$1', [String(req.params.id)]).catch(() => null);
+  let opp = t && t.opportunity_id ? Number(t.opportunity_id) : null;
+  let projectId = t && t.project_id ? Number(t.project_id) : (Number(req.query.project_id) || null);
+  if (!opp && projectId) opp = await siteSync.oppForProject(projectId);
+  if (!opp && projectId) {
+    const r = await pgOne(`SELECT o.id FROM projects p JOIN crm_contacts c ON c.customer_id = p.customer_id JOIN crm_opportunities o ON o.contact_id = c.id WHERE p.id=$1 ORDER BY o.updated_at DESC NULLS LAST, o.id DESC LIMIT 1`, [projectId]).catch(() => null);
+    if (r) opp = Number(r.id);
+  }
+  res.json({ opportunity_id: opp || null, project_id: projectId || null });
+}));
 app.get('/api/site-check', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
   res.json({ items: await siteSync.mismatches() });
 }));
