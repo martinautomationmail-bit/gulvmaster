@@ -6,11 +6,72 @@
 // tages kun med, hvis brugeren har adgang til den side (samme panel-rettigheder
 // som resten af programmet).
 module.exports = function (app, d) {
-  const { pool, pgOne, auth, asyncRoute, computeUserPanelPages } = d;
+  const { pool, pgOne, auth, asyncRoute, computeUserPanelPages, logDocActivity } = d;
+  // v3.30.0 — "Følg op" kan markeres (Martin valgte idé C): ringet/mailet skjuler
+  // tilbuddet i 5 dage, "vender tilbage" til en valgt dato, "ikke interesseret"
+  // sætter tilbuddet som afvist. Valget logges på handlens/leadets tidslinje.
+  let fuReady = null;
+  const ensureFu = () => fuReady || (fuReady = pool.query(`ALTER TABLE quotes ADD COLUMN IF NOT EXISTS followup_until TEXT;
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS followup_last_at TEXT;
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS followup_last_kind TEXT;
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS followup_last_by TEXT;
+    ALTER TABLE quotes ADD COLUMN IF NOT EXISTS followup_prev JSONB;`).catch(e => { fuReady = null; console.error('Følg op-skema:', e.message); }));
+  setTimeout(ensureFu, 15000);
+  const dkDate = s => String(s || '').slice(0, 10).split('-').reverse().join('.');
+  const addDays = (iso, n) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const KIND = { ring: 'Ringet', mail: 'Mailet', later: 'Kunden vender tilbage', lost: 'Ikke interesseret' };
+  const mayQuotes = async uid => {
+    const u = await pgOne('SELECT id, name, role, active, is_finance_admin, panel_role_id FROM users WHERE id=$1', [uid]);
+    if (!u || !u.active) return null;
+    if (u.role === 'admin') return u;
+    const pages = await computeUserPanelPages(u);
+    return pages.includes('quotes') ? u : null;
+  };
+
+  app.post('/api/home/followup/:id', auth, asyncRoute(async (req, res) => {
+    await ensureFu();
+    const u = await mayQuotes(req.user.id); if (!u) return res.status(403).json({ error: 'Ingen adgang' });
+    const kind = String((req.body || {}).kind || '');
+    if (!KIND[kind]) return res.status(400).json({ error: 'Ukendt valg' });
+    const q = await pgOne('SELECT id, quote_number, status, crm_lead_id, crm_opportunity_id, followup_until, followup_last_at, followup_last_kind, followup_last_by FROM quotes WHERE id=$1', [req.params.id]);
+    if (!q) return res.status(404).json({ error: 'Tilbuddet blev ikke fundet' });
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+    let until = null;
+    if (kind === 'ring' || kind === 'mail') until = addDays(today, 5);
+    if (kind === 'later') {
+      until = String((req.body || {}).date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until <= today) return res.status(400).json({ error: 'Vælg en dato efter i dag' });
+    }
+    const prev = { status: q.status, followup_until: q.followup_until, followup_last_at: q.followup_last_at, followup_last_kind: q.followup_last_kind, followup_last_by: q.followup_last_by };
+    await pool.query(`UPDATE quotes SET followup_until=$1, followup_last_at=(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::text, followup_last_kind=$2, followup_last_by=$3, followup_prev=$4
+      ${kind === 'lost' ? ", status='declined'" : ''} WHERE id=$5 AND status <> 'converted'`, [until, kind, u.name, JSON.stringify(prev), q.id]);
+    if (kind === 'lost' && logDocActivity) logDocActivity('quote', q.id, 'status_changed', u.name, 'declined');
+    let activityId = null;
+    const ent = q.crm_opportunity_id ? ['opportunity', q.crm_opportunity_id] : q.crm_lead_id ? ['lead', q.crm_lead_id] : null;
+    if (ent) {
+      const body = `Fulgt op på tilbud${q.quote_number ? ' ' + q.quote_number : ''}: ${KIND[kind]}` + (until ? ` · vises igen ${dkDate(until)}` : kind === 'lost' ? ' · tilbuddet er sat som afvist' : '');
+      const r = await pool.query(`INSERT INTO crm_activities (entity_type, entity_id, kind, body, user_id) VALUES ($1,$2,'note',$3,$4) RETURNING id`, [ent[0], ent[1], body, u.id]).catch(() => null);
+      activityId = r && r.rows[0] ? r.rows[0].id : null;
+    }
+    res.json({ ok: true, until, kind, label: KIND[kind], activity_id: activityId });
+  }));
+
+  app.post('/api/home/followup/:id/undo', auth, asyncRoute(async (req, res) => {
+    const u = await mayQuotes(req.user.id); if (!u) return res.status(403).json({ error: 'Ingen adgang' });
+    const q = await pgOne('SELECT id, followup_prev FROM quotes WHERE id=$1', [req.params.id]);
+    if (!q || !q.followup_prev) return res.status(400).json({ error: 'Der er intet at fortryde' });
+    const p = q.followup_prev;
+    await pool.query(`UPDATE quotes SET status=$1, followup_until=$2, followup_last_at=$3, followup_last_kind=$4, followup_last_by=$5, followup_prev=NULL WHERE id=$6 AND status <> 'converted'`,
+      [p.status || 'sent', p.followup_until || null, p.followup_last_at || null, p.followup_last_kind || null, p.followup_last_by || null, q.id]);
+    const aid = Number((req.body || {}).activity_id);
+    if (aid) await pool.query(`DELETE FROM crm_activities WHERE id=$1 AND kind='note' AND body LIKE 'Fulgt op på tilbud%'`, [aid]).catch(() => {});
+    res.json({ ok: true });
+  }));
   const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
   const firstLine = v => String(v == null ? '' : v).split('\n')[0].trim();
 
   app.get('/api/home', auth, asyncRoute(async (req, res) => {
+    await ensureFu();
     const u = await pgOne('SELECT id, name, role, active, is_finance_admin, panel_role_id FROM users WHERE id=$1', [req.user.id]);
     if (!u || !u.active) return res.status(403).json({ error: 'Ingen adgang' });
     const pages = u.role === 'admin' ? null : await computeUserPanelPages(u);
@@ -19,6 +80,7 @@ module.exports = function (app, d) {
     const items = [];
     const q = (sql, p) => pool.query(sql, p).then(r => r.rows).catch(e => { console.error('Forside:', e.message); return []; });
 
+    const fuDone = may('quotes') ? await q(`SELECT COUNT(*)::int n FROM quotes WHERE followup_last_at IS NOT NULL AND left(followup_last_at,10) = $1`, [new Date().toISOString().slice(0, 10)]) : [];
     const [tasks, sup, quotes, leads, inv, late, cal, won, owed] = await Promise.all([
       (may('crmp_tasks') || may('crmp_leads') || may('crmp_sales')) ? q(`
         SELECT t.id, t.title, t.due_date, t.due_time, t.priority, t.entity_type, t.entity_id,
@@ -31,11 +93,16 @@ module.exports = function (app, d) {
          ORDER BY t.priority DESC NULLS LAST, t.due_date NULLS LAST LIMIT 12`, [today]) : [],
       may('finance') ? q(`SELECT COUNT(*)::int n, COUNT(*) FILTER (WHERE match_level=3)::int sure, COALESCE(SUM(amount_ex),0)::float sum FROM supplier_invoices WHERE status='pending'`) : [],
       may('quotes') ? q(`
-        SELECT q.id, q.quote_number, COALESCE(NULLIF(q.quote_title,''), q.job_name) AS title, q.job_name, q.total::float total, q.updated_at
-          FROM quotes q
-         WHERE q.status='sent' AND q.updated_at IS NOT NULL
-           AND q.updated_at::timestamptz < now() - interval '5 days' AND q.updated_at::timestamptz > now() - interval '45 days'
-         ORDER BY q.total DESC NULLS LAST LIMIT 5`) : [],
+        WITH s AS (
+          SELECT q.id, q.quote_number, COALESCE(NULLIF(q.quote_title,''), q.job_name) AS title, q.job_name, q.total::float total,
+                 q.followup_until, q.followup_last_at, q.followup_last_kind,
+                 COALESCE((SELECT MAX(qs.sent_at) FROM quote_sends qs WHERE qs.quote_id=q.id), q.updated_at)::timestamptz AS sent
+            FROM quotes q WHERE q.status='sent')
+        SELECT * FROM s
+         WHERE sent IS NOT NULL AND sent < now() - interval '5 days'
+           AND ((followup_until IS NOT NULL AND followup_until <= $1)
+             OR (followup_until IS NULL AND sent > now() - interval '45 days'))
+         ORDER BY total DESC NULLS LAST LIMIT 8`, [today]) : [],
       may('crmp_leads') ? q(`
         SELECT COUNT(*)::int n, MIN(l.created_at::timestamptz) oldest
           FROM crm_leads l JOIN crm_stages s ON s.id=l.stage_id
@@ -73,8 +140,10 @@ module.exports = function (app, d) {
     if (sup[0] && sup[0].n) items.push({ cat: 'godkend', key: 'supinv', title: `${sup[0].n} leverandørfaktura${sup[0].n === 1 ? '' : 'er'} venter`,
       sub: sup[0].sure ? `${sup[0].sure} med sikkert sagsmatch` : 'Vælg sag eller drift', action: { type: 'page', page: 'supinv' }, button: 'Godkend' });
     quotes.forEach(x => items.push({ cat: 'folgop', key: 'quote-' + x.id, title: `Tilbud til ${clip(x.job_name || x.title, 60)}`,
-      sub: [x.total ? Math.round(x.total).toLocaleString('da-DK') + ' kr' : '', 'sendt for ' + Math.max(1, Math.round((Date.now() - new Date(x.updated_at)) / 86400000)) + ' dage siden · intet svar'].filter(Boolean).join(' · '),
-      action: { type: 'quote', id: x.id }, button: 'Følg op' }));
+      sub: [x.total ? Math.round(x.total).toLocaleString('da-DK') + ' kr' : '', 'sendt for ' + Math.max(1, Math.round((Date.now() - new Date(x.sent)) / 86400000)) + ' dage siden · intet svar',
+        x.followup_last_at ? 'sidst fulgt op ' + dkDate(x.followup_last_at) + (KIND[x.followup_last_kind] ? ' (' + KIND[x.followup_last_kind].toLowerCase() + ')' : '') : ''].filter(Boolean).join(' · '),
+      flag: x.followup_until ? 'Tid til opfølgning' : null,
+      action: { type: 'quote', id: x.id }, button: 'Følg op', followup: x.id }));
     if (leads[0] && leads[0].n) {
       const h = leads[0].oldest ? Math.round((Date.now() - new Date(leads[0].oldest)) / 3600000) : null;
       items.push({ cat: 'leads', key: 'leads', title: `${leads[0].n} ny${leads[0].n === 1 ? 't lead' : 'e leads'} uden kontakt`,
@@ -100,6 +169,7 @@ module.exports = function (app, d) {
     res.json({
       name: u.name, today,
       stats: { waiting: items.length, visits: todayList.filter(x => x.visit).length, jobs_today: todayList.filter(x => !x.visit).length },
+      followup_done_today: fuDone[0] ? fuDone[0].n : 0,
       kpi: { won_month: won[0] ? won[0].sum : null, won_count: won[0] ? won[0].n : null, owed: owed[0] ? owed[0].sum : null },
       items, today_list: todayList.slice(0, 14), today_more: Math.max(0, todayList.length - 14)
     });

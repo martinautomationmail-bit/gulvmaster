@@ -31609,7 +31609,7 @@ app.get('/api/mailbox/google-auth-url', auth, panelAccess('mail'), asyncRoute(as
   res.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString() });
 }));
 // v3.4.0 — leverandørfakturaer fra debitor@ (se supplierinv.js)
-require('./home')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages }); // v3.6.0 forside 2.0
+require('./home')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages, logDocActivity }); // v3.6.0 forside 2.0
 app.get('/rework-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'rework-ui.js')); });
 app.get('/home-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'home-ui.js')); });
 const supinv = require('./supplierinv')(app, { pool, pgOne, auth, panelAccess, asyncRoute, storedFileUrl, aiCallModelWithTools, projectQuotes, costAllocQuoteId, enc: mailbox._test.enc, dec: mailbox._test.dec, gEncrypt: gmailEncrypt, gDecrypt: gmailDecrypt, googleClientId: () => GOOGLE_CLIENT_ID, googleClientSecret: () => GOOGLE_CLIENT_SECRET });
