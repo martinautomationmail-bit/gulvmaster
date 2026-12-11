@@ -19138,6 +19138,40 @@ async function syncProjectContactToTasks(projectId) {
   await pool.query('UPDATE jt_tasks SET job_name=$1, job_address=$2, customer_phone=$3, customer_email=$4 WHERE project_id=$5', [p.name, p.customer_address || null, p.customer_phone || null, p.customer_email || null, p.id]);
   await pool.query('UPDATE gantt_tasks SET job_name=$1, job_address=$2, job_phone=$3, job_email=$4 WHERE project_id=$5', [p.name, p.customer_address || null, p.customer_phone || null, p.customer_email || null, p.id]);
 }
+// v3.30.1 — Noter på sagen (Martin: "tilføje en note under sagen"). Interne
+// noter, vises på Overblik og under Mere; kunden ser dem aldrig.
+let projNotesReady = null;
+const ensureProjNotes = () => projNotesReady || (projNotesReady = pool.query(`CREATE TABLE IF NOT EXISTS project_notes (
+  id SERIAL PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  body TEXT NOT NULL, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT DEFAULT ${nowTextSQL()}, updated_at TEXT);
+  CREATE INDEX IF NOT EXISTS idx_project_notes_project ON project_notes(project_id);`).catch(e => { projNotesReady = null; throw e; }));
+app.get('/api/projects/:id/notes', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
+  await ensureProjNotes();
+  const r = await pool.query(`SELECT n.id, n.body, n.created_at, n.updated_at, n.user_id, u.name AS user_name FROM project_notes n LEFT JOIN users u ON u.id=n.user_id WHERE n.project_id=$1 ORDER BY n.id DESC`, [req.params.id]);
+  res.json(r.rows);
+}));
+app.post('/api/projects/:id/notes', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
+  await ensureProjNotes();
+  const body = String((req.body || {}).body || '').trim().slice(0, 5000);
+  if (!body) return res.status(400).json({ error: 'Skriv en note først' });
+  const r = await pool.query(`INSERT INTO project_notes (project_id, body, user_id) VALUES ($1,$2,$3) RETURNING id`, [req.params.id, body, req.user.id]);
+  res.json({ ok: true, id: r.rows[0].id });
+}));
+app.put('/api/project-notes/:nid', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
+  await ensureProjNotes();
+  const body = String((req.body || {}).body || '').trim().slice(0, 5000);
+  if (!body) return res.status(400).json({ error: 'Noten må ikke være tom' });
+  const r = await pool.query(`UPDATE project_notes SET body=$1, updated_at=${nowTextSQL()} WHERE id=$2`, [body, req.params.nid]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Noten findes ikke' });
+  res.json({ ok: true });
+}));
+app.delete('/api/project-notes/:nid', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
+  await ensureProjNotes();
+  await pool.query('DELETE FROM project_notes WHERE id=$1', [req.params.nid]);
+  res.json({ ok: true });
+}));
+
 app.put('/api/projects/:id', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
   const current = await pgOne('SELECT * FROM projects WHERE id=$1', [req.params.id]);
   if (!current) return res.status(404).json({ error: 'Projektet blev ikke fundet' });

@@ -6821,6 +6821,10 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .pkb-sum{margin-left:auto;font-size:12.5px;color:#5F6B62;white-space:nowrap}
 .pkb-list{display:flex;flex-direction:column;gap:10px}
 .pkb-card{background:#fff;border:1px solid #ECE8DF;border-radius:14px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:5px;transition:box-shadow .12s}
+.pkb-card[draggable="true"]{cursor:grab}.pkb-card.pkb-drag{opacity:.4;transform:rotate(1.5deg)}
+.pkb-list{min-height:80px;border-radius:14px;transition:background .12s,outline-color .12s;outline:2px dashed transparent;outline-offset:2px}
+.pkb-col.pkb-over .pkb-list{background:rgba(0,53,9,.05);outline-color:var(--pkb-c,#003509)}
+.pkb-board.pkb-dragging .pkb-empty{opacity:.55}
 .pkb-card:hover{box-shadow:0 6px 18px rgba(19,33,26,.08)}
 .pkb-top{display:flex;align-items:center;gap:8px}
 .pkb-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
@@ -6983,6 +6987,15 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .cvx-note{font-size:13px;margin-top:6px;color:#2c2a26}
 .cvx-who{flex:0 0 30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
 #asg-name.asg-name-link{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,53,9,.25);text-underline-offset:4px}#asg-name.asg-name-link:hover{color:#005d12;text-decoration-color:currentColor}#asg-name.asg-name-link::after{content:' ↗';font-size:.6em;vertical-align:super;color:#6F7785}
+.pdn-card{margin-top:16px}.pdn-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.pdn-head b{font-size:15px}.pdn-head span{font-size:12.5px;color:#6B7C6F}
+.pdn-new{display:flex;gap:8px;align-items:flex-end}.pdn-new textarea{flex:1;min-height:44px;field-sizing:content;max-height:240px;resize:vertical;border:1px solid #DDE3DE;border-radius:10px;padding:10px 12px;font:14px "DM Sans",system-ui,sans-serif;background:#FBFAF7}
+.pdn-new textarea:focus{outline:0;border-color:#003509;background:#fff;box-shadow:0 0 0 3px rgba(0,53,9,.08)}
+.pdn-new button{border:0;background:#003509;color:#fff;border-radius:10px;padding:11px 16px;font:600 13px "DM Sans";cursor:pointer}.pdn-new button:hover{background:#0B4A17}
+.pdn-list{margin-top:12px;display:flex;flex-direction:column}.pdn-item{padding:10px 0;border-top:1px solid #F0F2EF}.pdn-item:first-child{border-top:0}
+.pdn-meta{display:flex;gap:8px;align-items:center;font-size:12px;color:#7A8A7E}.pdn-meta b{color:#33443A;font-weight:600}.pdn-meta .sp{flex:1}
+.pdn-meta button{border:0;background:none;color:#7A8A7E;font:600 12px "DM Sans";cursor:pointer;padding:2px 4px;opacity:0;transition:opacity .12s}.pdn-item:hover .pdn-meta button{opacity:1}.pdn-meta button:hover{color:#003509}.pdn-meta button.del:hover{color:#A32D2D}
+.pdn-body{font-size:14px;line-height:1.55;color:#13211A;white-space:pre-wrap;margin-top:3px;word-break:break-word}.pdn-empty{font-size:13px;color:#8A9A8E;padding:8px 0 2px}
+.pdn-item textarea{width:100%;margin-top:6px;field-sizing:content;min-height:44px;border:1px solid #003509;border-radius:10px;padding:8px 10px;font:14px "DM Sans"}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7223,7 +7236,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.30.0 · 2026-12-10</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.30.1 · 2026-12-11</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -11111,6 +11124,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
           <div class="pdx-card"><div class="pdx-k">Forløb — hvad er sket</div><div id="pdx-feed" class="pdx-feed"><div class="pdx-empty">Henter…</div></div></div>
           <div class="pdx-card"><div class="pdx-k">Næste skridt</div><div id="pdx-todo" class="pdx-todo"></div></div>
         </div>
+        <div class="pdx-card pdn-card" data-pdn></div>
       </div>
       <div class="pdtabpage" id="pdtab-tasks" style="display:none">
         <div class="pdx-subseg"><button type="button" class="on" data-pdx-tab="tasks">Tidslinje</button><button type="button" data-pdx-tab="pipeline">Tavle</button></div>
@@ -11191,6 +11205,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
           <button type="button" class="pdx-more-card" data-pdx-tab="qa"><span class="ic">✓</span><span><b>Kvalitetssikring</b><small>Skabeloner, formularer og dagbog</small></span><i>›</i></button>
           <button type="button" class="pdx-more-card" data-pdx-tab="contact"><span class="ic">✉</span><span><b>Kontaktformular</b><small>Kundens svar og formularer</small></span><i>›</i></button>
         </div>
+        <div class="pdx-card pdn-card" data-pdn></div>
         <div class="pdx-card pdx-settings"><div class="pdx-h">Sagens indstillinger</div><div class="pdx-selects" id="pdx-selects"></div>
           <div class="pdx-set-acts"><button type="button" class="pdx-btn" data-pdx="attach">🔗 Tilknyt tilbud</button><button type="button" class="pdx-btn" data-pdx-proxy="pd-send-portal-btn">Send kundelink</button><button type="button" class="pdx-btn" data-pdx="editcontact">Ret kontaktoplysninger</button><button type="button" class="pdx-btn danger" data-pdx-proxy="pd-delete-btn">Slet sagen</button></div></div>
       </div>
@@ -39840,8 +39855,35 @@ function renderPdOverviewA(d,x,b,tasks,total,inv,paid,done,booked,q,accepted){
     +'<div class="ov-cols"><div class="ov-card"><div class="ov-h"><b>Kommende</b><button type="button" class="ov-link" data-pdx-tab="tasks">Hele planen</button></div>'+(rows||'<div class="ov-empty">Alle opgaver er færdige</div>')+(open.length>7?'<button type="button" class="ov-link ov-more" data-pdx-tab="tasks">+ '+(open.length-7)+' flere</button>':'')+'</div>'
     +'<div class="ov-card"><div class="ov-h"><b>Seneste vigtige</b></div>'+(feed||'<div class="ov-empty">Intet sket endnu</div>')+'</div></div>';
 }
+
+// v3.30.1 — Noter på sagen (vises på Overblik og under Mere).
+var pdnList=[],pdnFor=null,pdnEdit=null;
+async function pdnLoad(){var d=pjCurrent;if(!d)return;var id=d.id;try{var r=await api('/api/projects/'+id+'/notes',{_raw:true});if(!pjCurrent||pjCurrent.id!==id)return;pdnList=Array.isArray(r)?r:[];pdnFor=id;}catch(e){pdnList=[];}pdnRender();}
+function pdnWhen(t){if(!t)return '';var d=new Date(String(t).replace(' ','T')+(/[zZ+]/.test(String(t).slice(10))?'':'Z'));if(isNaN(d))return '';var diff=(Date.now()-d)/60000;if(diff<1)return 'lige nu';if(diff<60)return Math.round(diff)+' min siden';if(diff<1440&&d.toDateString()===new Date().toDateString())return 'i dag '+d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});return d.toLocaleDateString('da-DK',{day:'numeric',month:'short',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})+' '+d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});}
+function pdnRender(){
+  document.querySelectorAll('[data-pdn]').forEach(function(box,bi){
+    var draft=(box.querySelector('.pdn-new textarea')||{}).value||'';
+    box.innerHTML='<div class="pdn-head"><b>Noter</b><span>'+(pdnList.length?pdnList.length+' note'+(pdnList.length===1?'':'r')+' · kun internt':'Kun internt, kunden ser dem ikke')+'</span></div>'+
+      '<div class="pdn-new"><textarea placeholder="Skriv en note til sagen…" rows="1">'+esc(draft)+'</textarea><button type="button" data-pdn-add>Gem note</button></div>'+
+      '<div class="pdn-list">'+(pdnList.length?pdnList.map(function(n){var ed=pdnEdit===n.id;return '<div class="pdn-item" data-nid="'+n.id+'"><div class="pdn-meta"><b>'+esc(n.user_name||'Ukendt')+'</b><span>'+esc(pdnWhen(n.created_at))+(n.updated_at?' · redigeret':'')+'</span><span class="sp"></span>'+(ed?'<button type="button" data-pdn-save>Gem</button><button type="button" data-pdn-cancel>Annullér</button>':'<button type="button" data-pdn-edit>Ret</button><button type="button" class="del" data-pdn-del>Slet</button>')+'</div>'+(ed?'<textarea>'+esc(n.body)+'</textarea>':'<div class="pdn-body">'+esc(n.body)+'</div>')+'</div>';}).join(''):'<div class="pdn-empty">Ingen noter endnu.</div>')+'</div>';
+  });
+}
+async function pdnAdd(box){var ta=box.querySelector('.pdn-new textarea');var v=(ta.value||'').trim();if(!v||!pjCurrent){ta.focus();return;}
+  var r=await api('/api/projects/'+pjCurrent.id+'/notes',{_raw:true,method:'POST',body:JSON.stringify({body:v})});
+  if(r&&r.ok){document.querySelectorAll('[data-pdn] .pdn-new textarea').forEach(function(t){t.value='';});toast('Note gemt','✓');pdnLoad();}else toast((r&&r.error)||'Kunne ikke gemme noten','❌');}
+document.addEventListener('click',async function(e){
+  var box=e.target.closest('[data-pdn]');if(!box)return;
+  if(e.target.closest('[data-pdn-add]')){pdnAdd(box);return;}
+  var it=e.target.closest('.pdn-item');if(!it)return;var nid=Number(it.dataset.nid);
+  if(e.target.closest('[data-pdn-edit]')){pdnEdit=nid;pdnRender();var t=document.querySelector('[data-pdn] .pdn-item[data-nid="'+nid+'"] textarea');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}return;}
+  if(e.target.closest('[data-pdn-cancel]')){pdnEdit=null;pdnRender();return;}
+  if(e.target.closest('[data-pdn-save]')){var v=(it.querySelector('textarea').value||'').trim();var r=await api('/api/project-notes/'+nid,{_raw:true,method:'PUT',body:JSON.stringify({body:v})});if(r&&r.ok){pdnEdit=null;pdnLoad();}else toast((r&&r.error)||'Kunne ikke gemme','❌');return;}
+  if(e.target.closest('[data-pdn-del]')){if(!confirm('Slet noten?'))return;var r2=await api('/api/project-notes/'+nid,{_raw:true,method:'DELETE'});if(r2&&r2.ok){pdnLoad();}return;}
+});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){var ta=e.target.closest&&e.target.closest('[data-pdn] .pdn-new textarea');if(ta){e.preventDefault();pdnAdd(ta.closest('[data-pdn]'));}}});
 function renderPdDashboard(){
   var d=pjCurrent,x=pdxDash;if(!d)return;
+  if(pdnFor!==d.id){pdnFor=d.id;pdnList=[];pdnEdit=null;pdnLoad();}else pdnRender();
   var tasks=(d.tasks||[]).filter(function(t){return !t.is_group;});
   var done=tasks.filter(pdxTaskDone).length,booked=tasks.filter(function(t){return t.has_booking;}).length;
   var started=done>0||(x&&x.team.some(function(t){return t.done>0;}))||tasks.some(function(t){return t.status==='in_progress';});
@@ -40338,6 +40380,7 @@ function pjkBucket(p){
   var ds=String(p.gantt_start||'').slice(0,10),de=String(p.gantt_end||'').slice(0,10)||ds;
   var st=String(p.status||'');
   if(st==='archived'||st==='ikke_udfoert')return null;
+  if(/hold|pause/i.test(st))return 'hold';
   var ended=st==='done'||st==='faktureret'||(de&&de<today);
   if(ended)return pjRemaining(p)>1?'inv':null;
   if(/hold|pause/i.test(st))return 'hold';
@@ -40355,7 +40398,7 @@ function pjkBCardHtml(p,col){
   var ptc=projectTypeColor(p.project_type)||'#CBD5E1';
   var pct=p.task_count?Math.round((p.done_task_count||0)*100/p.task_count):0;
   var canBtn=!(col.k==='inv'&&!p.quote_id);
-  return '<div class="pkb-card" data-id="'+p.id+'">'
+  return '<div class="pkb-card" draggable="true" data-id="'+p.id+'">'
     +'<div class="pkb-top"><span class="pkb-dot" style="background:'+esc(ptc)+'"></span><b class="pkb-name">'+esc(p.name)+'</b><b class="pkb-kr">'+(price!=null?krFmt(price):'')+'</b></div>'
     +'<div class="pkb-meta">'+esc([p.project_type,p.job_number].filter(Boolean).join(' · '))+'</div>'
     +'<div class="pkb-when'+(col.k==='inv'?' late':'')+'">'+esc(when)+'</div>'
@@ -40370,9 +40413,9 @@ function renderPjKanban(list){
   list.forEach(function(p){var k=pjkBucket(p);if(k)groups[k].push(p);});
   Object.keys(groups).forEach(function(k){groups[k].sort(function(a,b){return String(a.gantt_start||'9999').localeCompare(String(b.gantt_start||'9999'));});});
   board.classList.add('pkb-board');
-  board.innerHTML=PJK_B_COLS.filter(function(c){return c.k!=='hold'||groups.hold.length;}).map(function(c){
+  board.innerHTML=PJK_B_COLS.map(function(c){
     var items=groups[c.k],sum=items.reduce(function(s2,p){return s2+(pjPrice(p)||0);},0);
-    return '<div class="pkb-col"><div class="pkb-head" style="border-color:'+c.c+'"><b>'+esc(c.t)+'</b><span class="pkb-n">'+items.length+'</span><span class="pkb-sum">'+krFmt(sum)+'</span></div>'
+    return '<div class="pkb-col" data-col="'+c.k+'" style="--pkb-c:'+c.c+'"><div class="pkb-head" style="border-color:'+c.c+'"><b>'+esc(c.t)+'</b><span class="pkb-n">'+items.length+'</span><span class="pkb-sum">'+krFmt(sum)+'</span></div>'
       +'<div class="pkb-list">'+(items.map(function(p){return pjkBCardHtml(p,c);}).join('')||'<div class="pkb-empty">Intet her lige nu</div>')+'</div></div>';
   }).join('');
   var byId={};list.forEach(function(p){byId[p.id]=p;});
@@ -40388,6 +40431,38 @@ function renderPjKanban(list){
     openProjectDetail(id);
   };
   board.oncontextmenu=function(e){var card=e.target.closest('.pkb-card');if(card)pjKanbanCtxMenu(e,Number(card.dataset.id));};
+  // v3.30.1 — træk kort mellem kolonnerne (Martin: "Jeg kan ikke rykke dem med musen").
+  // Kolonnerne udregnes af datoer/opgaver, så et træk sætter sagens status:
+  // På hold → on_hold, Skal faktureres → done, de tre første → active.
+  // Lander sagen et andet sted end der blev sluppet, forklarer en besked hvorfor.
+  var dragId=null,fromCol=null;
+  board.ondragstart=function(e){var card=e.target.closest('.pkb-card');if(!card)return;dragId=Number(card.dataset.id);fromCol=card.closest('.pkb-col').dataset.col;card.classList.add('pkb-drag');board.classList.add('pkb-dragging');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(dragId));}catch(_){}};
+  board.ondragend=function(){board.classList.remove('pkb-dragging');board.querySelectorAll('.pkb-drag').forEach(function(c){c.classList.remove('pkb-drag');});board.querySelectorAll('.pkb-over').forEach(function(c){c.classList.remove('pkb-over');});};
+  board.ondragover=function(e){var col=e.target.closest('.pkb-col');if(!col||dragId==null)return;e.preventDefault();board.querySelectorAll('.pkb-over').forEach(function(c){if(c!==col)c.classList.remove('pkb-over');});col.classList.add('pkb-over');};
+  board.ondragleave=function(e){var col=e.target.closest('.pkb-col');if(col&&!col.contains(e.relatedTarget))col.classList.remove('pkb-over');};
+  board.ondrop=async function(e){
+    var col=e.target.closest('.pkb-col');if(!col||dragId==null)return;e.preventDefault();
+    var to=col.dataset.col,id=dragId,p=byId[id];dragId=null;board.ondragend();
+    if(!p||to===fromCol)return;
+    var status=to==='hold'?'on_hold':to==='inv'?'done':'active';
+    var r=await api('/api/projects/'+id,{method:'PUT',body:JSON.stringify({status:status})});
+    if(!(r&&r.ok)){toast((r&&r.error)||'Kunne ikke flytte sagen','❌');return;}
+    p.status=r.status||status;
+    var row=pjProjects.find(function(x){return +x.id===+id;});if(row)row.status=p.status;
+    var landed=pjkBucket(p),colT=function(k){var c=PJK_B_COLS.find(function(x){return x.k===k;});return c?c.t:k;};
+    var ds=String(p.gantt_start||'').slice(0,10),de=String(p.gantt_end||'').slice(0,10);
+    function dk(x){return x?x.split('-').reverse().join('.'):'';}
+    if(landed===to)toast('Flyttet til '+colT(to),'✓');
+    else if(landed===null)toast('Sagen er afsluttet og fuldt faktureret, så den er fjernet fra tavlen','✓');
+    else{
+      var why=landed==='plan'?(p.task_count?(p.unbooked_task_count+' opgave'+(+p.unbooked_task_count===1?'':'r')+' mangler hold'):(ds?'der er ingen opgaver endnu':'der er ingen datoer endnu'))
+        :landed==='ready'?'startdatoen er '+dk(ds)
+        :landed==='run'?'den er startet '+dk(ds)
+        :landed==='inv'?'slutdatoen '+dk(de)+' er passeret':'';
+      toast('Sagen står i "'+colT(landed)+'", fordi '+why+'. Ret det i sagen for at flytte den','ℹ️');
+    }
+    renderPjProjects();
+  };
 }
 // v3.20.0 — Gantt B: pr. medarbejder
 var pjrStart=null,pjrMode='sag';
