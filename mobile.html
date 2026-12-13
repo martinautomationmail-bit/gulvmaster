@@ -87,6 +87,34 @@ h1{font:900 40px/1 'Barlow Condensed',Arial,sans-serif;letter-spacing:-.02em;mar
 .pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 10px calc(20px + env(safe-area-inset-bottom))}
 .pages canvas{display:block;width:100%;height:auto;background:#fff;margin:0 auto 10px;border-radius:4px;box-shadow:0 10px 35px rgba(0,0,0,.08)}
 .pages .spin{color:#5d584f}
+/* v3.31.0 — kundebesøg */
+.vtoday{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 6px;padding:2px 16px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.vtoday::-webkit-scrollbar{display:none}
+.vcard{scroll-snap-align:start;flex:none;width:min(72vw,250px);background:#fff;border:1px solid var(--bd);border-radius:18px;padding:13px 14px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.vcard:active{background:var(--gl)}.vcard .t{font-size:13px;color:var(--tx2);font-weight:500}.vcard .n{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcard .a{font-size:13px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vcard .pill{align-self:flex-start;margin-top:8px}
+.vhead{display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 8px}.vhead b{font-size:15px}.vhead a{font-size:13px;color:var(--g);font-weight:500}
+.vmiss{display:flex;align-items:center;gap:10px;background:#fff4e5;color:#7a4a00;border-radius:14px;padding:11px 14px;font-size:14px;font-weight:500;width:100%;text-align:left;margin:4px 0 2px}
+.vmiss svg{width:18px;height:18px;flex:none}
+.seg{display:inline-flex;background:#ece9e1;border-radius:12px;padding:3px;margin:0 0 6px}.seg button{padding:7px 16px;border-radius:9px;font-size:14px;font-weight:500;color:var(--tx2)}.seg button.on{background:#fff;color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.vtime{width:52px;flex:none;font-size:13px;font-weight:700;color:var(--g);line-height:1.2}.vtime small{display:block;font-weight:400;color:var(--tx2);font-size:12px}
+.vf{margin-top:14px}.vf label.l{display:block;font-size:14px;font-weight:500;margin:0 0 6px}.vf .req{color:#a32d2d}.vf .help{font-size:12.5px;color:var(--tx2);margin:-3px 0 6px}
+.vf input[type=text],.vf input[type=date],.vf select,.vf textarea{width:100%;-webkit-appearance:none;appearance:none;border:1px solid var(--bd2);background:#fff;border-radius:12px;padding:12px;font:inherit;font-size:16px;color:var(--tx);outline:0}
+.vf textarea{min-height:90px;resize:vertical;field-sizing:content}.vf input:focus,.vf select:focus,.vf textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(0,53,9,.08)}
+.vf .unit{display:flex;align-items:center;gap:8px}.vf .unit span{color:var(--tx2);font-size:14px}
+.vf .ch{display:flex;flex-wrap:wrap;gap:8px}.vf .ch label{display:flex;align-items:center;gap:6px;border:1px solid var(--bd2);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px}
+.vf .ch input{accent-color:var(--g);width:17px;height:17px;margin:0}.vf .ch label:has(input:checked){background:var(--gl);border-color:var(--g);color:var(--g);font-weight:500}
+.vf h4{margin:18px 0 0;font:900 22px/1.1 'Barlow Condensed',Arial,sans-serif}.vf p.hh{margin:2px 0 0;font-size:13px;color:var(--tx2)}
+.vf .err{color:#a32d2d;font-size:13px;margin-top:5px}
+.vph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.vph div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#ece9e1}
+.vph img{width:100%;height:100%;object-fit:cover;display:block}.vph button.rm2{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+.vph label.add{aspect-ratio:1;border:1.5px dashed var(--bd2);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--g);font-size:13px;font-weight:500;background:#fff}
+.vph label.add svg{width:24px;height:24px}.vph .up{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.7);font-size:12px;color:var(--tx2)}
+.vsave{position:sticky;bottom:0;margin:22px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(249,247,242,0),var(--bg) 30%)}
+.vsave button{width:100%;height:52px;border-radius:14px;background:var(--g);color:#fff;font-weight:700;font-size:16px}.vsave button:disabled{opacity:.6}
+.vdesc{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;font-size:14px;white-space:pre-wrap;color:#33443a}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#13211a;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:all .25s;z-index:60;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
 <body>
@@ -101,6 +129,7 @@ h1{font:900 40px/1 'Barlow Condensed',Arial,sans-serif;letter-spacing:-.02em;mar
 <nav class="drawer" id="drawer" aria-label="Menu">
   <div class="dh"><div class="av" id="me-av">?</div><div class="rm"><div class="rn" id="me-name"></div><div class="rs">Gulv Master</div></div></div>
   <button class="di cur" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Søg kunde</button>
+  <button class="di" data-go="visits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"/></svg>Mine kundebesøg</button>
   <button class="di" data-go="quotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Seneste tilbud</button>
   <div class="dsp"></div>
   <button class="di" data-go="desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Vis computerversion</button>
@@ -134,6 +163,14 @@ async function api(p){
   if(!r.ok)throw new Error((j&&j.error)||('Fejl '+r.status));
   return j;
 }
+async function apiSend(p,method,body){
+  var r=await fetch(p,{method:method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  if(r.status===401){localStorage.removeItem('gm_token');location.replace('/');throw new Error('auth');}
+  var j=null;try{j=await r.json();}catch(_){}
+  if(!r.ok)throw new Error((j&&j.error)||('Fejl '+r.status));
+  return j;
+}
+function toast(t){var el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.appendChild(el);}el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('on');},2600);}
 var IC={chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   x:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -156,6 +193,7 @@ document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){
   var g=b.dataset.go;menu(false);
   if(g==='home')location.hash='';
   else if(g==='quotes')location.hash='#tilbud';
+  else if(g==='visits')location.hash='#besog';
   else if(g==='desktop'){try{localStorage.setItem('gm_force_desktop','1');}catch(_){}location.href='/admin';}
   else if(g==='logout'){if(confirm('Log ud?')){localStorage.removeItem('gm_token');localStorage.removeItem('gm_user');location.href='/';}}
 };});
@@ -194,11 +232,12 @@ async function renderRecentInto(target){
 function setMini(on){top.classList.toggle('has-mini',on);}
 function viewHome(){
   setMini(false);
-  main.innerHTML='<h1>Find kunde</h1><label class="sbox" id="sbox"><span style="display:flex">'+IC.search+'</span><input id="q" type="search" inputmode="search" placeholder="Navn, telefon eller adresse" autocomplete="off" enterkeyhint="search"><button class="clr" type="button" aria-label="Ryd">'+IC.x+'</button></label><div id="res"></div>';
+  main.innerHTML='<div id="vhome"></div><h1>Find kunde</h1><label class="sbox" id="sbox"><span style="display:flex">'+IC.search+'</span><input id="q" type="search" inputmode="search" placeholder="Navn, telefon eller adresse" autocomplete="off" enterkeyhint="search"><button class="clr" type="button" aria-label="Ryd">'+IC.x+'</button></label><div id="res"></div>';
   var q=$('q'),res=$('res');
   if(lastQ){q.value=lastQ;$('sbox').classList.add('filled');}
   bindSearch(q,$('sbox'),function(v){runSearch(v,res);});
   runSearch(q.value,res);
+  renderVisitsHome();
 }
 var miniBound=false;
 function bindMini(){if(miniBound)return;miniBound=true;
@@ -244,16 +283,150 @@ async function viewQuotes(){
     }).join(''):'<div class="empty">Ingen tilbud</div>')+'</div>';
   }catch(e){main.innerHTML='<h1>Seneste tilbud</h1><div class="list"><div class="empty">'+esc(e.message)+'</div></div>';}
 }
+
+/* ---------- kundebesøg (v3.31.0) ---------- */
+var visitsCache={},visitScope='mine';
+function today(){return new Date().toLocaleDateString('sv-SE');}
+function hm(t){return t?String(t).slice(0,5):'';}
+var MDR=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'],UGD=['søn','man','tir','ons','tor','fre','lør'];
+function dayLbl(d){var t=today();if(d===t)return 'I dag';var x=new Date(d+'T12:00:00'),tm=new Date();tm.setDate(tm.getDate()+1);if(d===tm.toLocaleDateString('sv-SE'))return 'I morgen';return UGD[x.getDay()]+' '+x.getDate()+'. '+MDR[x.getMonth()];}
+async function loadVisits(scope,force){if(!force&&visitsCache[scope])return visitsCache[scope];visitsCache[scope]=await api('/api/m/visits?scope='+scope);return visitsCache[scope];}
+function vPill(v){if(v.submitted_at)return '<span class="pill ok">Udfyldt</span>';if(v.date<today())return '<span class="pill warn">Rapport mangler</span>';if(v.date===today())return '<span class="pill blue">I dag</span>';return '';}
+async function renderVisitsHome(){
+  var box=$('vhome');if(!box)return;
+  var vs;try{vs=await loadVisits('mine');}catch(e){return;}
+  if(!$('vhome'))return;
+  var t=today(),td=vs.filter(function(v){return v.date<=t&&v.end_date>=t;}),miss=vs.filter(function(v){return !v.submitted_at&&v.date<t;});
+  var h='';
+  if(td.length)h+='<div class="vhead"><b>Dine besøg i dag · '+td.length+'</b><a href="#besog">Se alle</a></div><div class="vtoday">'+td.map(function(v){
+    return '<button class="vcard" data-visit="'+esc(v.task_id)+'"><span class="t">'+(v.start_time?hm(v.start_time):'Hele dagen')+'</span><span class="n">'+esc(v.name)+'</span><span class="a">'+esc(v.address||'Ingen adresse')+'</span>'+vPill(v)+'</button>';}).join('')+'</div>';
+  if(miss.length)h+='<button class="vmiss" data-href="#besog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'+miss.length+' besøg mangler rapport<span style="flex:1"></span>'+IC.chev+'</button>';
+  box.innerHTML=h;
+}
+function visitRow(v){
+  return '<button class="row" data-visit="'+esc(v.task_id)+'"><div class="vtime">'+(v.start_time?hm(v.start_time):'Hele<br>dagen')+'</div><div class="rm"><div class="rn">'+esc(v.name)+'</div><div class="rs">'+esc([v.address,visitScope==='all'&&v.user_name?v.user_name:''].filter(Boolean).join(' · ')||'Ingen adresse')+'</div></div>'+vPill(v)+IC.chev+'</button>';
+}
+async function viewVisits(){
+  setMini(true);bindMini();
+  main.innerHTML='<h1>Kundebesøg</h1><div class="seg"><button data-sc="mine"'+(visitScope==='mine'?' class="on"':'')+'>Mine</button><button data-sc="all"'+(visitScope==='all'?' class="on"':'')+'>Alle</button></div><div id="vlist"><div class="list"><div class="spin">Henter besøg…</div></div></div>';
+  main.querySelectorAll('[data-sc]').forEach(function(b){b.onclick=function(){visitScope=b.dataset.sc;viewVisits();};});
+  var vs;try{vs=await loadVisits(visitScope,true);}catch(e){$('vlist').innerHTML='<div class="list"><div class="empty">'+esc(e.message)+'</div></div>';return;}
+  var t=today();
+  var td=vs.filter(function(v){return v.date<=t&&v.end_date>=t;});
+  var miss=vs.filter(function(v){return !v.submitted_at&&v.end_date<t;}).reverse();
+  var up=vs.filter(function(v){return v.date>t;});
+  var done=vs.filter(function(v){return v.submitted_at&&v.end_date<t;}).reverse().slice(0,15);
+  var h='';
+  function sec(lbl,arr,byDay){if(!arr.length)return '';
+    if(!byDay)return '<div class="lbl">'+lbl+' ('+arr.length+')</div><div class="list">'+arr.map(visitRow).join('')+'</div>';
+    var g={},o=[];arr.forEach(function(v){if(!g[v.date]){g[v.date]=[];o.push(v.date);}g[v.date].push(v);});
+    return o.map(function(d){return '<div class="lbl">'+esc(dayLbl(d))+'</div><div class="list">'+g[d].map(visitRow).join('')+'</div>';}).join('');}
+  h+=td.length?sec('I dag',td):'<div class="lbl">I dag</div><div class="list"><div class="empty">Ingen besøg i dag</div></div>';
+  h+=sec('Mangler rapport',miss);
+  if(up.length)h+='<div class="lbl" style="margin-top:26px;font-size:15px;color:var(--tx)">Kommende</div>'+sec('',up,true);
+  h+=sec('Udfyldt',done);
+  $('vlist').innerHTML=h;
+}
+var vState=null;
+function vFieldHtml(f,val){
+  val=val==null?'':String(val);
+  if(f.type==='heading')return '<div class="vf"><h4>'+esc(f.label)+'</h4>'+(f.help?'<p class="hh">'+esc(f.help)+'</p>':'')+'</div>';
+  var id='vf-'+String(f.key).replace(/[^a-zA-Z0-9_-]/g,''),ph=f.placeholder?' placeholder="'+esc(f.placeholder)+'"':'',inp;
+  if(f.type==='textarea')inp='<textarea id="'+id+'"'+ph+'>'+esc(val)+'</textarea>';
+  else if(f.type==='number'){inp='<input id="'+id+'" type="text" inputmode="decimal"'+ph+' value="'+esc(val)+'">';if(f.unit)inp='<div class="unit">'+inp+'<span>'+esc(f.unit)+'</span></div>';}
+  else if(f.type==='date')inp='<input id="'+id+'" type="date" value="'+esc(val)+'">';
+  else if(f.type==='select'){var o=(f.options||[]).slice();if(val&&o.indexOf(val)<0)o.push(val);inp='<select id="'+id+'"><option value="">'+esc(f.placeholder||'Vælg…')+'</option>'+o.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>';}
+  else if(f.type==='checkboxes'){var pk=val.split(';').map(function(x){return x.trim();}).filter(Boolean),al=(f.options||[]).slice();pk.forEach(function(x){if(al.indexOf(x)<0)al.push(x);});inp='<div class="ch">'+al.map(function(x){return '<label><input type="checkbox" value="'+esc(x)+'"'+(pk.indexOf(x)>-1?' checked':'')+'>'+esc(x)+'</label>';}).join('')+'</div>';}
+  else if(f.type==='yesno')inp='<div class="ch">'+['Ja','Nej'].map(function(x){return '<label><input type="radio" name="'+id+'" value="'+x+'"'+(val===x?' checked':'')+'>'+x+'</label>';}).join('')+'</div>';
+  else inp='<input id="'+id+'" type="text"'+ph+' value="'+esc(val)+'">';
+  return '<div class="vf" data-key="'+esc(f.key)+'" data-builtin="'+(f.builtin?1:0)+'" data-type="'+esc(f.type)+'" data-req="'+(f.required?1:0)+'"><label class="l" for="'+id+'">'+esc(f.label)+(f.required?' <span class="req">*</span>':'')+'</label>'+(f.help?'<div class="help">'+esc(f.help)+'</div>':'')+inp+'</div>';
+}
+function vRead(w){var t=w.dataset.type;
+  if(t==='checkboxes')return Array.prototype.map.call(w.querySelectorAll('input:checked'),function(c){return c.value;}).join('; ');
+  if(t==='yesno'){var r=w.querySelector('input:checked');return r?r.value:'';}
+  var el=w.querySelector('input,select,textarea');return el?el.value:'';}
+function vPhotos(){var b=$('vph');if(!b)return;
+  b.innerHTML=vState.photos.map(function(u,i){return '<div>'+(u.up?'<img src="'+esc(u.prev)+'"><span class="up">Uploader…</span>':'<img src="'+esc(u)+'" loading="lazy"><button type="button" class="rm2" data-rmph="'+i+'" aria-label="Fjern">'+IC.x+'</button>')+'</div>';}).join('')
+   +'<label class="add"><input type="file" accept="image/*" capture="environment" multiple hidden id="vph-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tag billede</label>';
+  b.querySelectorAll('[data-rmph]').forEach(function(x){x.onclick=function(){vState.photos.splice(+x.dataset.rmph,1);vPhotos();};});
+  $('vph-in').onchange=function(e){Array.prototype.forEach.call(e.target.files,vAddPhoto);e.target.value='';};
+}
+function shrink(file){return new Promise(function(res){var u=URL.createObjectURL(file),img=new Image();img.onload=function(){var m=1600,w=img.width,h=img.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82));};img.onerror=function(){URL.revokeObjectURL(u);var fr=new FileReader();fr.onload=function(){res(fr.result);};fr.readAsDataURL(file);};img.src=u;});}
+async function vAddPhoto(file){
+  var ph={up:true,prev:URL.createObjectURL(file)};vState.photos.push(ph);vPhotos();
+  try{var data=await shrink(file),r,err;
+    for(var a=1;a<=3;a++){try{r=await apiSend('/api/photos/upload','POST',{image:data,folder:'kundebesog'});break;}catch(e){err=e;await new Promise(function(z){setTimeout(z,1000*a);});}}
+    if(!r)throw err;var i=vState.photos.indexOf(ph);if(i>-1)vState.photos[i]=r.url;
+  }catch(e){var j=vState.photos.indexOf(ph);if(j>-1)vState.photos.splice(j,1);toast('Billedet kunne ikke uploades');}
+  vPhotos();
+}
+async function viewVisit(taskId){
+  setMini(true);bindMini();
+  main.innerHTML='<button class="back" id="bk">'+IC.back+'Tilbage</button><div class="spin">Henter besøg…</div>';
+  $('bk').onclick=function(){history.length>1?history.back():(location.hash='#besog');};
+  var v=null;
+  try{
+    var lists=await Promise.all([loadVisits('mine'),visitScope==='all'?loadVisits('all'):Promise.resolve([])]);
+    v=lists[0].concat(lists[1]).filter(function(x){return x.task_id===taskId;})[0];
+    if(!v){var al=await loadVisits('all',true);v=al.filter(function(x){return x.task_id===taskId;})[0];}
+  }catch(e){}
+  var rep=null,fields=[],quotes=[];
+  try{var rr=await Promise.all([api('/api/customer-visits/'+encodeURIComponent(taskId)),api('/api/visit-report-fields'),api('/api/tasks/'+encodeURIComponent(taskId)+'/related-quotes').catch(function(){return {quotes:[]};})]);rep=rr[0];fields=(rr[1]&&rr[1].fields)||[];quotes=(rr[2]&&rr[2].quotes)||[];}
+  catch(e){main.innerHTML='<button class="back" id="bk">'+IC.back+'Tilbage</button><div class="list"><div class="empty">'+esc(e.message)+'</div></div>';$('bk').onclick=function(){history.back();};return;}
+  v=v||{task_id:taskId,name:(rep&&rep.customer_name)||'Kundebesøg',address:(rep&&rep.address)||'',phone:(rep&&rep.phone)||'',email:(rep&&rep.email)||''};
+  var vt=(rep&&rep.visit_type)==='kvalitetskontrol'?'kvalitetskontrol':'kundebesog';
+  fields=fields.filter(function(f){return f.active&&(!f.applies_to||f.applies_to==='both'||f.applies_to===vt);});
+  var custom=(rep&&rep.custom_fields&&typeof rep.custom_fields==='object')?rep.custom_fields:{};
+  var photos=(rep&&rep.photo_urls)||[];if(typeof photos==='string'){try{photos=JSON.parse(photos);}catch(_){photos=[];}}
+  vState={taskId:taskId,v:v,rep:rep,photos:photos.slice()};
+  var tel=String(v.phone||'').replace(/[^\d+]/g,''),maps=v.address?('https://maps.google.com/?q='+encodeURIComponent(v.address)):'';
+  var when=v.date?(dayLbl(v.date)+(v.start_time?' kl. '+hm(v.start_time):'')):'';
+  var h='<button class="back" id="bk">'+IC.back+'Tilbage</button>'
+    +'<div class="cname">'+esc(v.name)+'</div>'+(v.address?'<div class="caddr">'+esc(v.address)+'</div>':'')
+    +'<div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">'+(when?'<span class="pill">'+esc(when)+'</span>':'')+(v.user_name&&!v.mine?'<span class="pill">'+esc(v.user_name)+'</span>':'')+(vt==='kvalitetskontrol'?'<span class="pill blue">Kvalitetskontrol</span>':'')+(rep&&rep.submitted_at?'<span class="pill ok">Rapport udfyldt</span>':'')+'</div>'
+    +'<div class="acts"><a class="act'+(tel?'':' off')+'" href="'+(tel?'tel:'+esc(tel):'#')+'">'+IC.phone+'Ring</a>'
+    +'<a class="act'+(v.email?'':' off')+'" href="'+(v.email?'mailto:'+esc(v.email):'#')+'">'+IC.mail+'Mail</a>'
+    +'<a class="act'+(maps?'':' off')+'" href="'+(maps||'#')+'" target="_blank" rel="noopener">'+IC.pin+'Kort</a></div>';
+  if(v.description)h+='<div class="lbl">Om besøget</div><div class="vdesc">'+esc(v.description)+'</div>';
+  if(quotes.length)h+='<div class="lbl">Tilbud</div><div class="list">'+quotes.slice(0,4).map(function(q){return '<button class="row" data-pdf="quote" data-id="'+q.id+'" data-title="Tilbud '+esc(q.quote_number||'')+'"><div class="doc-ic">'+IC.doc+'</div><div class="rm"><div class="rn">'+esc(q.quote_title||q.job_name||('Tilbud '+(q.quote_number||'')))+'</div><div class="rs">'+esc([q.quote_number,q.attached?'vedhæftet besøget':'',dt(q.created_at)].filter(Boolean).join(' · '))+'</div></div><div style="text-align:right"><div class="amt">'+kr(q.total)+'</div>'+qPill(q.status)+'</div></button>';}).join('')+'</div>';
+  h+='<div class="lbl" style="margin-top:26px;font-size:15px;color:var(--tx)">Besøgsrapport</div>'
+    +'<div id="vform">'+(fields.map(function(f){return vFieldHtml(f,f.builtin?(rep&&rep[f.key]):custom[f.key]);}).join('')||'<div class="empty">Der er ingen felter på besøgsrapporten endnu.</div>')+'</div>'
+    +'<div class="vf"><label class="l">Billeder</label><div class="vph" id="vph"></div></div>'
+    +'<div class="vsave"><button id="vsave">'+(rep&&rep.submitted_at?'Gem ændringer':'Gem rapport')+'</button></div>';
+  main.innerHTML=h;scrollTo(0,0);
+  $('bk').onclick=function(){history.length>1?history.back():(location.hash='#besog');};
+  vPhotos();
+  $('vsave').onclick=vSave;
+}
+async function vSave(){
+  if(vState.photos.some(function(p){return p&&p.up;})){toast('Vent til billederne er uploadet');return;}
+  var body={custom_fields:{}},bad=null;
+  document.querySelectorAll('#vform .vf[data-key]').forEach(function(w){var e=w.querySelector('.err');if(e)e.remove();
+    var val=vRead(w);if(w.dataset.req==='1'&&!String(val).trim()){w.insertAdjacentHTML('beforeend','<div class="err">Skal udfyldes</div>');bad=bad||w;}
+    if(w.dataset.builtin==='1')body[w.dataset.key]=val;else body.custom_fields[w.dataset.key]=val;});
+  if(bad){bad.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  var cur=(vState.rep&&vState.rep.custom_fields)||{};Object.keys(cur).forEach(function(k){if(!(k in body.custom_fields))body.custom_fields[k]=cur[k];});
+  var v=vState.v,r=vState.rep||{};
+  body.customer_name=r.customer_name||v.name||'';body.address=r.address||v.address||'';body.phone=r.phone||v.phone||'';body.email=r.email||v.email||'';
+  body.photo_urls=vState.photos.filter(function(p){return typeof p==='string';});
+  var b=$('vsave');b.disabled=true;b.textContent='Gemmer…';
+  try{await apiSend('/api/customer-visits/'+encodeURIComponent(vState.taskId),'PUT',body);visitsCache={};toast('Rapport gemt');setTimeout(function(){history.length>1?history.back():(location.hash='#besog');},500);}
+  catch(e){b.disabled=false;b.textContent='Gem rapport';toast(e.message);}
+}
 function route(){
   var h=location.hash;var m=h.match(/^#kunde\/(\d+)/);
-  document.querySelectorAll('.di[data-go]').forEach(function(b){b.classList.toggle('cur',(b.dataset.go==='quotes'&&h==='#tilbud')||(b.dataset.go==='home'&&!h));});
+  document.querySelectorAll('.di[data-go]').forEach(function(b){b.classList.toggle('cur',(b.dataset.go==='quotes'&&h==='#tilbud')||(b.dataset.go==='visits'&&/^#besog/.test(h))||(b.dataset.go==='home'&&!h));});
   if(m)return viewCustomer(m[1]);
+  var mv=h.match(/^#besog\/(.+)$/);if(mv)return viewVisit(decodeURIComponent(mv[1]));
+  if(h==='#besog')return viewVisits();
   if(h==='#tilbud')return viewQuotes();
   viewHome();
 }
 window.addEventListener('hashchange',function(){closePdf(true);route();});
 document.addEventListener('click',function(e){
   var c=e.target.closest('[data-cust]');if(c){location.hash='#kunde/'+c.dataset.cust;return;}
+  var vv=e.target.closest('[data-visit]');if(vv){location.hash='#besog/'+encodeURIComponent(vv.dataset.visit);return;}
+  var hr=e.target.closest('[data-href]');if(hr){location.hash=hr.dataset.href;return;}
   var p=e.target.closest('[data-pdf]');if(p){openPdf(p.dataset.pdf,p.dataset.id,p.dataset.title);}
 });
 

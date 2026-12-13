@@ -31997,6 +31997,30 @@ app.get('/api/m/recent', auth, panelAccess('customers'), asyncRoute(async (req, 
      ORDER BY 7 DESC NULLS LAST LIMIT 20`);
   res.json(r.rows);
 }));
+// v3.31.0 — Kundebesøg i mobilversionen (Martin valgte idé A+B): dagens besøg på
+// forsiden + siden "Mine kundebesøg" med I dag / Mangler rapport / Kommende.
+// scope=mine (standard) = bookinger på den indloggede bruger, scope=all = alle.
+app.get('/api/m/visits', auth, asyncRoute(async (req, res) => {
+  const all = req.query.scope === 'all';
+  const params = all ? [] : [req.user.id];
+  const r = await pool.query(bookingSelect(`
+    WHERE t.is_visit=1 ${all ? '' : 'AND b.user_id=$1'}
+      AND b.start_date >= (CURRENT_DATE - INTERVAL '45 days')::text
+      AND b.start_date <= (CURRENT_DATE + INTERVAL '90 days')::text
+    ORDER BY b.start_date ASC, b.start_time ASC NULLS LAST`), params);
+  const ids = r.rows.map(x => x.task_id);
+  const cv = ids.length ? await pool.query(`SELECT task_id, submitted_at, visit_type, customer_id, quote_id FROM customer_visits WHERE task_id = ANY($1::text[])`, [ids]) : { rows: [] };
+  const by = {}; cv.rows.forEach(x => { by[x.task_id] = x; });
+  const seen = new Set();
+  res.json(r.rows.filter(x => { const k = x.task_id + '|' + x.start_date; if (seen.has(k)) return false; seen.add(k); return true; }).map(x => {
+    const v = by[x.task_id] || {};
+    return { task_id: x.task_id, booking_id: x.id, date: String(x.start_date || '').slice(0, 10), end_date: String(x.end_date || x.start_date || '').slice(0, 10),
+      start_time: x.start_time || null, end_time: x.end_time || null, all_day: !x.start_time,
+      name: x.job_name || x.task_name || 'Kundebesøg', address: x.job_address || '', phone: x.customer_phone || '', email: x.customer_email || '',
+      description: x.task_description || '', user_id: x.user_id, user_name: x.user_name || '', mine: Number(x.user_id) === Number(req.user.id),
+      submitted_at: v.submitted_at || null, visit_type: v.visit_type || 'kundebesog', customer_id: v.customer_id || null, quote_id: v.quote_id || null };
+  }));
+}));
 app.get('/api/m/quotes', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
   const r = await pool.query(`
     SELECT q.id, q.quote_number, q.job_name, q.status, q.total, q.created_at, q.updated_at, q.customer_id, c.name AS customer_name
