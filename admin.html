@@ -6759,8 +6759,8 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #page-crmp-detail .crmpx-activity-body{font-size:14px!important;color:#13211A;white-space:pre-line;flex:1;min-width:0}
 #page-crmp-detail .crmpx-activity-meta{font-size:12.5px!important;color:#5F6B62!important;margin-top:3px;white-space:normal}
 .crmpx-activity-item.crx-long:not(.crx-open) .crmpx-activity-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
-.crx-more{display:inline-flex;align-items:center;gap:4px;margin:6px 0 2px;padding:4px 10px;border:1px solid #DCE5DE;border-radius:999px;background:#F3F7F4;color:#003509;font:600 12.5px 'DM Sans',sans-serif;cursor:pointer}
-.crx-more:hover{background:#E6F0E9;border-color:#BFD3C5}.crx-more svg{transition:transform .15s}.crx-open .crx-more svg{transform:rotate(180deg)}
+.crx-showmore{display:inline-flex;align-items:center;gap:4px;margin:6px 0 2px;padding:4px 10px;border:1px solid #DCE5DE;border-radius:999px;background:#F3F7F4;color:#003509;font:600 12.5px 'DM Sans',sans-serif;cursor:pointer}
+.crx-showmore:hover{background:#E6F0E9;border-color:#BFD3C5}.crx-showmore svg{transition:transform .15s}.crx-open .crx-showmore svg{transform:rotate(180deg)}
 #page-crmp-detail .crmpx-activity-actions .qz-icon-btn{border:1px solid transparent!important;background:transparent!important;color:#8A9A8E}
 #page-crmp-detail #crmpx-view-files .bly-btn,#page-crmp-detail #crmpx-mailsync-toolbar .bly-btn{height:38px;border-radius:10px!important;border:1px solid #E5E1D8!important;background:#fff!important;color:#13211A!important;font:600 13px 'DM Sans',sans-serif!important}
 #page-crmp-detail #crmpx-view-files #crmpx-photoreq-new-btn{background:#003509!important;border-color:#003509!important;color:#fff!important}
@@ -7238,7 +7238,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.1 · 2026-12-14</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.2 · 2026-12-14</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -36714,7 +36714,7 @@ function crmpxRenderActivity(activities){
     return '<div class="crmpx-activity-item'+(isLong?' crx-long':'')+'" data-activity-id="'+a.id+'">'
       +'<div class="crmpx-activity-icon">'+icon+'</div>'
       +'<div class="crmpx-activity-body"><div class="crmpx-activity-text">'+esc(bodyText)+'</div>'
-      +(isLong?'<button type="button" class="crx-more" data-crx-more>Vis mere<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>':'')
+      +(isLong?'<button type="button" class="crx-showmore" data-crx-more>Vis mere<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>':'')
       +'<div class="crmpx-activity-meta">'+esc(a.user_name||'System')+' · '+esc(fmtDaDate(a.created_at))+(edited?' · <span class="crmpx-activity-meta-edited">redigeret</span>':'')+(hasMail?' · <button type="button" class="crmpx-task-more" data-crmpx-act="view-mail" style="display:inline">✉️ Se mail</button>':'')+'</div></div>'
       +(a.kind==='note'?'<div class="crmpx-activity-actions"><button class="qz-icon-btn" data-crmpx-act="edit" type="button" title="Redigér">✎</button><button class="qz-icon-btn" data-crmpx-act="delete" type="button" title="Slet">🗑</button></div>':'')
       +'</div>';
