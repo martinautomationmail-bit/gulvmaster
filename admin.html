@@ -6758,7 +6758,9 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 #page-crmp-detail .crmpx-activity-icon{width:32px!important;height:32px!important;border-radius:50%!important;background:#F4F2EC!important;display:flex!important;align-items:center;justify-content:center;color:#3E4A42;flex-shrink:0}
 #page-crmp-detail .crmpx-activity-body{font-size:14px!important;color:#13211A;white-space:pre-line;flex:1;min-width:0}
 #page-crmp-detail .crmpx-activity-meta{font-size:12.5px!important;color:#5F6B62!important;margin-top:3px;white-space:normal}
-.crmpx-activity-item.crx-long:not(.crx-open) .crmpx-activity-body{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.crmpx-activity-item.crx-long:not(.crx-open) .crmpx-activity-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.crx-more{display:inline-flex;align-items:center;gap:4px;margin:6px 0 2px;padding:4px 10px;border:1px solid #DCE5DE;border-radius:999px;background:#F3F7F4;color:#003509;font:600 12.5px 'DM Sans',sans-serif;cursor:pointer}
+.crx-more:hover{background:#E6F0E9;border-color:#BFD3C5}.crx-more svg{transition:transform .15s}.crx-open .crx-more svg{transform:rotate(180deg)}
 #page-crmp-detail .crmpx-activity-actions .qz-icon-btn{border:1px solid transparent!important;background:transparent!important;color:#8A9A8E}
 #page-crmp-detail #crmpx-view-files .bly-btn,#page-crmp-detail #crmpx-mailsync-toolbar .bly-btn{height:38px;border-radius:10px!important;border:1px solid #E5E1D8!important;background:#fff!important;color:#13211A!important;font:600 13px 'DM Sans',sans-serif!important}
 #page-crmp-detail #crmpx-view-files #crmpx-photoreq-new-btn{background:#003509!important;border-color:#003509!important;color:#fff!important}
@@ -7236,7 +7238,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.0 · 2026-12-13</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.1 · 2026-12-14</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -36667,7 +36669,7 @@ function crxDecorate(){
   var mb=document.getElementById('crx-more-btn'),mn=document.getElementById('crx-menu');
   if(mb&&mn){mb.addEventListener('click',function(e){e.stopPropagation();mn.classList.toggle('open');});
   document.addEventListener('click',function(e){if(!e.target.closest('#crx-menu'))mn.classList.remove('open');else setTimeout(function(){mn.classList.remove('open');},50);});}
-  var ac=document.getElementById('crmpx-activity');if(ac)ac.addEventListener('click',function(e){var it=e.target.closest('.crmpx-activity-item.crx-long');if(it&&!e.target.closest('button,a'))it.classList.toggle('crx-open');});
+  var ac=document.getElementById('crmpx-activity');if(ac)ac.addEventListener('click',function(e){var it=e.target.closest('.crmpx-activity-item.crx-long');if(!it)return;var mb=e.target.closest('[data-crx-more]');if(mb||(!e.target.closest('button,a')&&e.target.closest('.crmpx-activity-text'))){it.classList.toggle('crx-open');var b=it.querySelector('[data-crx-more]');if(b)b.firstChild.nodeValue=it.classList.contains('crx-open')?'Vis mindre':'Vis mere';}});
 }
 function crmpxRenderActivity(activities){
   if(activities)crmpxActivities=activities;
@@ -36708,9 +36710,11 @@ function crmpxRenderActivity(activities){
     // ordbogs-oversætter (fast UI-tekst). At sende dem til AI'en for hver visning
     // ville koste på hver eneste sidevisning uden reel cache-gevinst.
     var bodyText=a.kind==='note'?abDisplay(a.body||''):(a.body||'');
-    return '<div class="crmpx-activity-item'+(bodyText.length>220||bodyText.split('\n').length>4?' crx-long':'')+'" data-activity-id="'+a.id+'">'
+    var isLong=bodyText.length>220||bodyText.split('\n').length>3;
+    return '<div class="crmpx-activity-item'+(isLong?' crx-long':'')+'" data-activity-id="'+a.id+'">'
       +'<div class="crmpx-activity-icon">'+icon+'</div>'
-      +'<div class="crmpx-activity-body">'+esc(bodyText)
+      +'<div class="crmpx-activity-body"><div class="crmpx-activity-text">'+esc(bodyText)+'</div>'
+      +(isLong?'<button type="button" class="crx-more" data-crx-more>Vis mere<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>':'')
       +'<div class="crmpx-activity-meta">'+esc(a.user_name||'System')+' · '+esc(fmtDaDate(a.created_at))+(edited?' · <span class="crmpx-activity-meta-edited">redigeret</span>':'')+(hasMail?' · <button type="button" class="crmpx-task-more" data-crmpx-act="view-mail" style="display:inline">✉️ Se mail</button>':'')+'</div></div>'
       +(a.kind==='note'?'<div class="crmpx-activity-actions"><button class="qz-icon-btn" data-crmpx-act="edit" type="button" title="Redigér">✎</button><button class="qz-icon-btn" data-crmpx-act="delete" type="button" title="Slet">🗑</button></div>':'')
       +'</div>';
