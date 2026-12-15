@@ -19748,7 +19748,9 @@ const tpEnsureSyncCols = () => tpSyncReady || (tpSyncReady = pool.query(`
   -- Henrik Funder (GM-2026-0075): "Ny gulvkonstruktion" blev forlænget fra 22-23/1 FØR
   -- denne synkronisering fandtes — kladden huskede de gamle datoer, så den rettes nu.
   UPDATE testplan_bookings SET task_start='2027-01-22', task_end='2027-01-23'
-   WHERE gantt_task_id='pceed68d6b9c4517e4ca8070b' AND task_start IS NULL;`).catch(e => { tpSyncReady = null; throw e; }));
+   WHERE gantt_task_id='pceed68d6b9c4517e4ca8070b' AND task_start IS NULL;
+  -- v3.31.5: Joris på samme opgave fik kun 1,5 dag med den første regel — følger nu hele forlængelsen.
+  UPDATE testplan_bookings SET days=5.5 WHERE id=102 AND gantt_task_id='pceed68d6b9c4517e4ca8070b' AND days=1.5 AND task_end='2027-01-28';`).catch(e => { tpSyncReady = null; throw e; }));
 const tpWd = { d: s => new Date(String(s).slice(0, 10) + 'T12:00:00Z'), iso: d => d.toISOString().slice(0, 10) };
 function tpWorkCountSrv(a, b) { if (!validDate(a)) return 1; let x = tpWd.d(a), y = tpWd.d(validDate(b) ? b : a), n = 0; if (y < x) y = x; for (const d = new Date(x); d <= y; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() !== 0) n++; return Math.max(1, n); }
 function tpAddWorkSrv(ds, k) { const d = tpWd.d(ds); while (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1); while (k > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0) k--; } return tpWd.iso(d); }
@@ -19765,8 +19767,15 @@ async function tpSyncWithTasks() {
     const oldLen = tpWorkCountSrv(b.task_start, b.task_end), newLen = tpWorkCountSrv(gs, ge), days = Number(b.days) || 1;
     const off = String(b.start_date) <= b.task_start ? 0 : tpWorkCountSrv(b.task_start, b.start_date) - 1;
     let ns, nd;
-    if (off === 0 && days >= oldLen - 0.01) { ns = gs; nd = newLen; }
-    else { ns = tpAddWorkSrv(gs, Math.min(off, newLen - 1)); nd = days; }
+    // v3.31.5 (Martin: "den rettede sig kun ved 1 af dem") — ALLE på opgaven følger
+    // med: samme start-forskydning, og gik bookingen til opgavens sidste dag, går
+    // den også til den nye sidste dag (forlængelse/forkortelse lægges til). Kun en
+    // booking der bevidst sluttede FØR opgaven (fx en hjælper de første 2 dage)
+    // beholder sit antal dage.
+    const o = Math.min(off, newLen - 1);
+    ns = tpAddWorkSrv(gs, o);
+    if (off + days >= oldLen - 0.51) nd = Math.max(0.5, Math.min(newLen - o, days + (newLen - oldLen)));
+    else nd = Math.min(days, newLen - o);
     await pool.query(`UPDATE testplan_bookings SET start_date=$1, days=$2, task_start=$3, task_end=$4, updated_at=${nowTextSQL()} WHERE id=$5`, [ns, nd, gs, ge, b.id]);
     changed++;
   }
