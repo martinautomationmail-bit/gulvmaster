@@ -6998,6 +6998,17 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .pdn-meta button{border:0;background:none;color:#7A8A7E;font:600 12px "DM Sans";cursor:pointer;padding:2px 4px;opacity:0;transition:opacity .12s}.pdn-item:hover .pdn-meta button{opacity:1}.pdn-meta button:hover{color:#003509}.pdn-meta button.del:hover{color:#A32D2D}
 .pdn-body{font-size:14px;line-height:1.55;color:#13211A;white-space:pre-wrap;margin-top:3px;word-break:break-word}.pdn-empty{font-size:13px;color:#8A9A8E;padding:8px 0 2px}
 .pdn-item textarea{width:100%;margin-top:6px;field-sizing:content;min-height:44px;border:1px solid #003509;border-radius:10px;padding:8px 10px;font:14px "DM Sans"}
+.tpm{position:fixed;z-index:9999;width:380px;max-width:calc(100vw - 16px);background:#fff;border:1px solid #E5E1D8;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.18);display:flex;flex-direction:column;max-height:min(620px,calc(100vh - 16px));font-family:'DM Sans',sans-serif;animation:tpmIn .14s ease-out}
+@keyframes tpmIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.tpm-h{padding:14px 16px 8px;font-weight:700;font-size:15px;color:#13211A}.tpm-h small{display:block;font-weight:400;font-size:12px;color:#6B7C6F;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpm-tools{display:flex;gap:6px;padding:0 12px 8px}.tpm-q{flex:1;min-width:0;border:1px solid #DDE3DE;border-radius:9px;padding:7px 10px;font:13px 'DM Sans'}.tpm-q:focus{outline:0;border-color:#003509}
+.tpm-free{border:1px solid #DCE5DE;background:#F3F7F4;color:#003509;border-radius:9px;padding:0 10px;font:600 12.5px 'DM Sans';cursor:pointer;white-space:nowrap}.tpm-free:hover{background:#E6F0E9}
+.tpm-list{overflow:auto;padding:0 6px;border-top:1px solid #F0F2EF;border-bottom:1px solid #F0F2EF}
+.tpm-row{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:#13211A}.tpm-row:hover{background:#F6F8F6}.tpm-row.on{background:#EEF5F0}
+.tpm-row input{width:17px;height:17px;margin:0;accent-color:#003509;flex:none}.tpm-dot{width:9px;height:9px;border-radius:50%;flex:none}.tpm-dot.free{background:#3B9B4A}.tpm-dot.busy{background:#E08A2B}
+.tpm-nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.tpm-nm em{font-style:normal;color:#6B7C6F;font-weight:400;font-size:12px}.tpm-st{font-size:12px;color:#7A8A7E;white-space:nowrap}
+.tpm-f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px}.tpm-open{border:0;background:none;color:#003509;font:600 13px 'DM Sans';cursor:pointer;padding:6px}
+.tpm-go{border:0;background:#003509;color:#fff;border-radius:10px;padding:10px 16px;font:700 13.5px 'DM Sans';cursor:pointer}.tpm-go:disabled{background:#C9D3CC;cursor:default}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7238,7 +7249,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.2 · 2026-12-14</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.3 · 2026-12-15</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -15991,17 +16002,38 @@ function tpBkMenu(id,x,y){
     t&&t.project_id?{text:'Åbn sagen',icon:'↗',onClick:function(){gmOpenBg('#project-detail/'+t.project_id);}}:null
   ].filter(Boolean));},0);
 }
+// v3.31.3 — "Læg på medarbejder" med flere på én gang (Martin: "krydse flere af
+// hvis jeg vil på en smart/hurtig måde"): afkrydsningsliste med søgning, "Vælg
+// alle ledige" og én knap "Læg på N valgte". Opgaven lægges på hver valgt person
+// med samme dage — præcis som "Tilføj en medarbejder mere (samme dage)".
 function tpTaskMenu(tid,x,y){
   var t=tpTask(tid);if(!t)return;
   var ds=tpTaskStart(t),len=tpLen(tid);
   var trade=String(t.project_type||'').toLowerCase().slice(0,6);
   var list=tpUsers().map(function(u){var b=tpBusyDays(u.id,ds,len),m=trade&&tpEmpTrade(u).toLowerCase().indexOf(trade)===0?1:0;return {u:u,b:b,m:m};})
     .sort(function(a,b){return b.m-a.m||a.b-b.b||a.u.name.localeCompare(b.u.name,'da');});
-  var items=[{label:true,text:'Læg på medarbejder · '+tpDayLbl(ds)+(len>1?' → '+tpDayLbl(tpAddWork(ds,len)):'')+' ('+len+' d)'}];
-  list.forEach(function(o){items.push({icon:o.b?'🟠':'🟢',text:o.u.name+(o.b?' — '+o.b+' af '+Math.ceil(len)+' dage optaget':' — ledig')+(o.m?' · '+tpEmpTrade(o.u):''),onClick:function(){tpPlace(tid,o.u.id,ds);}});});
-  items.push({sep:true});
-  if(t.project_id)items.push({text:'Åbn sagen',icon:'↗',onClick:function(){gmOpenBg('#project-detail/'+t.project_id);}});
-  setTimeout(function(){showCtxMenu(x,y,items);},0);
+  var old=document.getElementById('tp-multi');if(old)old.remove();
+  var el=document.createElement('div');el.id='tp-multi';el.className='tpm';
+  var sel={};
+  el.innerHTML='<div class="tpm-h">Læg på medarbejdere<small>'+esc(t.name||'')+' · '+esc(tpDayLbl(ds))+(len>1?' → '+esc(tpDayLbl(tpAddWork(ds,len))):'')+' ('+len+' d)</small></div>'
+    +'<div class="tpm-tools"><input type="search" class="tpm-q" placeholder="Søg medarbejder…"><button type="button" class="tpm-free">Vælg alle ledige</button></div>'
+    +'<div class="tpm-list">'+list.map(function(o){return '<label class="tpm-row" data-n="'+esc(o.u.name.toLowerCase())+'"><input type="checkbox" value="'+o.u.id+'"'+(o.b?'':' data-free="1"')+'><span class="tpm-dot '+(o.b?'busy':'free')+'"></span><span class="tpm-nm">'+esc(o.u.name)+(o.m?' <em>'+esc(tpEmpTrade(o.u))+'</em>':'')+'</span><span class="tpm-st">'+(o.b?o.b+' af '+Math.ceil(len)+' d optaget':'ledig')+'</span></label>';}).join('')+'</div>'
+    +'<div class="tpm-f">'+(t.project_id?'<button type="button" class="tpm-open">Åbn sagen ↗</button>':'<span></span>')+'<button type="button" class="tpm-go" disabled>Vælg medarbejdere</button></div>';
+  document.body.appendChild(el);
+  var w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';el.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+  var go=el.querySelector('.tpm-go'),q=el.querySelector('.tpm-q');
+  function upd(){var n=Object.keys(sel).length;go.disabled=!n;go.textContent=n?('Læg på '+n+' valgte'):'Vælg medarbejdere';}
+  el.addEventListener('change',function(e){var c=e.target;if(c.type!=='checkbox')return;if(c.checked)sel[c.value]=1;else delete sel[c.value];c.closest('.tpm-row').classList.toggle('on',c.checked);upd();});
+  q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();el.querySelectorAll('.tpm-row').forEach(function(r){r.style.display=!v||r.dataset.n.indexOf(v)>-1?'':'none';});});
+  el.querySelector('.tpm-free').onclick=function(){el.querySelectorAll('.tpm-row input[data-free]').forEach(function(c){if(c.closest('.tpm-row').style.display==='none')return;c.checked=true;sel[c.value]=1;c.closest('.tpm-row').classList.add('on');});upd();};
+  var ob=el.querySelector('.tpm-open');if(ob)ob.onclick=function(){close();gmOpenBg('#project-detail/'+t.project_id);};
+  go.onclick=async function(){var ids=Object.keys(sel);if(!ids.length)return;go.disabled=true;go.textContent='Gemmer…';var ok=0,names=[];
+    for(var i=0;i<ids.length;i++){var r=await api('/api/testplan/bookings',{method:'POST',body:JSON.stringify({gantt_task_id:tid,user_id:+ids[i],start_date:ds,days:len})});if(r&&r.ok){TP.bk.push(r.booking);ok++;var u=users.find(function(z){return +z.id===+ids[i];});if(u)names.push(u.name.split(' ')[0]);}}
+    close();tpRender();toast(ok===ids.length?('Lagt på '+names.join(', ')+' fra '+tpDayLbl(ds)):(ok+' af '+ids.length+' blev gemt'),ok===ids.length?'✓':'⚠');};
+  function close(){el.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',esc_);}
+  function outside(e){if(!el.contains(e.target))close();}
+  function esc_(e){if(e.key==='Escape')close();if(e.key==='Enter'&&!go.disabled&&document.activeElement!==ob){e.preventDefault();go.click();}}
+  setTimeout(function(){document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',esc_);q.focus();},0);
 }
 document.addEventListener('click',async function(e){
   var page=document.getElementById('page-testplan');if(!page||!page.contains(e.target))return;
