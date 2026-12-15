@@ -19732,7 +19732,48 @@ app.put('/api/rework/:id', auth, panelAccessAny(['plan', 'projects']), asyncRout
 // Martin: "et andet gantkort/test miljø hvor vi kan trække dem ned på medarbejder og
 // planlægge måneder frem som ikke påvirker noget andre steder". Rører KUN
 // testplan_bookings — ingen mails, SMS, push eller planning_bookings.
+// v3.31.4 — Testplan følger sagens tidsplan (Martin: "laver vi om i planerne ved vi
+// at vores test værktøj og kapacitet følger med"). Hver kladde-booking husker
+// opgavens datoer da den blev lagt (task_start/task_end). Ændres opgaven i sagen
+// (enkelt-redigering, kæde-ryk, flere-på-én-gang, udkast der overtages …), rettes
+// kladden her, uanset hvilken kodevej der ændrede opgaven:
+//   • dækkede bookingen HELE den gamle opgave → hele den nye periode
+//   • ellers → samme forskydning fra opgavens start, samme antal dage (en
+//     medarbejder der kun var med 1,5 dag forbliver 1,5 dag)
+// Kapacitet/Varmekort læser samme testplan_bookings, så den følger automatisk med.
+let tpSyncReady = null;
+const tpEnsureSyncCols = () => tpSyncReady || (tpSyncReady = pool.query(`
+  ALTER TABLE testplan_bookings ADD COLUMN IF NOT EXISTS task_start TEXT;
+  ALTER TABLE testplan_bookings ADD COLUMN IF NOT EXISTS task_end TEXT;
+  -- Henrik Funder (GM-2026-0075): "Ny gulvkonstruktion" blev forlænget fra 22-23/1 FØR
+  -- denne synkronisering fandtes — kladden huskede de gamle datoer, så den rettes nu.
+  UPDATE testplan_bookings SET task_start='2027-01-22', task_end='2027-01-23'
+   WHERE gantt_task_id='pceed68d6b9c4517e4ca8070b' AND task_start IS NULL;`).catch(e => { tpSyncReady = null; throw e; }));
+const tpWd = { d: s => new Date(String(s).slice(0, 10) + 'T12:00:00Z'), iso: d => d.toISOString().slice(0, 10) };
+function tpWorkCountSrv(a, b) { if (!validDate(a)) return 1; let x = tpWd.d(a), y = tpWd.d(validDate(b) ? b : a), n = 0; if (y < x) y = x; for (const d = new Date(x); d <= y; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() !== 0) n++; return Math.max(1, n); }
+function tpAddWorkSrv(ds, k) { const d = tpWd.d(ds); while (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1); while (k > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0) k--; } return tpWd.iso(d); }
+async function tpSyncWithTasks() {
+  await tpEnsureSyncCols();
+  const r = await pool.query(`SELECT tb.id, tb.start_date, tb.days, tb.task_start, tb.task_end, g.start_date AS gs, g.end_date AS ge
+    FROM testplan_bookings tb JOIN gantt_tasks g ON g.id = tb.gantt_task_id WHERE tb.gantt_task_id NOT LIKE 'v:%'`);
+  let changed = 0;
+  for (const b of r.rows) {
+    const gs = validDate(b.gs) ? String(b.gs).slice(0, 10) : null; if (!gs) continue;
+    const ge = validDate(b.ge) ? String(b.ge).slice(0, 10) : gs;
+    if (!b.task_start) { await pool.query('UPDATE testplan_bookings SET task_start=$1, task_end=$2 WHERE id=$3', [gs, ge, b.id]); continue; }
+    if (b.task_start === gs && (b.task_end || b.task_start) === ge) continue;
+    const oldLen = tpWorkCountSrv(b.task_start, b.task_end), newLen = tpWorkCountSrv(gs, ge), days = Number(b.days) || 1;
+    const off = String(b.start_date) <= b.task_start ? 0 : tpWorkCountSrv(b.task_start, b.start_date) - 1;
+    let ns, nd;
+    if (off === 0 && days >= oldLen - 0.01) { ns = gs; nd = newLen; }
+    else { ns = tpAddWorkSrv(gs, Math.min(off, newLen - 1)); nd = days; }
+    await pool.query(`UPDATE testplan_bookings SET start_date=$1, days=$2, task_start=$3, task_end=$4, updated_at=${nowTextSQL()} WHERE id=$5`, [ns, nd, gs, ge, b.id]);
+    changed++;
+  }
+  return changed;
+}
 app.get('/api/testplan', auth, panelAccess('plan'), asyncRoute(async (req, res) => {
+  try { const n = await tpSyncWithTasks(); if (n) console.log('Testplan: ' + n + ' kladde-booking(er) fulgte sagens tidsplan'); } catch (e) { console.error('Testplan-sync:', e.message); }
   const r = await pool.query('SELECT id, gantt_task_id, user_id, start_date, days, note, updated_at FROM testplan_bookings ORDER BY start_date, id');
   res.json({ bookings: r.rows.map(b => ({ ...b, days: Number(b.days) || 1 })) });
 }));
@@ -19747,9 +19788,12 @@ function tpClean(b) {
 app.post('/api/testplan/bookings', auth, panelAccess('plan'), asyncRoute(async (req, res) => {
   const b = req.body || {}, c = tpClean(b);
   if (!b.gantt_task_id || !c.user_id || !c.start_date) return res.status(400).json({ error: 'Mangler opgave, medarbejder eller dato' });
-  const r = await pgOne(`INSERT INTO testplan_bookings (gantt_task_id, user_id, start_date, days, created_by, updated_at)
-    VALUES ($1,$2,$3,$4,$5,${nowTextSQL()})
-    RETURNING *`, [String(b.gantt_task_id), c.user_id, c.start_date, c.days || 1, req.user.id]);
+  await tpEnsureSyncCols().catch(() => {});
+  const gt = await pgOne('SELECT start_date, end_date FROM gantt_tasks WHERE id=$1', [String(b.gantt_task_id)]).catch(() => null);
+  const gs = gt && validDate(gt.start_date) ? String(gt.start_date).slice(0, 10) : null, ge = gt && validDate(gt.end_date) ? String(gt.end_date).slice(0, 10) : gs;
+  const r = await pgOne(`INSERT INTO testplan_bookings (gantt_task_id, user_id, start_date, days, created_by, updated_at, task_start, task_end)
+    VALUES ($1,$2,$3,$4,$5,${nowTextSQL()},$6,$7)
+    RETURNING *`, [String(b.gantt_task_id), c.user_id, c.start_date, c.days || 1, req.user.id, gs, ge]);
   res.json({ ok: true, booking: { ...r, days: Number(r.days) } });
 }));
 // v2.93.0 — "Overfør til Daglig plan": Testplan-kladden bliver til rigtige bookinger (planning_bookings),
