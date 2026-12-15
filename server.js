@@ -13732,9 +13732,12 @@ app.post('/api/public/photo-requests/:token/respond', asyncRoute(async (req, res
   // tidligere eller nu) — et rent note-opfølgningssvar, hvor billeder allerede
   // blev lagt op ved et tidligere besøg, er fortsat tilladt.
   if (!mergedUrls.length) return res.status(400).json({ error: 'Upload mindst ét billede før du sender svaret' });
+  // v3.31.6 — en ny besked LÆGGES TIL de tidligere (før blev den forrige overskrevet).
+  const stamp = new Date().toLocaleString('da-DK', { timeZone: 'Europe/Copenhagen', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const mergedNote = note ? (existing.note ? existing.note + '\n\n— ' + stamp + ' —\n' + note : note) : existing.note;
   await pool.query(
-    `UPDATE customer_photo_requests SET note=COALESCE($1,note), photo_urls=$2, updated_at=${nowTextSQL()}, answered_at=COALESCE(answered_at,${nowTextSQL()}) WHERE id=$3`,
-    [note, JSON.stringify(mergedUrls), existing.id]
+    `UPDATE customer_photo_requests SET note=$1, photo_urls=$2, updated_at=${nowTextSQL()}, answered_at=COALESCE(answered_at,${nowTextSQL()}) WHERE id=$3`,
+    [mergedNote || null, JSON.stringify(mergedUrls), existing.id]
   );
   // RUNDE CC (Martin: "når kunden har trykket gem ... send en kvittering på
   // billederne er modtaget og vi vender tilbage formentligt i løbet af ugen
@@ -13776,7 +13779,7 @@ app.post('/api/public/photo-requests/:token/respond', asyncRoute(async (req, res
   // billed-genbesøg (uden ændret notetekst) sprøjte den samme note ind igen for
   // hver upload. Spørgsmålet citeres med, så noten giver mening løsrevet fra
   // selve svar-linket.
-  if (note && note !== (existing.note || '')) {
+  if (note) {
     await pool.query(
       'INSERT INTO customer_notes (customer_id,body,user_id,is_customer_note) VALUES ($1,$2,NULL,1)',
       [existing.customer_id, 'Kundens svar på "' + existing.question + '":\n\n' + note]
@@ -30935,7 +30938,11 @@ app.get('/svar/:token', asyncRoute(async (req, res) => {
   // allerede tilføjet ved et tidligere besøg) findes. Opdateres efter hver
   // upload/fjernelse, så knappen tænder/slukker live uden sideindlæsning.
   var sendBtnEl=document.getElementById('send-btn');
-  function updateSendBtnState(){ sendBtnEl.disabled=newUrls.length===0; try{draftLbl();}catch(e){} }
+  // v3.31.6 (kunde: "jeg kan ikke sende flere beskeder gennem linket") — har kunden
+  // allerede sendt billeder, må en ren tekstbesked sendes bagefter.
+  function canSend(){ var t=(document.getElementById('note-field').value||'').trim(); return newUrls.length>0 || (t.length>0 && existing.length>0); }
+  function updateSendBtnState(){ sendBtnEl.disabled=!canSend(); try{draftLbl();}catch(e){} }
+  document.getElementById('note-field').addEventListener('input',function(){updateSendBtnState();});
   renderExisting();
   updateSendBtnState();
   document.getElementById('file-input').addEventListener('change',function(e){
@@ -30980,7 +30987,7 @@ app.get('/svar/:token', asyncRoute(async (req, res) => {
   }
   sendBtnEl.addEventListener('click',function(){
     var btn=this;
-    if(newUrls.length===0){alert('Tryk på kameraet og vælg mindst ét billede først.');return;}
+    if(!canSend()){alert(existing.length?'Skriv en besked eller vælg et billede først.':'Tryk på kameraet og vælg mindst ét billede først.');return;}
     btn.disabled=true;btn.textContent='Sender…';
     fetch('/api/public/photo-requests/'+TOKEN+'/respond',{
       method:'POST',headers:{'Content-Type':'application/json'},
