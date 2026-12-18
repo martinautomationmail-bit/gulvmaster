@@ -5303,14 +5303,10 @@ async function shiftTaskBookings(taskId, deltaDays, exec) {
     );
     shifted++;
   }
-  // v2.91.4 — Testplanens kladde-bookinger følger nu også med, når opgaven flytter
-  // (før blev de liggende på de gamle datoer, så Testplan ikke passede med sagen).
-  const tps = (await (exec || pool).query('SELECT id,start_date FROM testplan_bookings WHERE gantt_task_id=$1', [taskId])).rows;
-  for (const row of tps) {
-    if (!validDate(row.start_date)) continue;
-    await (exec || pool).query(`UPDATE testplan_bookings SET start_date=$1, updated_at=${nowTextSQL()} WHERE id=$2`, [addCalendarDays(row.start_date, deltaDays), row.id]);
-    shifted++;
-  }
+  // v3.31.7 — Testplanens kladde-bookinger flyttes IKKE længere her. Det gør
+  // tpSyncWithTasks() (én samlet regel, se GET /api/testplan). Før flyttede BÅDE
+  // denne funktion OG synkroniseringen bookingen, så den blev skubbet to gange
+  // (Steffen Pedersen: 3 dage blev til 1 dag ved flytning uge 1 → uge 2).
   return shifted;
 }
 
@@ -18456,6 +18452,7 @@ app.get('/api/projects/:id/dashboard', auth, asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/projects/:id', auth, asyncRoute(async (req, res) => {
+  try { await tpSyncWithTasks(); } catch (e) { console.error('Testplan-sync (sag):', e.message); }
   const project = await pgOne('SELECT * FROM projects WHERE id=$1', [req.params.id]);
   if (!project) return res.status(404).json({ error: 'Projektet blev ikke fundet' });
   const [tasks, photos, timeEntries, materials, qaSubmissions, contactSubmissions, quoteLines, qaTemplateIds, qaDiary] = await Promise.all([
@@ -19753,7 +19750,9 @@ const tpEnsureSyncCols = () => tpSyncReady || (tpSyncReady = pool.query(`
   UPDATE testplan_bookings SET task_start='2027-01-22', task_end='2027-01-23'
    WHERE gantt_task_id='pceed68d6b9c4517e4ca8070b' AND task_start IS NULL;
   -- v3.31.5: Joris på samme opgave fik kun 1,5 dag med den første regel — følger nu hele forlængelsen.
-  UPDATE testplan_bookings SET days=5.5 WHERE id=102 AND gantt_task_id='pceed68d6b9c4517e4ca8070b' AND days=1.5 AND task_end='2027-01-28';`).catch(e => { tpSyncReady = null; throw e; }));
+  UPDATE testplan_bookings SET days=5.5 WHERE id=102 AND gantt_task_id='pceed68d6b9c4517e4ca8070b' AND days=1.5 AND task_end='2027-01-28';
+  -- v3.31.7: Steffen Pedersen (Fase 1) blev skubbet dobbelt ved flytning → tilbage til hele opgaven 11-13/1, 3 dage.
+  UPDATE testplan_bookings SET start_date='2027-01-11', days=3 WHERE id=129 AND gantt_task_id='pf7abb80bb8b9b51ac84a008d' AND start_date='2027-01-13' AND days=1;`).catch(e => { tpSyncReady = null; throw e; }));
 const tpWd = { d: s => new Date(String(s).slice(0, 10) + 'T12:00:00Z'), iso: d => d.toISOString().slice(0, 10) };
 function tpWorkCountSrv(a, b) { if (!validDate(a)) return 1; let x = tpWd.d(a), y = tpWd.d(validDate(b) ? b : a), n = 0; if (y < x) y = x; for (const d = new Date(x); d <= y; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() !== 0) n++; return Math.max(1, n); }
 function tpAddWorkSrv(ds, k) { const d = tpWd.d(ds); while (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1); while (k > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0) k--; } return tpWd.iso(d); }
@@ -20074,12 +20073,7 @@ app.put('/api/projects/:id/tasks/:taskId', auth, panelAccess('projects'), asyncR
       // v2.94.2 — strækkes/forkortes opgaven, følger Testplan-kladden med (Martin: "strække en opgave for at se om
       // det påvirkede bookning i kapacitet"). Kun når opgaven har ÉN testplan-booking — er den delt på flere
       // medarbejdere, er fordelingen et bevidst valg og røres ikke.
-      const tps = (await pool.query('SELECT id FROM testplan_bookings WHERE gantt_task_id=$1', [req.params.taskId])).rows;
-      if (tps.length === 1) {
-        let wd = 0;
-        for (let d = new Date(`${merged.start_date}T12:00:00`); d <= new Date(`${merged.end_date}T12:00:00`); d.setDate(d.getDate() + 1)) if (d.getDay() !== 0) wd++;
-        await pool.query(`UPDATE testplan_bookings SET start_date=$1, days=$2, updated_at=${nowTextSQL()} WHERE id=$3`, [merged.start_date, Math.max(1, wd), tps[0].id]);
-      }
+      // v3.31.7 — overtaget af tpSyncWithTasks() (samme grund som i shiftTaskBookings).
     }
   }
 
