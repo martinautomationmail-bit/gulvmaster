@@ -7011,6 +7011,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .tpm-go{border:0;background:#003509;color:#fff;border-radius:10px;padding:10px 16px;font:700 13.5px 'DM Sans';cursor:pointer}.tpm-go:disabled{background:#C9D3CC;cursor:default}
 .pdx2-edit{border:1px solid #DDE3DE;background:#fff;color:#003509;border-radius:999px;padding:2px 10px;font:600 12.5px 'DM Sans',sans-serif;cursor:pointer;margin-left:2px}.pdx2-edit:hover{background:#F3F7F4;border-color:#BFD3C5}
 .pdx2-own{font-size:11.5px;font-weight:600;color:#8A5A00;background:#FFF4DE;border-radius:999px;padding:2px 9px}
+.pf-momsedit{border:1px solid #DDE3DE;background:#fff;color:#003509;border-radius:999px;padding:1px 9px;font:600 11.5px 'DM Sans',sans-serif;cursor:pointer;margin-left:6px}.pf-momsedit:hover{background:#F3F7F4}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7251,7 +7252,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.32.0 · 2026-12-18</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.32.1 · 2026-12-18</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -24815,6 +24816,10 @@ async function loadProfitSnapshots(){
           kv(+r.formula===2?'Mangler at fakturere':'Skal sendes','+'+krFmt(r.invoices_pending),'#B45309')+
           kv(+r.formula===2?'Udgifter ikke betalt':'Udgifter','−'+krFmt(r.expenses),'#DC2626')+
           (function(){var md=[];try{md=JSON.parse(r.moms_detail||'[]')||[];}catch(e){}
+            var edit='<button type="button" class="pf-momsedit" data-pf-moms="'+r.month_key+'" data-cur="'+Math.round(+r.expected_moms||0)+'">✎ '+(r.moms_manual!=null?'Ret':'Sæt egen moms')+'</button>';
+            if(r.moms_manual!=null)return '<div class="pf-kv"><span>Moms · sat af dig '+edit+' <button type="button" class="pf-momsedit" data-pf-momsreset="'+r.month_key+'">↺ Automatisk</button></span><b style="color:#DC2626">−'+krFmt(+r.moms_manual||0)+'</b></div>';
+            var auto=md.length?md.map(function(d){return kv('Moms '+(d.q+1)+'. kvt'+(d.running?' (til dato)':'')+(d.paid?' · betalt ✓':''),d.paid?'0 kr':'−'+krFmt(d.amount),d.paid?'#15803D':'#DC2626');}).join(''):kv(+r.formula===2&&+r.moms_paid?'Moms (betalt ✓)':'Moms (forventet)','−'+krFmt(r.expected_moms||0),'#DC2626');
+            return auto+'<div class="pf-kv"><span class="fin-muted" style="font-size:11.5px">Kun salgsmoms — købsmoms fra udgifter er ikke trukket fra '+edit+'</span><b></b></div>';
             if(!md.length)return kv(+r.formula===2&&+r.moms_paid?'Moms (betalt ✓)':'Moms (forventet)','−'+krFmt(r.expected_moms||0),'#DC2626');
             return md.map(function(d){return kv('Moms '+(d.q+1)+'. kvt'+(d.running?' (til dato)':'')+(d.paid?' · betalt ✓':''),d.paid?'0 kr':'−'+krFmt(d.amount),d.paid?'#15803D':'#DC2626');}).join('');})()+
           '<div class="pf-kv pf-sum"><span>Bundlinje</span><b>'+krFmt(bl)+'</b></div>'+
@@ -24823,7 +24828,17 @@ async function loadProfitSnapshots(){
   el.innerHTML=html;
   el.querySelectorAll('[data-pf]').forEach(function(row){row.addEventListener('click',function(e){if(e.target.closest('[data-pf-del]'))return;row.parentNode.classList.toggle('open');});});
   el.querySelectorAll('[data-pf-del]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();deleteProfitSnapshot(b.dataset.pfDel);});});
+  el.querySelectorAll('[data-pf-moms]').forEach(function(b){b.addEventListener('click',async function(e){e.stopPropagation();
+    var v=await gmPrompt('Hvor meget moms regner du med skal betales (salgsmoms minus købsmoms)?',String(b.dataset.cur||''),'Moms for '+profitMonthLabel(b.dataset.pfMoms));
+    if(v===null||v===undefined)return;
+    var r=await api('/api/finance/profit-snapshots/'+b.dataset.pfMoms+'/moms',{method:'PUT',body:JSON.stringify({amount:String(v).trim()===''?null:v})});
+    if(r&&r.ok){toast('Moms opdateret — bundlinje '+krFmt(r.bottom_line),'✓');pfOpen=b.dataset.pfMoms;await loadProfitSnapshots();}else toast((r&&r.error)||'Kunne ikke gemme','❌');});});
+  el.querySelectorAll('[data-pf-momsreset]').forEach(function(b){b.addEventListener('click',async function(e){e.stopPropagation();
+    var r=await api('/api/finance/profit-snapshots/'+b.dataset.pfMomsreset+'/moms',{method:'PUT',body:JSON.stringify({amount:null})});
+    if(r&&r.ok){toast('Moms sat tilbage til automatisk','✓');pfOpen=b.dataset.pfMomsreset;await loadProfitSnapshots();}});});
+  if(typeof pfOpen!=='undefined'&&pfOpen){var o=el.querySelector('[data-pf="'+pfOpen+'"]');if(o)o.parentNode.classList.add('open');pfOpen=null;}
 }
+var pfOpen=null;
 async function deleteProfitSnapshot(monthKey){
   if(!(await gmConfirm('Slet profit-snapshottet for '+profitMonthLabel(monthKey)+'? Du kan tage et nyt bagefter med "Gem snapshot nu".')))return;
   var r=await api('/api/finance/profit-snapshots/'+monthKey,{method:'DELETE'});

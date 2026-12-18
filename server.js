@@ -561,6 +561,7 @@ async function initSchema() {
     ALTER TABLE profit_snapshots ADD COLUMN IF NOT EXISTS formula INTEGER DEFAULT 1;
     ALTER TABLE profit_snapshots ADD COLUMN IF NOT EXISTS moms_paid INTEGER DEFAULT 0;
     ALTER TABLE profit_snapshots ADD COLUMN IF NOT EXISTS moms_detail TEXT;
+    ALTER TABLE profit_snapshots ADD COLUMN IF NOT EXISTS moms_manual DOUBLE PRECISION;
     -- Bagudgående måneders "rigtige" udgiftstal — Martin uploader en bank-CSV/Excel
     -- PR. MÅNED (adskilt fra den løbende bankafstemnings-session ovenfor, som kun
     -- husker den nyeste fil og bruges til fakturamatching). Her gemmes hver måneds
@@ -24794,6 +24795,12 @@ async function computeMonthlyProfitSnapshot() {
 }
 async function saveMonthlyProfitSnapshot() {
   const snap = await computeMonthlyProfitSnapshot();
+  // v3.32.1 — har Martin selv sat momsen for måneden, beholdes hans tal.
+  const prevRow = await pgOne('SELECT moms_manual FROM profit_snapshots WHERE month_key=$1', [snap.monthKey]).catch(() => null);
+  if (prevRow && prevRow.moms_manual !== null && prevRow.moms_manual !== undefined) {
+    snap.expectedMoms = Number(prevRow.moms_manual) || 0;
+    snap.bottomLine = (snap.bankCash || 0) + snap.invoicesSent + snap.invoicesPending - snap.expenses - snap.expectedMoms;
+  }
   const today = new Date().toISOString().slice(0, 10);
   await pool.query(`
     INSERT INTO profit_snapshots (month_key,snap_date,expenses,bank_cash,invoices_sent,invoices_pending,expected_moms,bottom_line,formula,moms_paid,moms_detail,updated_at)
@@ -24811,6 +24818,22 @@ app.get('/api/finance/profit-snapshots', auth, panelAccess('finance'), asyncRout
 app.post('/api/finance/profit-snapshots/save-now', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   const snap = await saveMonthlyProfitSnapshot();
   res.json({ ok: true, snapshot: snap });
+}));
+// v3.32.1 (Martin: "kan du gøre så jeg manuelt kan ændre hvad jeg mener momsen er
+// … du har jo også udgifter, så det er ikke 800.000 i 4. kvartal, nok nærmere 250")
+// — den automatiske moms er kun salgsmomsen (købsmoms fra udgifter kendes ikke),
+// så Martin kan sætte sit eget tal pr. måned. amount=null nulstiller til automatisk.
+app.put('/api/finance/profit-snapshots/:monthKey/moms', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const r = await pgOne('SELECT * FROM profit_snapshots WHERE month_key=$1', [req.params.monthKey]);
+  if (!r) return res.status(404).json({ error: 'Snapshottet findes ikke' });
+  const raw = (req.body || {}).amount;
+  const manual = raw === null || raw === '' || raw === undefined ? null : Number(String(raw).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
+  if (manual !== null && !isFinite(manual)) return res.status(400).json({ error: 'Ugyldigt beløb' });
+  let moms = manual;
+  if (moms === null) { let md = []; try { md = JSON.parse(r.moms_detail || '[]') || []; } catch (e) {} moms = md.length ? md.reduce((a, d) => a + (d.paid ? 0 : Number(d.amount) || 0), 0) : (Number(r.expected_moms) || 0); }
+  const bl = (Number(r.bank_cash) || 0) + (Number(r.invoices_sent) || 0) + (Number(r.invoices_pending) || 0) - (Number(r.expenses) || 0) - moms;
+  await pool.query(`UPDATE profit_snapshots SET moms_manual=$1, expected_moms=$2, bottom_line=$3, updated_at=${nowTextSQL()} WHERE month_key=$4`, [manual, moms, bl, req.params.monthKey]);
+  res.json({ ok: true, expected_moms: moms, bottom_line: bl, moms_manual: manual });
 }));
 // RUNDE H #316 (Martins ønske: "kan du lave en slet knap så jeg kan slette den
 // sidste jeg lavede da jeg har for meget fejl data så det skal gøres om") —
