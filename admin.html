@@ -7251,7 +7251,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.9 · 2026-12-18</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.32.0 · 2026-12-18</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8622,7 +8622,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
        "Omsætning pr. fag" bliver stående ved siden af, indtil den nye er testet. -->
   <div class="fintabpage" id="fintab-tidslinje" style="display:none">
     <div class="ftl-head">
-      <div><h3>Omsætning over tid</h3><div class="ftl-sub">Hver sag fordeles automatisk på månederne ud fra sagens tidsplan (arbejdsdage). Klik på et beløb for at rette det, eller træk det til en anden måned. Klik på en faggruppe for at folde den sammen.</div></div>
+      <div><h3>Mangler at blive faktureret</h3><div class="ftl-sub">Kun det der endnu ikke er faktureret — fakturerede beløb finder du på Oversigten. Resten af hver sag fordeles på de arbejdsdage, der er tilbage i sagens tidsplan. Klik på et beløb for at rette det, eller træk det til en anden måned. Klik på en faggruppe for at folde den sammen.</div></div>
       <div class="ftl-nav"><button type="button" id="ftl-prev" title="Tidligere">‹</button><span id="ftl-range"></span><button type="button" id="ftl-next" title="Senere">›</button><button type="button" id="ftl-today" class="ftl-todaybtn">I dag</button></div>
     </div>
     <div class="ftl-kpis" id="ftl-kpis"></div>
@@ -23754,7 +23754,7 @@ function ftlRender(){
     var first=keys[0],last=keys[keys.length-1];
     var invPct=j.value>0?Math.min(100,Math.round(j.invoiced/j.value*100)):0;
     var fx=ftlF(j);
-    var sub=krFmt(j.value*fx)+(j.kind==='quote'&&j.invoiced>0?' · '+invPct+' % faktureret':'')+(j.kind==='invoice'?' · faktura uden tilbud':'')+(j.kind==='manual'?' · manuel linje':'')+(j.amountEdited?' · beløb rettet af dig':'')+(j.mode==='manual'?' · fordelt af dig':'');
+    var sub=(j.kind==='quote'&&j.invoiced>0?'Mangler '+krFmt((j.remaining||0)*fx)+' af '+krFmt(j.value*fx)+' · '+invPct+' % faktureret':krFmt(j.value*fx))+(j.kind==='invoice'?' · faktura uden tilbud':'')+(j.kind==='manual'?' · manuel linje':'')+(j.amountEdited?' · beløb rettet af dig':'')+(j.mode==='manual'?' · fordelt af dig':'');
     var name=j.projectId?'<a href="#project-detail/'+j.projectId+'" target="_blank" rel="noopener">'+esc(j.name)+'</a>':esc(j.name);
     return '<div class="ftl-row" style="grid-template-columns:'+cols+'" data-ftl-row="'+esc(j.key)+'"><div class="ftl-name"><b>'+name+'</b><span>'+sub+'</span></div>'
       +M.map(function(mk){

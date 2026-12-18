@@ -22824,7 +22824,9 @@ async function fetchFinanceJobsByMonth(monthsBack, monthsForward) {
         tl.jobs.forEach(j => { if (j.months[mk]) cnt[j.fag] = (cnt[j.fag] || 0) + 1; });
         Object.keys(t.byFag).forEach(f => { byFag[f] = { count: cnt[f] || 0, sum: Math.round(t.byFag[f]) }; });
         result[mk].byFag = byFag;
-        result[mk].total = Math.round(t.total);
+        // v3.32.0 — Tidslinjen er nu kun det der mangler at blive faktureret, så
+        // måneden = allerede faktureret + det der mangler.
+        result[mk].total = Math.round(t.total) + (invByMk[mk] || 0);
         result[mk].source = 'timeline';
         result[mk].invoiced = invByMk[mk] || 0; // v2.89.2: fakturaer oprettet i måneden (inkl. moms)
       }
@@ -23626,29 +23628,42 @@ async function fetchFinanceTimeline(fromMk, toMk) {
     const days = [];
     (tasksByProject[q.project_id] || []).forEach(t => { bookingWorkDatesServer(t.start_date, t.end_date || t.start_date).forEach(d => days.push(d)); });
     days.sort();
+    // v3.32.0 (Martin: "når de er faktureret skal de ikke stå under tidslinje … jeg
+    // bruger tidslinjen til at se hvad jeg stadig mangler at tjene") — Tidslinjen
+    // viser kun det der MANGLER at blive faktureret. Fakturerede beløb ligger på
+    // Oversigten (fakturaer). Resten fordeles på de arbejdsdage der er tilbage
+    // (fra i dag); er tidsplanen overstået, lander resten i denne måned.
+    const invoiced = Number(q.invoiced) || 0;
+    const remaining = Math.max(0, value - invoiced);
+    if (remaining < 1) continue;
+    const todayIso = today.toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
     const months = {};
     let mode;
     if (splits[key]) {
+      // Egen fordeling: kun indeværende og kommende måneder, højst det der mangler.
       mode = 'manual';
-      splits[key].forEach(sp => { months[sp.month_key] = (months[sp.month_key] || 0) + sp.amount; });
+      let left = remaining;
+      splits[key].slice().sort((a, b) => a.month_key.localeCompare(b.month_key)).forEach(sp => {
+        if (sp.month_key < currentMk || left <= 0) return;
+        const a = Math.min(left, sp.amount); if (a > 0) { months[sp.month_key] = (months[sp.month_key] || 0) + a; left -= a; }
+      });
+      if (left >= 1) months[currentMk] = (months[currentMk] || 0) + left;
     } else if (days.length) {
       mode = 'auto';
-      const per = value / days.length;
-      days.forEach(d => { const mk = d.slice(0, 7); months[mk] = (months[mk] || 0) + per; });
+      const ahead = days.filter(d => d >= todayIso);
+      if (ahead.length) { const per = remaining / ahead.length; ahead.forEach(d => { const mk = d.slice(0, 7); months[mk] = (months[mk] || 0) + per; }); }
+      else months[currentMk] = remaining;
     } else {
-      // Ingen tidsplan: fakturerede beløb i fakturaens måned, resten i sagens
-      // placering (manuel → ellers denne måned).
+      // Ingen tidsplan: resten i sagens placering (manuel → ellers denne måned).
       mode = 'single';
-      let rest = value;
-      const invs = Array.isArray(q.inv_list) ? q.inv_list : [];
-      invs.forEach(iv => { const a = Math.min(rest, Number(iv.a) || 0); if (a > 0 && iv.m) { months[iv.m] = (months[iv.m] || 0) + a; rest -= a; } });
-      if (rest >= 1) { const mk = monthOv[key] || currentMk; months[mk] = (months[mk] || 0) + rest; }
+      const mk0 = monthOv[key] && monthOv[key] >= currentMk ? monthOv[key] : currentMk;
+      months[mk0] = remaining;
     }
     Object.keys(months).forEach(k => { months[k] = Math.round(months[k]); });
     jobs.push({
       key, kind: 'quote', quoteId: q.id, projectId: q.project_id || null,
       name: q.project_name || q.job_name || q.job_number || ('Tilbud #' + q.id), jobNumber: q.job_number || '',
-      fag: (ov && ov.fag) || q.fag || 'Ukendt', sortOrder: ov && ov.sort_order != null ? Number(ov.sort_order) : null, value, invoiced: Number(q.invoiced) || 0, quoteTotal: Number(q.total) || 0, amountEdited: !!(ov && ov.amount !== null && ov.amount !== undefined),
+      fag: (ov && ov.fag) || q.fag || 'Ukendt', sortOrder: ov && ov.sort_order != null ? Number(ov.sort_order) : null, value, invoiced, remaining: Math.round(remaining), quoteTotal: Number(q.total) || 0, amountEdited: !!(ov && ov.amount !== null && ov.amount !== undefined),
       start: days[0] || null, end: days[days.length - 1] || null, workDays: days.length, mode, months,
       netRatio: Number(q.total) > 0 ? Math.max(0, (Number(q.total) - (Number(q.tax_amount) || 0)) / Number(q.total)) : 0.8
     });
@@ -23660,7 +23675,8 @@ async function fetchFinanceTimeline(fromMk, toMk) {
     FROM invoices i LEFT JOIN projects pr ON pr.job_number = i.job_number
     WHERE i.quote_id IS NULL AND i.status NOT IN ('void','draft')
   `)).rows;
-  for (const i of direct) {
+  // v3.32.0 — fakturaer uden tilbud er allerede faktureret → hører til Oversigten, ikke Tidslinjen.
+  for (const i of direct.filter(() => false)) {
     const key = 'faktura-' + i.id, ov = overrides[key];
     if (ov && ov.excluded) continue;
     const value = ov && ov.amount !== null && ov.amount !== undefined ? Number(ov.amount) : (Number(i.total) || 0);
