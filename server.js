@@ -2664,6 +2664,7 @@ async function initSchema() {
     -- almindeligt tekstfelt bagefter, så det evt. kan rettes manuelt ligesom de
     -- andre steder i appen der bruger samme sagsnummer-konvention (Tidslinje mm.).
     ALTER TABLE projects ADD COLUMN IF NOT EXISTS job_number TEXT;
+    ALTER TABLE projects ADD COLUMN IF NOT EXISTS address_own BOOLEAN DEFAULT FALSE;
     -- JobTread-sagens id, sat KUN på sager oprettet af "Hent nye sager"-importen
     -- (se jtImportMaterializeJob). Er nøglen der gør knappen tryg at trykke på
     -- igen og igen: en JobTread-sag der allerede er hentet ind springes over i
@@ -19200,8 +19201,19 @@ app.put('/api/projects/:id', auth, panelAccess('projects'), asyncRoute(async (re
     b.customer_deadline !== undefined ? (/^\d{4}-\d{2}-\d{2}$/.test(String(b.customer_deadline || '')) ? b.customer_deadline : null) : (current.customer_deadline || null)
   ]);
   // v3.22.0 — adresse/tlf/mail rettet på sagen → op på handlen → ud til alt under handlen
+  // v3.31.8 (Martin: "rette adressen på sagen også hvis jeg ikke bruger handlens
+  // adresse") — sync_deal:false = sagen får sin EGEN adresse (address_own), som
+  // hverken sendes op på handlen eller overskrives af handlen senere.
+  const ownAddr = b.sync_deal === false && b.customer_address !== undefined;
+  if (b.sync_deal !== undefined && b.customer_address !== undefined) {
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS address_own BOOLEAN DEFAULT FALSE').catch(() => {});
+    await pool.query('UPDATE projects SET address_own=$1 WHERE id=$2', [ownAddr && !!String(b.customer_address || '').trim(), req.params.id]);
+  }
   if (b.customer_address !== undefined || b.customer_phone !== undefined || b.customer_email !== undefined) {
-    try { await siteSync.setFromBelow({ projectId: Number(req.params.id) }, { address: b.customer_address, phone: b.customer_phone, email: b.customer_email }); }
+    try {
+      if (ownAddr) await siteSync.syncProjectToTasks(Number(req.params.id));
+      await siteSync.setFromBelow({ projectId: Number(req.params.id) }, { address: ownAddr ? undefined : b.customer_address, phone: b.customer_phone, email: b.customer_email });
+    }
     catch (e) { console.error('Handel-sync (projekt) fejlede:', e.message); }
   }
   // RUNDE FM — trækkes sagen til et automatisk stadie, placeres den straks

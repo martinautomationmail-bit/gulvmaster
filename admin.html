@@ -7009,6 +7009,8 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 .tpm-nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.tpm-nm em{font-style:normal;color:#6B7C6F;font-weight:400;font-size:12px}.tpm-st{font-size:12px;color:#7A8A7E;white-space:nowrap}
 .tpm-f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px}.tpm-open{border:0;background:none;color:#003509;font:600 13px 'DM Sans';cursor:pointer;padding:6px}
 .tpm-go{border:0;background:#003509;color:#fff;border-radius:10px;padding:10px 16px;font:700 13.5px 'DM Sans';cursor:pointer}.tpm-go:disabled{background:#C9D3CC;cursor:default}
+.pdx2-edit{border:1px solid #DDE3DE;background:#fff;color:#003509;border-radius:999px;padding:2px 10px;font:600 12.5px 'DM Sans',sans-serif;cursor:pointer;margin-left:2px}.pdx2-edit:hover{background:#F3F7F4;border-color:#BFD3C5}
+.pdx2-own{font-size:11.5px;font-weight:600;color:#8A5A00;background:#FFF4DE;border-radius:999px;padding:2px 9px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -7249,7 +7251,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.7 · 2026-12-18</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.31.8 · 2026-12-18</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -39717,7 +39719,9 @@ function renderPdSide(){
       +'<div class="pdx2-sub">'+[d.job_number,d.project_type].filter(Boolean).map(esc).join(' · ')
         +(addr?'<a href="https://maps.google.com/?q='+encodeURIComponent(addr)+'" target="_blank" rel="noopener">'+esc(addr)+'</a>':'')
         +(phone?'<a href="'+telHref+'">'+esc(phone)+'</a>':'<button type="button" data-pdx="editcontact">+ telefon</button>')
-        +(mail?'<span>'+esc(mail)+'</span>':'')+'</div></div>'
+        +(mail?'<span>'+esc(mail)+'</span>':'')
+        +'<button type="button" class="pdx2-edit" data-pdx="editcontact" title="Ret adresse, telefon og mail på sagen">✎ Ret</button>'
+        +(d.address_own&&addr?'<span class="pdx2-own" title="Sagen har sin egen adresse — handlens adresse overskriver den ikke">Egen adresse</span>':'')+'</div></div>'
       +'<div class="pdx2-acts">'+(phone?'<a class="pdx2-b" href="'+telHref+'">Ring</a>':'')
         +'<button type="button" class="pdx2-b" data-pdx="mail"'+(mail?'':' disabled')+'>Mail</button>'
         +'<button type="button" class="pdx2-b" data-pdx="portal">Kundelink</button>'
@@ -39747,13 +39751,14 @@ async function pdxEditContact(){
     +'<div class="form-group"><label class="form-label">Adresse (hvor arbejdet udføres)</label><input class="input" id="pdxc-addr" value="'+esc(d.customer_address||'')+'" placeholder="Fx Østerbrogade 118, 2100 København Ø"></div>'
     +'<div class="form-row"><div class="form-group"><label class="form-label">Telefon</label><input class="input" id="pdxc-phone" value="'+esc(d.customer_phone||'')+'"></div>'
     +'<div class="form-group"><label class="form-label">E-mail</label><input class="input" id="pdxc-mail" value="'+esc(d.customer_email||'')+'"></div></div>'
+    +((d.opportunity_id||d.quote_id)?'<label class="pdxc-cust"><input type="checkbox" id="pdxc-deal"'+(d.address_own?'':' checked')+'> <span><b>Brug også adressen på handlen</b><small>Så får handlen og alt under den (tilbud, ikke-sendte fakturaer, andre sager) samme adresse. Slå fra, hvis kun denne sag skal have en anden adresse — så overskriver handlen den heller ikke senere.</small></span></label>':'')
     +(cust?'<label class="pdxc-cust"><input type="checkbox" id="pdxc-cust"'+(defCust?' checked':'')+'> <span><b>Gem også på kunden '+esc(cust.name||'')+'</b><small>'+(cust.address&&!same(cust.address,d.customer_address)?'Kunden har en anden adresse ('+esc(cust.address)+') — sæt kun kryds, hvis kundens adresse også skal ændres.':'Så har kundekortet og kundens andre sager de samme oplysninger.')+'</small></span></label>':'')
     +'<div class="modal-actions"><button class="btn" type="button" onclick="closeModal(\'pdx-contact-modal\')">Annullér</button><button class="btn primary" type="button" id="pdxc-save">Gem</button></div></div>';
   m.classList.add('open');
   setTimeout(function(){var f=document.getElementById(d.customer_address?'pdxc-phone':'pdxc-addr');if(f)f.focus();},40);
   document.getElementById('pdxc-save').onclick=async function(){
-    var cb=document.getElementById('pdxc-cust');
-    var body={name:document.getElementById('pdxc-name').value.trim()||d.name,customer_address:document.getElementById('pdxc-addr').value.trim()||null,customer_phone:document.getElementById('pdxc-phone').value.trim()||null,customer_email:document.getElementById('pdxc-mail').value.trim()||null,update_customer:!!(cb&&cb.checked)};
+    var cb=document.getElementById('pdxc-cust'),dl=document.getElementById('pdxc-deal');
+    var body={sync_deal:dl?!!dl.checked:true,name:document.getElementById('pdxc-name').value.trim()||d.name,customer_address:document.getElementById('pdxc-addr').value.trim()||null,customer_phone:document.getElementById('pdxc-phone').value.trim()||null,customer_email:document.getElementById('pdxc-mail').value.trim()||null,update_customer:!!(cb&&cb.checked)};
     this.disabled=true;
     var r=await api('/api/projects/'+d.id,{method:'PUT',body:JSON.stringify(body)});
     if(r&&r.ok){closeModal('pdx-contact-modal');toast('Gemt — opdateret på alle sagens opgaver'+(body.update_customer?' og på kunden':''),'✓');await openProjectDetail(d.id);}

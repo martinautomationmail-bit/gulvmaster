@@ -97,7 +97,8 @@ module.exports = function createSiteSync(ctx) {
     await pool.query(`UPDATE invoices SET customer_address=COALESCE($2,customer_address), customer_phone=COALESCE($3,customer_phone), customer_email=COALESCE($4,customer_email)
       WHERE sent_at IS NULL AND (crm_opportunity_id=$1 OR project_id = ANY($5::int[]))`, [oppId, a, ph, em, pids]);
     for (const pid of pids) {
-      await pool.query(`UPDATE projects SET customer_address=COALESCE($2,customer_address), customer_phone=COALESCE($3,customer_phone), customer_email=COALESCE($4,customer_email),
+      // v3.31.8 — sager med egen adresse (address_own) beholder den.
+      await pool.query(`UPDATE projects SET customer_address=CASE WHEN COALESCE(address_own,FALSE) THEN customer_address ELSE COALESCE($2,customer_address) END, customer_phone=COALESCE($3,customer_phone), customer_email=COALESCE($4,customer_email),
           opportunity_id=COALESCE(opportunity_id,$5), updated_at=${nowTextSQL()}
         WHERE id=$1 AND status NOT IN ('archived','ikke_udfoert')`, [pid, a, ph, em, oppId]);
       await syncProjectToTasks(pid);
