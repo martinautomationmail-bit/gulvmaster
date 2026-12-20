@@ -7252,7 +7252,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.32.1 · 2026-12-18</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.32.2 · 2026-12-20</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -40092,7 +40092,8 @@ function pdPipelineShortName(name){
 }
 function pdPipelineCardHtml(t){
   var sd=t.start_date?fmtDaDate(t.start_date):'?',ed=t.end_date?fmtDaDate(t.end_date):sd;
-  var progressPct=Math.round((Number(t.progress)||0)*100);
+  // v3.32.2 — fremdrift kan være gemt som 0–1 (gammelt) eller 0–100; vis aldrig over 100 % (viste 6700 %).
+  var pr0=Number(t.progress)||0,progressPct=Math.max(0,Math.min(100,Math.round(pr0>1?pr0:pr0*100)));
   var fullName=t.name||'(uden navn)';
   // RUNDE EF (Martin, opfølgning på RUNDE ED: "Den skulle da stoppe efter
   // slibning og ldubehandling resten af teksten er irrelavant") — den
@@ -41227,6 +41228,13 @@ async function pdNewPhase(withTaskId){
   if(withTaskId)await pdSetTaskPhase(withTaskId,ph.id);
   else toast('Fase oprettet — træk opgaver op på den, eller højreklik en opgave → "Flyt til '+n+'"','📁');
 }
+async function pdQuickStatus(taskId,status,label){
+  var t=(pjCurrent.tasks||[]).find(function(x){return String(x.id)===String(taskId);});
+  var r=await api('/api/projects/'+pjCurrent.id+'/tasks/'+encodeURIComponent(taskId),{method:'PUT',body:JSON.stringify({status:status})});
+  if(!r||r.error||r.ok===false){toast((r&&r.error)||'Kunne ikke ændre status','❌');return;}
+  toast((t?t.name+' → ':'Status: ')+label,'✓');
+  await reloadPdCurrent();
+}
 async function pdSetTaskPhase(taskId,phaseId){
   var r=await api('/api/projects/'+pjCurrent.id+'/tasks/'+encodeURIComponent(taskId),{method:'PUT',body:JSON.stringify({phase_id:phaseId||null})});
   if(!r||r.error){toast((r&&r.error)||'Kunne ikke flytte opgaven','❌');return;}
@@ -41338,11 +41346,16 @@ document.addEventListener('contextmenu',function(e){
   if(e.target.closest('input,select,textarea'))return;
   e.preventDefault();var t=(pjCurrent.tasks||[]).find(function(x){return String(x.id)===String(id);});
   var lr=strip.querySelector('.gantt-list-row[data-task-id="'+String(id).replace(/"/g,'')+'"]');
+  // v3.32.2 (Martin: "når man højreklikker kan man ikke hurtigt ændre status") — sagens
+  // egne statusser øverst i menuen; den nuværende er markeret med ✓.
+  var curSt=t?pdTaskStageKey(t):null;
+  var stItems=pdStages().map(function(st){var on=st.key===curSt;return {icon:on?'✓':'○',text:(on?'':'')+st.label,onClick:on?function(){}:function(){pdQuickStatus(id,st.key,st.label);}};});
   showCtxMenu(e.clientX,e.clientY,[{label:true,text:t?t.name:'Opgave'},
+    {label:true,text:'Status'}].concat(stItems,[{sep:true},
     {icon:'↑',text:'Indsæt opgave før',onClick:function(){pdInsertTask(id,'before');}},
     {icon:'↓',text:'Indsæt opgave efter',onClick:function(){pdInsertTask(id,'after');}},
     {icon:'⧉',text:'Dupliker',onClick:function(){pdInsertTask(id,'after',true);}},
-    {sep:true}].concat(pdPhases().filter(function(p){return !t||t.phase_id!==p.id;}).map(function(p){return {icon:'📁',text:'Flyt til '+p.name,onClick:function(){pdSetTaskPhase(id,p.id);}};}),
+    {sep:true}]).concat(pdPhases().filter(function(p){return !t||t.phase_id!==p.id;}).map(function(p){return {icon:'📁',text:'Flyt til '+p.name,onClick:function(){pdSetTaskPhase(id,p.id);}};}),
     [{icon:'➕',text:'Ny fase med denne opgave…',onClick:function(){pdNewPhase(id);}}],
     (t&&t.phase_id?[{icon:'↩',text:'Fjern fra fase',onClick:function(){pdSetTaskPhase(id,null);}}]:[]),
     [{sep:true},
