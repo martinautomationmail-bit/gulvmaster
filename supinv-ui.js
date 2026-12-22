@@ -36,9 +36,23 @@ var CSS=''+
 '.si-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.si-f label{font-size:12px;font-weight:700;color:#5E6E62;display:grid;gap:4px}.si-f input{border:1px solid #D5DED7;border-radius:8px;padding:10px;font:15px "DM Sans"}'+
 '.si-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#EEF2EF;color:#3D5A44;margin-left:6px;vertical-align:1px}.si-tag.kn{background:#FFF4E5;color:#9A5B00}'+
 '.si-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#003509;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;z-index:4200;max-width:90vw}.si-toast.bad{background:#A32D2D}.si-toast.on{opacity:1;transform:translate(-50%,0)}'+
-'@media(max-width:900px){.si-row{grid-template-columns:minmax(0,1fr) auto}.si-row.head{display:none}.si-row>.si-mc{grid-column:1/-1;order:3}.si-act{grid-column:1/-1;order:4;justify-content:flex-start}}';
+// v3.33.0 — massevalg: flueben pr. række + flydende handlingsbjælke i bunden.
+'.si-row{grid-template-columns:22px minmax(0,1.25fr) minmax(0,1.35fr) 130px minmax(0,1.3fr)}.si-row.on{background:#F3F8F4;box-shadow:inset 3px 0 0 #003509}.si-pick{grid-column:2/-1}'+
+'.si-cb{display:inline-flex;margin-top:1px;cursor:pointer;position:relative}.si-cb input{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:0;margin:0;cursor:pointer;z-index:1}.si-cb span{width:18px;height:18px;border:1.5px solid #C4CEC6;border-radius:5px;background:#fff;display:inline-block;position:relative;transition:background .12s,border-color .12s}'+
+'.si-cb:hover span{border-color:#003509}.si-cb input:focus-visible+span{outline:2px solid #003509;outline-offset:2px}.si-cb input:checked+span,.si-cb input:indeterminate+span{background:#003509;border-color:#003509}'+
+'.si-cb input:checked+span:after{content:"";position:absolute;left:5px;top:1.5px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}.si-cb input:indeterminate+span:after{content:"";position:absolute;left:3.5px;top:6.5px;width:8px;border-bottom:2px solid #fff}'+
+'.si-bulk{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:150;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 24px);animation:si-up .18s ease}@keyframes si-up{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}'+
+'.si-bar{display:flex;align-items:center;gap:12px;background:#13211A;color:#fff;border-radius:14px;padding:10px 12px 10px 18px;font:14px "DM Sans",system-ui,sans-serif;box-shadow:0 14px 34px rgba(19,33,26,.28);flex-wrap:wrap;justify-content:center}'+
+'.si-bar b{font-weight:700;white-space:nowrap}.si-bar .sum{color:#B9C6BC;font-size:13px;white-space:nowrap}.si-bar .lnk{background:none;border:0;padding:0;color:#fff;font:600 13px "DM Sans",system-ui,sans-serif;text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}'+
+'.si-bar i{width:1px;height:22px;background:rgba(255,255,255,.18)}.si-bar .bb{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:7px 12px;font:600 13px "DM Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}.si-bar .bb:hover{background:rgba(255,255,255,.2)}'+
+'.si-bar .bb.pri{background:#fff;border-color:#fff;color:#13211A}.si-bar .bb.pri:hover{background:#E8EFEA}.si-bar .bb.on{background:rgba(255,255,255,.26)}.si-bar .bb:disabled{opacity:.5;cursor:default}.si-bar .x{background:none;border:0;color:#B9C6BC;padding:4px 8px;font-size:15px;cursor:pointer;border-radius:6px}.si-bar .x:hover{color:#fff;background:rgba(255,255,255,.12)}'+
+'.si-pop{background:#fff;border:1px solid #E3E8E4;border-radius:14px;padding:14px;box-shadow:0 14px 34px rgba(19,33,26,.2);width:440px;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}.si-pop h4{margin:0 0 2px;width:100%;font:700 14px "DM Sans",system-ui,sans-serif;color:#13211A}'+
+'.si-pop input,.si-pop select{border:1px solid #D5DED7;border-radius:8px;padding:8px 10px;font:14px "DM Sans",system-ui,sans-serif;min-width:0;flex:1 1 200px}'+
+'.si.has-sel{padding-bottom:90px}'+
+'@media(max-width:900px){.si-row{grid-template-columns:22px minmax(0,1fr) auto}.si-row.head{display:none}.si-row>.si-mc{grid-column:2/-1;order:3}.si-act{grid-column:2/-1;order:4;justify-content:flex-start}.si-bar .sum,.si-bar i{display:none}.si-bulk{left:12px;right:12px;bottom:12px;transform:none;animation:none;max-width:none;align-items:stretch}.si-bar{gap:8px;padding:10px 12px;justify-content:flex-start}.si-bar .x{margin-left:auto}.si-pop{width:auto}.si.has-sel{padding-bottom:150px}}';
 
-var S={root:null,tab:'pending',data:null,open:{},busy:false};
+var S={root:null,tab:'pending',data:null,open:{},busy:false,sel:{},pop:'',last:null};
+function cb(id){return '<label class="si-cb" title="Vælg"><input type="checkbox" data-sel="'+id+'"'+(S.sel[id]?' checked':'')+'><span></span></label>';}
 
 function accPill(a){
   if(!a||!a.has_password)return '<span class="si-acc off"><i></i>debitor@ er ikke forbundet</span>';
@@ -72,7 +86,7 @@ function rowPending(x){
   var pick='';
   if(open==='case')pick='<div class="si-pick"><input data-q="'+x.id+'" placeholder="Søg sag — navn, sagsnr. eller adresse" autofocus><div class="si-res" data-res="'+x.id+'"></div></div>';
   if(open==='drift')pick='<div class="si-pick"><select data-cat="'+x.id+'"><option value="">Vælg kategori…</option>'+(S.data.categories||[]).map(function(c){return '<option>'+esc(c)+'</option>';}).join('')+'<option value="__new">+ Ny kategori…</option></select><input data-newcat="'+x.id+'" placeholder="Navn på ny kategori" style="display:none"><button class="si-btn pri sm" data-a="driftok" data-id="'+x.id+'">Bogfør som drift</button></div>';
-  return '<div class="si-row"><div><div class="si-sup">'+esc(x.supplier||x.from_name||'Ukendt leverandør')+(x.doc_type==='kreditnota'?'<span class="si-tag kn">Kreditnota</span>':'')+(x.kind==='sub'?'<span class="si-tag">Underleverandør</span>':'')+'</div>'+
+  return '<div class="si-row'+(S.sel[x.id]?' on':'')+'" data-row="'+x.id+'">'+cb(x.id)+'<div><div class="si-sup">'+esc(x.supplier||x.from_name||'Ukendt leverandør')+(x.doc_type==='kreditnota'?'<span class="si-tag kn">Kreditnota</span>':'')+(x.kind==='sub'?'<span class="si-tag">Underleverandør</span>':'')+'</div>'+
     '<div class="si-sub">'+[x.invoice_number?'Nr. '+esc(x.invoice_number):'',x.invoice_date?esc(dDate(x.invoice_date)):'',x.file_url?'<a href="'+esc(x.file_url)+'" target="_blank" rel="noopener">Se PDF</a>':''].filter(Boolean).join(' · ')+'</div>'+
     (x.reference?'<div class="si-sub">Ref: "'+esc(x.reference)+'"</div>':'')+(x.ai_error?'<div class="si-sub" style="color:#A32D2D">AI kunne ikke læse den: '+esc(x.ai_error)+'</div>':'')+'</div>'+
    '<div class="si-mc">'+(has?'<div class="si-m">'+esc(x.match_job_number||'')+(x.match_job_number?' · ':'')+esc(x.match_project_name||'')+'</div>'+why:'<div class="si-none">Ingen sag fundet</div>'+(x.delivery_address?'<div class="si-sub">Levering: '+esc(x.delivery_address)+'</div>':''))+'</div>'+
@@ -81,7 +95,7 @@ function rowPending(x){
 }
 function rowDone(x){
   var where=S.tab==='approved'?esc((x.project_job_number?x.project_job_number+' · ':'')+(x.project_name||'')):S.tab==='drift'?'Drift · '+esc(x.category||''):esc(x.note||'Ikke relevant');
-  return '<div class="si-row"><div><div class="si-sup">'+esc(x.supplier||x.from_name||'Ukendt')+(x.doc_type==='kreditnota'?'<span class="si-tag kn">Kreditnota</span>':'')+'</div><div class="si-sub">'+[x.invoice_number?'Nr. '+esc(x.invoice_number):'',x.invoice_date?esc(dDate(x.invoice_date)):'',x.file_url?'<a href="'+esc(x.file_url)+'" target="_blank" rel="noopener">Se PDF</a>':''].filter(Boolean).join(' · ')+'</div></div>'+
+  return '<div class="si-row'+(S.sel[x.id]?' on':'')+'" data-row="'+x.id+'">'+cb(x.id)+'<div><div class="si-sup">'+esc(x.supplier||x.from_name||'Ukendt')+(x.doc_type==='kreditnota'?'<span class="si-tag kn">Kreditnota</span>':'')+'</div><div class="si-sub">'+[x.invoice_number?'Nr. '+esc(x.invoice_number):'',x.invoice_date?esc(dDate(x.invoice_date)):'',x.file_url?'<a href="'+esc(x.file_url)+'" target="_blank" rel="noopener">Se PDF</a>':''].filter(Boolean).join(' · ')+'</div></div>'+
    '<div class="si-mc"><div class="si-m">'+where+'</div><div class="si-sub">'+(x.decided_by_name?esc(x.decided_by_name)+' · ':'')+esc(dDate(x.decided_at||x.received_at))+'</div></div>'+
    '<div class="si-amt">'+kr(x.amount_ex)+'<small>ekskl. moms</small></div><div class="si-act"><button class="si-btn sm" data-a="undo" data-id="'+x.id+'">'+(S.tab==='ignored'?'Tilbage til venter':'Fortryd')+'</button></div></div>';
 }
@@ -95,16 +109,66 @@ function render(){
     (withMatch?'<button class="si-btn pri" data-a="all">Godkend alle med sag ('+withMatch+')</button>':'')+'</div>'+
     (showSetup?setupHtml(a):'')+
     '<div class="si-tabs">'+[['pending','Venter'],['approved','Godkendt på sag'],['drift','Drift'],['ignored','Ikke relevant']].map(function(t){return '<button class="si-tab'+(S.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'<span>'+(c[t[0]]||0)+'</span></button>';}).join('')+'</div>'+
-    (d.items.length?'<div class="si-list"><div class="si-row head"><div>Faktura</div><div>Sag</div><div style="text-align:right">Beløb</div><div></div></div>'+d.items.map(S.tab==='pending'?rowPending:rowDone).join('')+'</div>'
+    (d.items.length?'<div class="si-list"><div class="si-row head"><label class="si-cb" title="Vælg alle"><input type="checkbox" data-selall><span></span></label><div>Faktura</div><div>Sag</div><div style="text-align:right">Beløb</div><div></div></div>'+d.items.map(S.tab==='pending'?rowPending:rowDone).join('')+'</div>'
      :'<div class="si-list"><div class="si-empty"><b>'+(S.tab==='pending'?'Ingen fakturaer venter':'Ingen her endnu')+'</b>'+(S.tab==='pending'?(a&&a.has_password?'Nye fakturaer til debitor@ hentes automatisk hvert 10. minut.':'Forbind debitor@gulvmaster.dk ovenfor, så hentes fakturaerne automatisk.'):'')+'</div></div>')+
-   '</div>';
-  bind();
+   '<div class="si-bulk" style="display:none"></div></div>';
+  bind();renderBulk();
 }
-async function load(){try{S.data=await api('/api/supinv?status='+S.tab);}catch(e){toast(e.message,true);S.data=S.data||{items:[],counts:{},categories:[]};}render();}
+// ── Massevalg ──────────────────────────────────────────────────────────────
+function selIds(){return (S.data?S.data.items:[]).filter(function(x){return S.sel[x.id];}).map(function(x){return x.id;});}
+function clearSel(){S.sel={};S.pop='';S.last=null;}
+function renderBulk(){
+  var r=S.root;if(!r)return;var box=r.querySelector('.si-bulk');if(!box)return;
+  var items=S.data.items,ids=selIds(),n=ids.length;
+  r.querySelectorAll('[data-row]').forEach(function(el){var on=!!S.sel[el.dataset.row];el.classList.toggle('on',on);var c=el.querySelector('[data-sel]');if(c)c.checked=on;});
+  var all=r.querySelector('[data-selall]');if(all){all.checked=n>0&&n===items.length;all.indeterminate=n>0&&n<items.length;}
+  r.querySelector('.si').classList.toggle('has-sel',n>0);
+  if(!n){box.style.display='none';box.innerHTML='';S.pop='';return;}
+  var sum=0,withMatch=0;items.forEach(function(x){if(!S.sel[x.id])return;sum+=Number(x.amount_ex)||0;if(x.match_project_id&&x.amount_ex!=null&&Number(x.amount_ex)!==0)withMatch++;});
+  var pop='';
+  if(S.pop==='drift')pop='<div class="si-pop"><h4>Bogfør '+n+' som drift</h4><select data-bcat><option value="">Vælg kategori…</option>'+(S.data.categories||[]).map(function(c){return '<option>'+esc(c)+'</option>';}).join('')+'<option value="__new">+ Ny kategori…</option></select><input data-bnewcat placeholder="Navn på ny kategori" style="display:none"><button class="si-btn pri sm" data-b="driftok">Bogfør</button></div>';
+  if(S.pop==='case')pop='<div class="si-pop"><h4>Bogfør '+n+' på samme sag</h4><input data-bq placeholder="Søg sag — navn, sagsnr. eller adresse"><div class="si-res" data-bres></div></div>';
+  var btns=S.tab==='pending'
+    ?(withMatch?'<button class="bb" data-b="yes" title="Godkend de valgte, der har en foreslået sag">Ja til foreslået sag ('+withMatch+')</button>':'')+'<button class="bb pri" data-b="ignore">Ikke relevant</button><button class="bb'+(S.pop==='drift'?' on':'')+'" data-b="drift">Drift…</button><button class="bb'+(S.pop==='case'?' on':'')+'" data-b="case">Vælg sag…</button>'
+    :'<button class="bb pri" data-b="undo">'+(S.tab==='ignored'?'Tilbage til venter':'Fortryd')+'</button>';
+  box.innerHTML=pop+'<div class="si-bar"><b>'+n+' valgt</b><span class="sum">'+kr(sum)+'</span>'+(n<items.length?'<button class="lnk" data-b="all">Vælg alle '+items.length+'</button>':'')+'<i></i>'+btns+'<i></i><button class="x" data-b="clear" title="Ryd valg (Esc)" aria-label="Ryd valg">✕</button></div>';
+  box.style.display='';
+  box.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){B[b.dataset.b]();};});
+  var sel=box.querySelector('[data-bcat]');if(sel)sel.onchange=function(){var nn=box.querySelector('[data-bnewcat]');nn.style.display=sel.value==='__new'?'':'none';if(sel.value==='__new')nn.focus();};
+  var q=box.querySelector('[data-bq]');if(q){var t;var run=async function(){try{var list=await api('/api/supinv/projects?q='+encodeURIComponent(q.value.trim()));var res=box.querySelector('[data-bres]');if(!res)return;
+      res.innerHTML=list.map(function(p){return '<div data-p="'+p.id+'">'+esc((p.job_number?p.job_number+' · ':'')+p.name)+'<small>'+esc(p.customer_address||'')+'</small></div>';}).join('')||'<div style="cursor:default;color:#6B7C6F">Ingen sager fundet</div>';
+      res.querySelectorAll('[data-p]').forEach(function(el){el.onclick=function(){bulk('approve',{project_id:Number(el.dataset.p)},'bogført på sagen');};});}catch(e){}};
+    q.oninput=function(){clearTimeout(t);t=setTimeout(run,220);};run();q.focus();}
+}
+function bulk(action,extra,word){
+  var ids=selIds();if(!ids.length)return;var body={ids:ids,action:action};for(var k in (extra||{}))body[k]=extra[k];
+  act(async function(){var r=await api('/api/supinv/bulk',{method:'POST',body:body});clearSel();return r;},function(r){var miss=(r.errors?r.errors.length:0)+(r.skipped||0);return r.ok+(r.ok===1?' faktura ':' fakturaer ')+word+(miss?' · '+miss+' kunne ikke behandles'+(r.errors&&r.errors[0]?' ('+r.errors[0].error+')':''):'');});
+}
+var B={
+  all:function(){S.data.items.forEach(function(x){S.sel[x.id]=true;});renderBulk();},
+  clear:function(){clearSel();renderBulk();},
+  ignore:function(){bulk('ignore',null,'markeret som ikke relevant');},
+  undo:function(){bulk('undo',null,S.tab==='ignored'?'flyttet tilbage til venter':'fortrudt — venter igen');},
+  yes:function(){var ids=S.data.items.filter(function(x){return S.sel[x.id]&&x.match_project_id&&x.amount_ex!=null&&Number(x.amount_ex)!==0;}).map(function(x){return x.id;});
+    act(async function(){var r=await api('/api/supinv/bulk',{method:'POST',body:{ids:ids,action:'approve'}});clearSel();return r;},function(r){return r.ok+(r.ok===1?' faktura':' fakturaer')+' bogført på sagen'+(r.errors&&r.errors.length?' · '+r.errors.length+' mangler noget':'');});},
+  drift:function(){S.pop=S.pop==='drift'?'':'drift';renderBulk();},
+  case:function(){S.pop=S.pop==='case'?'':'case';renderBulk();},
+  driftok:function(){var box=S.root.querySelector('.si-bulk'),sel=box.querySelector('[data-bcat]');var cat=sel.value==='__new'?box.querySelector('[data-bnewcat]').value.trim():sel.value;
+    if(!cat){toast('Vælg en kategori',true);return;}bulk('drift',{category:cat},'bogført som drift · '+cat);}
+};
+document.addEventListener('keydown',function(e){if(e.key!=='Escape'||e.defaultPrevented||!S.root||!S.root.offsetParent||!selIds().length)return;if(document.querySelector('.mo.open'))return;e.preventDefault();if(S.pop){S.pop='';}else clearSel();renderBulk();});
+async function load(){try{S.data=await api('/api/supinv?status='+S.tab);}catch(e){toast(e.message,true);S.data=S.data||{items:[],counts:{},categories:[]};}
+  var keep={};S.data.items.forEach(function(x){if(S.sel[x.id])keep[x.id]=true;});S.sel=keep;render();}
 async function act(fn,okMsg){if(S.busy)return;S.busy=true;try{var r=await fn();if(okMsg)toast(typeof okMsg==='function'?okMsg(r):okMsg);}catch(e){toast(e.message,true);}S.busy=false;await load();}
 function bind(){
   var r=S.root;
-  r.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.open={};load();};});
+  r.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.open={};clearSel();load();};});
+  // Flueben: klik vælger én; Shift+klik vælger hele stykket fra den sidst klikkede.
+  r.querySelectorAll('[data-sel]').forEach(function(c){c.onclick=function(e){var id=Number(c.dataset.sel),ids=S.data.items.map(function(x){return x.id;});
+      if(e.shiftKey&&S.last!=null&&ids.indexOf(S.last)>=0){var a=ids.indexOf(S.last),z=ids.indexOf(id);for(var i=Math.min(a,z);i<=Math.max(a,z);i++){if(c.checked)S.sel[ids[i]]=true;else delete S.sel[ids[i]];}}
+      else if(c.checked)S.sel[id]=true;else delete S.sel[id];
+      S.last=id;renderBulk();};});
+  var all=r.querySelector('[data-selall]');if(all)all.onclick=function(){if(all.checked)S.data.items.forEach(function(x){S.sel[x.id]=true;});else S.sel={};renderBulk();};
   r.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var id=Number(b.dataset.id);A[b.dataset.a](id,b);};});
   r.querySelectorAll('[data-amt]').forEach(function(inp){inp.onchange=function(){var id=Number(inp.dataset.amt);act(function(){return api('/api/supinv/'+id,{method:'PUT',body:{amount_ex:inp.value}});},'Beløb gemt');};});
   r.querySelectorAll('[data-q]').forEach(function(inp){var id=Number(inp.dataset.q),t;var run=async function(){try{var list=await api('/api/supinv/projects?q='+encodeURIComponent(inp.value.trim()));var box=r.querySelector('[data-res="'+id+'"]');
