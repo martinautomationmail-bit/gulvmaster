@@ -421,13 +421,43 @@ module.exports = function (app, d) {
       [inv.id, clip(b.supplier != null ? b.supplier : inv.supplier, 200), clip(b.invoice_number != null ? b.invoice_number : inv.invoice_number, 100), ex, b.project_id ? Number(b.project_id) : null]);
     res.json({ ok: true });
   }));
-  // Fortryd: tilbage til "Venter" (sletter udgiften på sagen igen)
-  app.post('/api/supinv/:id/undo', auth, access, asyncRoute(async (req, res) => {
-    const inv = await pgOne('SELECT * FROM supplier_invoices WHERE id=$1', [req.params.id]);
-    if (!inv || inv.status === 'pending') return res.status(400).json({ error: 'Intet at fortryde' });
+  // v3.33.0 — Massehandling: samme handling på flere valgte fakturaer ad gangen.
+  // Hver faktura behandles for sig, så én der fejler (fx manglende beløb) ikke
+  // stopper resten; svaret fortæller hvor mange der lykkedes og hvilke der ikke gjorde.
+  app.post('/api/supinv/bulk', auth, access, asyncRoute(async (req, res) => {
+    const b = req.body || {};
+    const ids = Array.from(new Set((Array.isArray(b.ids) ? b.ids : []).map(Number).filter(n => Number.isInteger(n) && n > 0))).slice(0, 500);
+    if (!ids.length) return res.status(400).json({ error: 'Vælg mindst én faktura' });
+    const action = String(b.action || '');
+    let ok = 0; const errors = [];
+    if (action === 'ignore') {
+      const r = await pool.query(`UPDATE supplier_invoices SET status='ignored', note='Markeret som ikke relevant', decided_by=$2, decided_at=now() WHERE id = ANY($1) AND status='pending'`, [ids, req.user.id]);
+      ok = r.rowCount;
+    } else if (action === 'drift') {
+      const cat = clip(b.category, 80).trim();
+      if (!cat) return res.status(400).json({ error: 'Vælg en kategori' });
+      const r = await pool.query(`UPDATE supplier_invoices SET status='drift', category=$2, project_id=NULL, decided_by=$3, decided_at=now() WHERE id = ANY($1) AND status='pending'`, [ids, cat, req.user.id]);
+      ok = r.rowCount;
+      const cats = await getCats();
+      if (ok && !cats.includes(cat)) await pool.query("INSERT INTO app_settings (key, value) VALUES ('supinv_categories', $1) ON CONFLICT (key) DO UPDATE SET value=$1", [JSON.stringify(cats.concat(cat))]);
+    } else if (action === 'approve') {
+      const pid = b.project_id ? Number(b.project_id) : null;
+      for (const id of ids) { try { await approveOne(id, pid, req.user.id); ok++; } catch (e) { errors.push({ id, error: e.message }); } }
+    } else if (action === 'undo') {
+      for (const id of ids) { try { await undoOne(id); ok++; } catch (e) { errors.push({ id, error: e.message }); } }
+    } else return res.status(400).json({ error: 'Ukendt handling' });
+    res.json({ ok, errors, skipped: ids.length - ok - errors.length });
+  }));
+  async function undoOne(id) {
+    const inv = await pgOne('SELECT * FROM supplier_invoices WHERE id=$1', [id]);
+    if (!inv || inv.status === 'pending') throw new Error('Intet at fortryde');
     if (inv.cost_id) await pool.query('DELETE FROM project_subcontractor_costs WHERE id=$1', [inv.cost_id]);
     await pool.query(`UPDATE supplier_invoices SET status='pending', project_id=NULL, cost_id=NULL, category=NULL, decided_by=NULL, decided_at=NULL WHERE id=$1`, [inv.id]);
-    res.json({ ok: true });
+  }
+  // Fortryd: tilbage til "Venter" (sletter udgiften på sagen igen)
+  app.post('/api/supinv/:id/undo', auth, access, asyncRoute(async (req, res) => {
+    try { await undoOne(Number(req.params.id)); res.json({ ok: true }); }
+    catch (e) { res.status(400).json({ error: e.message }); }
   }));
 
   function startJobs() {
