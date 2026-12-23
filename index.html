@@ -99,6 +99,12 @@ async function forgot() {
   }catch(e){}
 })();
 
+// v3.34.0 — et eksternt bureau (kun Marketing-sider) får sin egen side.
+function gmDest(u){
+  var pp=(u.panel_pages||[]).filter(function(k){return k!=='dashboard';});
+  if(u.role!=='admin'&&pp.length&&pp.every(function(k){return k==='marketing'||k==='marketing_money';}))return '/marketing';
+  return (u.role==='admin'||u.panel_role_id)?'/admin':'/employee';
+}
 // Auto-redirect if already logged in
 const token = localStorage.getItem('gm_token');
 const user = JSON.parse(localStorage.getItem('gm_user') || 'null');
@@ -107,7 +113,7 @@ if (token && user) {
   // "Kontor"/"Mester") sendes til /admin (med de sider Martin har krydset af
   // for rollen), præcis som en almindelig admin. Uden nogen panel-rolle er
   // adfærden 100% uændret — lige til /employee, som altid.
-  window.location.href = (user.role === 'admin' || user.panel_role_id) ? '/admin' : '/employee';
+  window.location.href = gmDest(user);
 }
 
 async function login() {
@@ -129,7 +135,7 @@ async function login() {
     if (!r.ok) { showError(data.error || 'Login fejlede'); return; }
     localStorage.setItem('gm_token', data.token);
     localStorage.setItem('gm_user', JSON.stringify(data.user));
-    window.location.href = (data.user.role === 'admin' || data.user.panel_role_id) ? '/admin' : '/employee';
+    window.location.href = gmDest(data.user);
   } catch (e) {
     showError('Kunne ikke forbinde til server');
   } finally {

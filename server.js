@@ -92,6 +92,36 @@ app.use((req, res, next) => {
 });
 app.use(express.urlencoded({ extended: false }));
 
+// v3.34.0 — EKSTERNT BUREAU. En bruger, hvis eneste sider er Marketing
+// ('marketing'/'marketing_money'), er ikke en medarbejder: vedkommende må KUN
+// kalde login- og Marketing-API'et. Alt andet under /api svarer 403, også de
+// ruter der ellers er åbne for enhver, der er logget ind (sager, opgaver,
+// Videnscenter m.fl.). Alle andre brugere er helt upåvirkede.
+const MKT_ONLY_CACHE = new Map();
+async function isMarketingOnlyUser(id) {
+  const c = MKT_ONLY_CACHE.get(id);
+  if (c && c.t > Date.now() - 30000) return c.v;
+  const u = await pgOne('SELECT id, role, active, is_finance_admin, panel_role_id FROM users WHERE id=$1', [id]);
+  let v = false;
+  if (u && u.role !== 'admin') {
+    const pages = (await computeUserPanelPages(u)).filter(k => k !== 'dashboard');
+    v = pages.length > 0 && pages.every(k => k === 'marketing' || k === 'marketing_money');
+  }
+  MKT_ONLY_CACHE.set(id, { t: Date.now(), v });
+  return v;
+}
+app.use('/api', (req, res, next) => {
+  const h = req.headers.authorization;
+  if (!h || /^\/(auth|mkt)\//.test(req.path)) return next();
+  let p = null;
+  try { p = jwt.verify(h.replace(/^Bearer\s+/i, ''), JWT_SECRET); } catch (e) { return next(); }
+  if (!p || !p.id || p.role === 'admin') return next();
+  isMarketingOnlyUser(p.id).then(only => {
+    if (only) return res.status(403).json({ error: 'Ingen adgang. Denne bruger har kun adgang til Marketing.' });
+    next();
+  }).catch(() => next());
+});
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 1024 * 1024, files: 1 },
@@ -5682,6 +5712,11 @@ const PANEL_PAGES = [
   // eller Tilbud & Faktura — den bruges fra begge (og fra Kundeliste).
   { key: 'mail', label: 'Mails', group: 'Mails' },
   { key: 'finance', label: 'Økonomi', group: 'Økonomi' },
+  // v3.34.0 — Marketing-dashboardet (marketing.js). 'marketing' = se siden og
+  // indtaste annoncetal/handlinger (fx et bureau); 'marketing_money' = se også
+  // omsætning og fortjeneste i kr.
+  { key: 'marketing', label: 'Marketing (dashboard, kampagner, månedsrapport)', group: 'Marketing' },
+  { key: 'marketing_money', label: 'Marketing: vis omsætning og fortjeneste (kr.)', group: 'Marketing' },
   { key: 'templates', label: 'Skabeloner (automatisering)', group: 'Administration' },
   { key: 'email-templates', label: 'Mail-skabeloner', group: 'Administration' },
   { key: 'people', label: 'Hold & vendors', group: 'Administration' },
@@ -14443,6 +14478,7 @@ app.post('/api/integrations/lead-intake/:source', leadIntakeParseBody, asyncRout
   });
   if (result.error) return res.status(400).json({ error: result.error });
 
+  marketing.saveLeadTracking(result.leadId, b); // v3.34.0 — gclid/fbclid/UTM til Marketing-siden
   console.log('lead-intake webhook OK: lead #' + result.leadId + ' oprettet i Lead-pipeline (kilde=' + sourceLabel + ')');
   crmFireStageAutomation('lead', result.leadId, result.stageId, { name, email: b.email || null, phone: b.phone || null })
     .catch(e => console.error('SMS/email-automatik fejlede for webhook-lead #' + result.leadId + ':', e.message));
@@ -31759,6 +31795,8 @@ app.get('/api/supinv/google-auth-url', auth, panelAccess('finance'), asyncRoute(
   const params = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: gmailRedirectUri(req), response_type: 'code', scope: GMAIL_SCOPES, access_type: 'offline', prompt: 'consent select_account', state });
   res.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString() });
 }));
+const marketing = require('./marketing')(app, { pool, pgOne, auth, panelAccess, asyncRoute, computeUserPanelPages }); // v3.34.0
+app.get('/marketing-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'marketing-ui.js')); });
 app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'supinv-ui.js')); });
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
 app.get('/navb-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'navb-ui.js')); });
@@ -32083,6 +32121,7 @@ app.get('/api/revisor/export.zip', revisorAuth, asyncRoute(async (req, res) => {
 app.get('/migrate', sendPage('migrate.html'));
 app.get('/set-password', sendPage('set-password.html'));
 app.get('/admin', sendPage('admin.html'));
+app.get('/marketing', (req, res) => { res.set('Cache-Control', 'no-store'); res.type('html').send(marketing.standalonePage()); }); // v3.34.0 — bureauets egen side
 // v3.24.0 — mobilversion (Idé A "Søg først"): søgning, kundekort, tilbud/fakturaer som PDF.
 app.get('/m', sendPage('mobile.html'));
 // pdf.js (pdfjs-dist, legacy-build for ældre iPhones) serveres selv, så PDF-visningen ikke afhænger af et CDN.
@@ -32769,6 +32808,7 @@ async function start() {
   await refimages.initSchema();
   await mailbox.initSchema();
   await supinv.initSchema();
+  await marketing.initSchema();
   supinv.startJobs(); mailbox.startJobs();
   cron.schedule('* * * * *', () => runScheduledDocSends().catch(e => console.error('Planlagt afsendelse:', e.message)));
   setTimeout(() => autoTagTaskTrades().catch(e => console.error('AI-fag-tagging:', e.message)), 30000);
