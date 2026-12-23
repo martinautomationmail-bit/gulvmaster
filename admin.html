@@ -7031,6 +7031,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="/refimages-ui.js?v=1" defer></script>
 <script src="/navb-ui.js?v=9" defer></script>
 <script src="/supinv-ui.js?v=1" defer></script>
+<script src="/marketing-ui.js?v=1" defer></script>
 <script src="/home-ui.js?v=3" defer></script>
 <script src="/rework-ui.js?v=1" defer></script>
 </head>
@@ -7164,6 +7165,22 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
       <!-- v2.67.1 — undermenu fjernet (fanerne findes inde på siden) -->
     </div>
 
+    <!-- v3.34.0 — MARKETING (marketing-ui.js / marketing.js). Fælles dashboard
+         for alle virksomheder. Adgangsnøgle 'marketing' — et bureau kan få en
+         rolle, der kun har denne. -->
+    <div class="navdrop tab-navdrop hidden" id="mkt-subdrop">
+      <div class="stab-row">
+        <a class="tab" href="#mkt" data-page="mkt" id="mkt-tab-btn"><span class="stab-icon">📈</span><span class="stab-label">Marketing</span></a>
+        <button class="nb navdrop-btn navdrop-caret" data-action="tab-caret-toggle" type="button">▾</button>
+      </div>
+      <div class="navdrop-menu">
+        <a class="navdrop-item" href="#mkt" data-page="mkt">📊 Overblik</a>
+        <a class="navdrop-item" href="#mkt-tragt" data-page="mkt-tragt">🔻 Kanaler &amp; tragt</a>
+        <a class="navdrop-item" href="#mkt-rapport" data-page="mkt-rapport">🗓️ Månedsrapport</a>
+        <a class="navdrop-item" href="#mkt-setup" data-page="mkt-setup">⚙️ Opsætning</a>
+      </div>
+    </div>
+
     <!-- MAILS (RUNDE CU, Martin: "lav en ny Overskrift i headeren både på
          mobil og computer der hedder Mails ... Lav dropdown med gør så jeg
          kan få mapper ... Sendt / Modtaget / Ulæste") — samme ▾-dropdown-
@@ -7255,7 +7272,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.33.0 · 2026-12-22</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.34.0 · 2026-12-23</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -12308,6 +12325,11 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
 <section class="page" id="page-kb-images"></section>
 <!-- v3.4.0 — Tilbud & Faktura › Leverandørfakturaer (supinv-ui.js) -->
 <section class="page" id="page-supinv"></section>
+<!-- v3.34.0 — Marketing (marketing-ui.js) -->
+<section class="page" id="page-mkt"></section>
+<section class="page" id="page-mkt-tragt"></section>
+<section class="page" id="page-mkt-rapport"></section>
+<section class="page" id="page-mkt-setup"></section>
 <!-- v3.7.0 — Planlægning › Besøg › Fejl & mangler (rework-ui.js) -->
 <section class="page" id="page-rework"></section>
 
@@ -14087,7 +14109,7 @@ if(!meCachedShowsNoAccess){document.getElementById('app').style.display='block';
 // er en selvstændig SIDE: nøglen findes uændret i server.js' PANEL_PAGES og er
 // dét, panelAccess('gmail-settings') håndhæver på alle /api/gmail/*-ruter. Den
 // styrer nu Gmail-FANEN inde på Indstillinger (se applySetTabsVisibility).
-var PANEL_PAGE_KEYS_CLIENT=['plan','capacity','availability','timeline','projects','customers','crmp_leads','crmp_sales','crmp_tasks','quotes','finance','templates','email-templates','people','library','logs','notif-settings','gmail-settings','tasklist','requests','completed','knowledge','mail'];
+var PANEL_PAGE_KEYS_CLIENT=['plan','capacity','availability','timeline','projects','customers','crmp_leads','crmp_sales','crmp_tasks','quotes','finance','templates','email-templates','people','library','logs','notif-settings','gmail-settings','tasklist','requests','completed','knowledge','mail','marketing'];
 // v2.61.0 — kan brugeren bookes i planlægningen? Medarbejdere altid; en admin kun hvis "Kan bookes" er slået til.
 function userBookable(u){return !!u&&(u.role==='employee'||(+u.bookable===1));}
 function meHasPanelPage(key){return me.role==='admin'||(me.panel_pages||[]).indexOf(key)>-1;}
@@ -14108,7 +14130,7 @@ function meHasSettingsPage(){return meHasPanelPage('notif-settings')||meHasPanel
 // sin egen fane (se applyTlTabsVisibility/applyTplTabsVisibility).
 function meHasTasklistPage(){return meHasPanelPage('tasklist')||meHasPanelPage('completed');}
 function meHasTemplatesPage(){return meHasPanelPage('templates')||meHasPanelPage('email-templates');}
-function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='mail-inbox')k='mail';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes'||k==='kb-images')k='knowledge';if(k==='testplan')k='plan';if(k==='supinv')k='finance';if(k==='rework')k='plan';return k;}
+function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='mail-inbox')k='mail';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes'||k==='kb-images')k='knowledge';if(k==='testplan')k='plan';if(k==='supinv')k='finance';if(k&&k.indexOf('mkt')===0)k='marketing';if(k==='rework')k='plan';return k;}
 // Skjuler/viser hver enkelt sidebar-genvej efter den indloggede brugers samlede
 // panel_pages (rolle + evt. is_finance_admin-bundt + personlige undtagelser,
 // beregnet server-side i /api/auth/me). role==='admin' ser som altid alt.
@@ -14171,6 +14193,8 @@ var meRefreshPromise=(async function(){
     var r=await fetch((API||'')+'/api/auth/me',{headers:{'Authorization':'Bearer '+token}});
     if(r.ok){
       var fresh=await r.json();me=Object.assign({},me,fresh);localStorage.setItem('gm_user',JSON.stringify(me));
+      // v3.34.0 — et eksternt bureau (kun Marketing-sider) hører til på /marketing.
+      if(me.role!=='admin'){var _mp=(me.panel_pages||[]).filter(function(k){return k!=='dashboard';});if(_mp.length&&_mp.every(function(k){return k==='marketing'||k==='marketing_money';})){location.replace('/marketing');return;}}
       if(meCachedShowsNoAccess){
         // Den indledende adgangsbeslutning blev udskudt (se kommentaren foroven
         // ved topguarden) fordi den CACHEDE bruger viste ingen adgang. Nu har vi
@@ -29586,7 +29610,7 @@ if(window.ResizeObserver){
 // ('qz-invoices','qz-pending-invoicing','qz-products','qz-templates',
 // 'qz-timetrack') er nu ÆGTE selvstændige sider i stedet for interne faner
 // under 'quotes' — se HEADER_COMMENT-noten ved #page-quotes i HTML'en.
-var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail'];
+var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail','mkt','mkt-tragt','mkt-rapport','mkt-setup'];
 // RUNDE P — de 6 sider Tilbud & Faktura-gruppen nu består af, brugt af
 // switchPage() nedenfor til at dispatche til initQuotesModule() m.fl. for alle
 // seks uden en lang if-kæde.
@@ -29599,7 +29623,7 @@ var QZ_FAMILY_PAGES=['quotes','qz-invoices','qz-pending-invoicing','qz-products'
 // at sende brugeren hen — det forhindrer en uendelig switchPage-løkke i det
 // sjældne øjeblik lige efter login hvor /api/auth/me's friske panel_pages
 // endnu ikke er nået at overskrive den cachede (ældre) bruger i localStorage.
-var PANEL_PAGE_ORDER=['plan','capacity','availability','timeline','projects','customers','crmp_leads','crmp_sales','crmp_tasks','quotes','finance','mail','tasklist','requests','completed','people','library','logs','templates','email-templates','notif-settings','gmail-settings','knowledge'];
+var PANEL_PAGE_ORDER=['plan','capacity','availability','timeline','projects','customers','crmp_leads','crmp_sales','crmp_tasks','quotes','finance','marketing','mail','tasklist','requests','completed','people','library','logs','templates','email-templates','notif-settings','gmail-settings','knowledge'];
 function firstAllowedPage(excludePage){
   for(var i=0;i<PANEL_PAGE_ORDER.length;i++){
     var k=PANEL_PAGE_ORDER[i];
@@ -29607,7 +29631,7 @@ function firstAllowedPage(excludePage){
     // (nøglerne findes alle stadig server-side og håndhæves af panelAccess),
     // men de peger nu på den side hvor deres fane bor. 'knowledge' (RUNDE AU)
     // peger på Videnscenrets første underside, "Lister".
-    var MERGED_TARGET={'gmail-settings':'notif-settings','completed':'tasklist','email-templates':'templates','knowledge':'kb-lists'};
+    var MERGED_TARGET={'gmail-settings':'notif-settings','completed':'tasklist','email-templates':'templates','knowledge':'kb-lists','marketing':'mkt'};
     var target=(k==='crmp_leads'||k==='crmp_sales')?'crmp':(k==='crmp_tasks'?'crmp-tasks':(MERGED_TARGET[k]||k));
     if(target===excludePage)continue;
     if(meHasPanelPage(k))return target;
@@ -29788,6 +29812,7 @@ function switchPage(page,skipHash){
   // RUNDE DP — Videnscenter > Noter. Deler samme adgangsnøgle ('knowledge').
   if(page==='kb-notes'){if(guardPage('knowledge','Videnscenter'))return;if(window.NOTES)window.NOTES.init();}
   if(page==='rework'){location.hash='#kundebesog';return;} // v3.9.0 — Fejl & mangler bor nu på Besøg-siden
+  if(page==='mkt'||page==='mkt-tragt'||page==='mkt-rapport'||page==='mkt-setup'){if(guardPage('marketing','Marketing'))return;var mkRoot=document.getElementById('page-'+page),mkGo=function(){if(window.MKT)window.MKT.open(mkRoot,page);else setTimeout(mkGo,150);};mkGo();}
   if(page==='supinv'){if(guardPage('finance','Økonomi'))return;var siRoot=document.getElementById('page-supinv'),siGo=function(){if(window.SUPINV)window.SUPINV.open(siRoot);else setTimeout(siGo,150);};siGo();}
   if(page==='kb-images'){if(guardPage('knowledge','Videnscenter'))return;var riRoot=document.getElementById('page-kb-images'),riGo=function(){if(window.REFIMG)window.REFIMG.open(riRoot);else setTimeout(riGo,150);};riGo();}
   // RUNDE CU — "Mails"-siden.
