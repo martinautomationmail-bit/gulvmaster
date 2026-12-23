@@ -63,11 +63,12 @@ function coList(){var D=S.data;return S.company==='all'?D.companies:D.companies.
 function chLabel(k){var c=S.data.channels.find(function(x){return x.key===k;});return c?c.label:k;}
 // Tal for én virksomhed, én måned → {kanal: tal}
 function coMonth(c,month){
-  var D=S.data,out={};
+  var D=S.data,out={},grp={};
   function g(k){return out[k]||(out[k]=zero());}
-  D.stats.forEach(function(s){if(s.company_id!==c.id||s.month!==month)return;var a=g(s.channel);
-    ['spend','impressions','clicks','visits'].forEach(function(f){a[f]+=Number(s[f])||0;});
-    if(!c.is_crm)['leads','quotes','won','revenue'].forEach(function(f){a[f]+=Number(s[f])||0;});});
+  D.stats.forEach(function(s){if(s.company_id!==c.id||s.month!==month)return;var x=grp[s.channel]||(grp[s.channel]={base:null,camp:[]});if(s.campaign)x.camp.push(s);else x.base=s;});
+  // Pr. felt: har kampagnerækkerne tal, er det dem der tæller; ellers kanalens egen række. Så tælles intet dobbelt.
+  Object.keys(grp).forEach(function(ch){var x=grp[ch],a=g(ch);(c.is_crm?['spend','impressions','clicks','visits']:FIELDS).forEach(function(f){
+    if(x.camp.some(function(r){return r[f]!=null;}))x.camp.forEach(function(r){a[f]+=Number(r[f])||0;});else if(x.base)a[f]+=Number(x.base[f])||0;});});
   if(c.is_crm)D.crm.channels.forEach(function(r){if(r.month!==month)return;var a=g(r.channel);a.leads+=r.leads;a.quotes+=r.quotes;a.won+=r.won;a.revenue+=Number(r.revenue)||0;});
   return out;
 }
@@ -102,7 +103,7 @@ function foot(){
   var D=S.data,crm=D.companies.find(function(c){return c.is_crm;});
   var t='Tallene følger den måned, leadet kom ind, så vundne sager og omsætning for en måned kan stige senere. ';
   if(crm)t+=esc(crm.name)+': leads, tilbud og vundne sager kommer direkte fra programmet. ';
-  t+='Annoncekroner, klik og besøg kommer fra Opsætning → Månedstal.';
+  t+='Annoncekroner, klik og besøg kommer fra de koblede konti eller fra Opsætning → Månedstal.';
   if(crm&&!D.crm.tracking_since)t+=' Leads gemmer endnu ikke, hvilken annonce de kom fra, så Google Ads-leads fra hjemmesiden tæller under "Hjemmeside", indtil formularerne sender annonce-id med.';
   return '<div class="mk-note">'+t+'</div>';
 }
@@ -256,24 +257,52 @@ function vReport(){
 // ── Opsætning ──────────────────────────────────────────────────────────
 function vSetup(){
   var D=S.data,m=money(),ids=coList().map(function(c){return c.id;}),crm=D.companies.find(function(c){return c.is_crm;});
+  var L=D.linked||{};
   var rows=D.stats.filter(function(s){return s.month===S.month&&ids.indexOf(s.company_id)>=0;});
   var tb=rows.length?'<div class="mk-tw"><table><tr><th>Kanal / kampagne</th><th>Annoncekroner</th><th>Visninger</th><th>Klik</th><th>Besøg</th><th>Leads</th><th>Vundet</th>'+(m?'<th>Omsætning</th>':'')+'<th></th></tr>'+rows.map(function(s){var c=D.companies.find(function(x){return x.id===s.company_id;}),lock=c.is_crm&&!s.campaign;
-      return '<tr><td>'+esc(chLabel(s.channel))+(s.campaign?' · '+esc(s.campaign):'')+'<small>'+esc(c.short)+(s.origin==='import'?' · importeret':'')+'</small></td><td>'+(s.spend!=null?kr(s.spend):'–')+'</td><td>'+(s.impressions!=null?nf(s.impressions):'–')+'</td><td>'+(s.clicks!=null?nf(s.clicks):'–')+'</td><td>'+(s.visits!=null?nf(s.visits):'–')+'</td><td class="'+(lock?'m':'')+'">'+(lock?'fra CRM':(s.leads!=null?nf(s.leads):'–'))+'</td><td class="'+(lock?'m':'')+'">'+(lock?'fra CRM':(s.won!=null?nf(s.won):'–'))+'</td>'+(m?'<td class="'+(c.is_crm?'m':'')+'">'+(c.is_crm?'fra CRM':(s.revenue!=null?kr(s.revenue):'–'))+'</td>':'')+
+      return '<tr><td>'+esc(chLabel(s.channel))+(s.campaign?' · '+esc(s.campaign):'')+'<small>'+esc(c.short)+(s.origin==='import'?' · importeret':s.origin==='api'?' · hentet automatisk':'')+'</small></td><td>'+(s.spend!=null?kr(s.spend):'–')+'</td><td>'+(s.impressions!=null?nf(s.impressions):'–')+'</td><td>'+(s.clicks!=null?nf(s.clicks):'–')+'</td><td>'+(s.visits!=null?nf(s.visits):'–')+'</td><td class="'+(lock?'m':'')+'">'+(lock?'fra CRM':(s.leads!=null?nf(s.leads):'–'))+'</td><td class="'+(lock?'m':'')+'">'+(lock?'fra CRM':(s.won!=null?nf(s.won):'–'))+'</td>'+(m?'<td class="'+(c.is_crm?'m':'')+'">'+(c.is_crm?'fra CRM':(s.revenue!=null?kr(s.revenue):'–'))+'</td>':'')+
         '<td><button class="mk-x" data-sedit="'+s.id+'" aria-label="Ret">✎</button><button class="mk-x" data-sdel="'+s.id+'" aria-label="Slet">✕</button></td></tr>';}).join('')+'</table></div>'
     :'<div class="mk-empty">Ingen tal lagt ind for '+mName(S.month)+'.<br>Tilføj en række pr. kanal eller kampagne, eller importér en eksport fra Google Ads eller Facebook.</div>';
   var src='<div class="mk-src">'+
     '<div><b>Programmet (CRM)</b><span class="mk-pill g">✓ Kører</span><span class="t">'+(crm?esc(crm.name)+': leads, tilbud, vundne sager og omsætning hentes direkte, hver gang siden åbnes.':'')+'</span></div>'+
     '<div><b>Annonce-id på leads</b>'+(D.crm.tracking_since?'<span class="mk-pill g">✓ Modtaget siden '+esc(D.crm.tracking_since.split('-').reverse().join('.'))+'</span>':'<span class="mk-pill y">! Ikke modtaget endnu</span>')+'<span class="t">Når formularerne sender gclid, fbclid og utm-felter med, placeres hvert lead på den rigtige annoncekanal og kampagne. Programmet tager imod felterne nu.</span></div>'+
-    '<div><b>Google Ads og Facebook Ads</b><span class="mk-pill n">• Indtastes eller importeres</span><span class="t">Læg månedens forbrug, klik og leads ind herunder, eller indsæt en eksport. Direkte kobling til kontiene er næste trin.</span></div>'+
-    '<div><b>Google Analytics og Search Console</b><span class="mk-pill n">• Indtastes</span><span class="t">Besøg lægges ind pr. kanal i feltet Besøg. Direkte kobling er næste trin.</span></div>'+
+    '<div><b>Google Ads og Facebook Ads</b>'+((L.gads&&L.google)||L.meta?'<span class="mk-pill g">✓ '+(L.gads&&L.google&&L.meta?'Begge koblet på':L.meta?'Facebook koblet på':'Google Ads koblet på')+'</span>':'<span class="mk-pill n">• Indtastes eller importeres</span>')+'<span class="t">Forbrug, klik og leads pr. kampagne hentes hver nat, når kontoen er koblet på under Koblinger. Ellers kan tallene lægges ind eller importeres herunder.</span></div>'+
+    '<div><b>Google Analytics og Search Console</b>'+(L.google?'<span class="mk-pill g">✓ Google forbundet</span>':'<span class="mk-pill n">• Ikke forbundet</span>')+'<span class="t">Besøg pr. kanal og klik fra Google-søgning hentes hver nat for de virksomheder, der har fået valgt ejendom og side under Koblinger.</span></div>'+
     '<div><b>De andre virksomheder</b><span class="mk-pill n">• Indtastes eller importeres</span><span class="t">Leads, vundne sager og omsætning lægges ind pr. måned, indtil deres egne programmer leverer tallene.</span></div>'+
     '<div><b>Adgang til bureauet</b><span class="mk-pill n">• Rolle klar</span><span class="t">Opret bureauet under Hold &amp; vendors, og vælg rollen "Bureau (kun Marketing)". De logger ind på forsiden og lander på deres egen side med kun Marketing. De kan lægge tal og handlinger ind, men ser ikke omsætning og kan ikke åbne resten af programmet.</span></div></div>';
   var mg=m?'<div class="mk-card" style="margin-bottom:16px"><h3>Dækningsgrad</h3><div class="mk-cs">Hvor mange procent af omsætningen der er tilbage efter løn og materialer. Bruges til at vise "Fortjeneste (skøn)" = omsætning × dækningsgrad − annoncekroner. Lad feltet stå tomt for kun at vise omsætning.</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:14px">'+D.companies.map(function(c){return '<label style="font-size:13px;font-weight:600">'+esc(c.name)+'<br><input type="text" inputmode="decimal" data-margin="'+c.id+'" value="'+(c.margin_pct!=null?String(c.margin_pct).replace('.',','):'')+'" placeholder="fx 35" style="width:110px;margin-top:4px;padding:8px 10px;border:1px solid #D9D6CC;border-radius:8px;font:inherit"> %</label>';}).join('')+'<button class="mk-btn sec" data-msave style="align-self:flex-end">Gem</button></div></div>':'';
   return head('Opsætning','Hvor tallene kommer fra, og månedens annoncetal')+
     '<div class="mk-card" style="margin-bottom:16px"><h3>Sådan kommer tallene ind</h3><div class="mk-cs">Status for hver kilde</div>'+src+'</div>'+
+    connCard()+
     '<div class="mk-card" style="margin-bottom:16px"><div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px"><div><h3>Månedstal for '+mName(S.month)+'</h3><div class="mk-cs">Én række pr. kanal, eller pr. kampagne hvis du vil se kampagnerne hver for sig</div></div><span class="mk-sp"></span><button class="mk-btn sec" data-imp>Importér</button><button class="mk-btn" data-sadd>+ Tilføj række</button></div>'+tb+'</div>'+mg+foot();
 }
+
+// ── Koblinger (kun administrator) ──────────────────────────────────────
+function dl(id,list){return '<datalist id="'+id+'">'+(list||[]).map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>';}).join('')+'</datalist>';}
+function connCard(){
+  if(!S.data.caps.admin)return '';
+  var C=S.conn;if(!C)return '<div class="mk-card" style="margin-bottom:16px"><h3>Koblinger</h3><div class="mk-empty">Henter…</div></div>';
+  var O=S.opts||{},inp='padding:8px 10px;border:1px solid #D9D6CC;border-radius:8px;font:inherit;font-size:13.5px;width:100%;min-width:130px;background:#fff;color:#13211A';
+  var g=C.google.connected?'<span class="mk-pill g">✓ Forbundet som '+esc(C.google.email||'ukendt')+'</span> <button class="mk-btn sec sm" data-gconnect>Forbind igen</button> <button class="mk-x" data-gdisc>Fjern</button>'
+    :(C.google.configured?'<button class="mk-btn" data-gconnect>Forbind Google</button>':'<span class="mk-pill y">! Google-login er ikke sat op på serveren</span>');
+  var rows=C.companies.map(function(c){return '<tr data-crow="'+c.id+'"><td>'+esc(c.short)+'</td>'+[['ga4_property','mk-dl-p','fx 355224283'],['gsc_site','mk-dl-s','fx sc-domain:gulvmaster.dk'],['gads_customer','mk-dl-c','fx 225-780-5443'],['meta_account','mk-dl-a','fx 1234567890']].map(function(f){
+      return '<td style="text-align:left"><input data-cf="'+f[0]+'" list="'+f[1]+'" value="'+esc(c[f[0]]||'')+'" placeholder="'+f[2]+'" style="'+inp+'"></td>';}).join('')+'</tr>';}).join('');
+  var res=(C.last_result||[]).map(function(r){return '<div class="mk-mrow ln"><span>'+(r.ok?'<span class="mk-pill g">✓</span>':'<span class="mk-pill r">✕</span>')+' '+esc(r.company)+' · '+esc(r.source)+' · '+mName(r.month)+'</span><span style="text-align:right;white-space:normal;max-width:60%;'+(r.ok?'':'color:#A32D2D')+'">'+esc(r.ok?r.info:r.error)+'</span></div>';}).join('');
+  return '<div class="mk-card" style="margin-bottom:16px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start"><div><h3>Koblinger</h3><div class="mk-cs">Kun læseadgang. Tallene hentes hver nat kl. 04.40 og når du trykker Hent tal nu. Nøgler gemmes krypteret og vises aldrig igen.</div></div><span class="mk-sp"></span><button class="mk-btn sec" data-copts>Hent mine konti</button><button class="mk-btn sec" data-csync>Hent tal nu</button><button class="mk-btn" data-csave>Gem koblinger</button></div>'+
+    '<div class="mk-f" style="margin-bottom:16px"><div class="w" style="grid-column:1/-1;font-size:13px"><b>1. Google</b> (Analytics, Search Console og Google Ads med ét login) &nbsp; '+g+'</div>'+
+    '<label>2. Google Ads developer token<input type="password" autocomplete="off" data-ck="gads_dev_token" placeholder="'+(C.gads.dev_token?'Gemt. Skriv kun for at skifte':'Findes i Google Ads under Værktøjer, API-center')+'"></label>'+
+    '<label>Google Ads administratorkonto (kun hvis kontoen ligger under en MCC)<input data-ck="gads_login_customer" value="'+esc(C.gads.login_customer||'')+'" placeholder="Valgfri, fx 123-456-7890"></label>'+
+    '<label class="w">3. Facebook adgangsnøgle (system-bruger i Business Manager med rettigheden ads_read)<input type="password" autocomplete="off" data-ck="meta_token" placeholder="'+(C.meta.token?'Gemt. Skriv kun for at skifte':'Indsæt nøglen her')+'"></label></div>'+
+    '<div style="font-size:13px;font-weight:700;margin-bottom:6px">4. Hvilke konti hører til hvilken virksomhed</div><div class="mk-tw"><table><tr><th>Virksomhed</th><th style="text-align:left">Analytics-ejendom (id)</th><th style="text-align:left">Search Console-side</th><th style="text-align:left">Google Ads kunde-id</th><th style="text-align:left">Facebook annoncekonto-id</th></tr>'+rows+'</table></div>'+
+    dl('mk-dl-p',O.properties)+dl('mk-dl-s',O.sites)+dl('mk-dl-c',O.customers)+dl('mk-dl-a',O.adaccounts)+
+    (O.errors&&O.errors.length?'<div class="mk-note" style="color:#A32D2D;margin-top:10px">'+O.errors.map(esc).join('<br>')+'</div>':'')+
+    (S.opts&&!(O.errors&&O.errors.length)?'<div class="mk-note" style="margin-top:10px">Kontiene er hentet. Klik i et felt for at vælge fra listen.</div>':'')+
+    (res?'<div style="margin-top:16px"><div style="font-size:13px;font-weight:700">Seneste hentning'+(C.last_sync_at?' · '+new Date(C.last_sync_at).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+'</div>'+res+'</div>':'')+'</div>';
+}
+async function loadConn(){if(!S.data||!S.data.caps.admin)return;try{S.conn=await api('/api/mkt/connections');}catch(e){S.conn=null;toast(e.message,1);}render();}
+function connBody(){var b={companies:[]};S.root.querySelectorAll('[data-ck]').forEach(function(i){b[i.dataset.ck]=i.value;});
+  S.root.querySelectorAll('[data-crow]').forEach(function(tr){var c={id:tr.dataset.crow};tr.querySelectorAll('[data-cf]').forEach(function(i){c[i.dataset.cf]=i.value;});b.companies.push(c);});return b;}
 
 // ── Dialoger ───────────────────────────────────────────────────────────
 function modal(html,onOk){
@@ -322,7 +351,7 @@ function importDlg(){
     '<label>Virksomhed<select name="company_id">'+coOpts(defCo())+'</select></label><label>Måned<input name="month" value="'+esc(S.month)+'"></label>'+
     '<label class="w">Kanal, hvis den ikke står i tabellen<select name="channel">'+S.data.channels.map(function(c){return '<option value="'+c.key+'">'+esc(c.label)+'</option>';}).join('')+'</select></label>'+
     '<label class="w">Indsæt rækker fra Excel, Google Sheets eller en CSV-eksport<textarea name="text" placeholder="Kampagne&#9;Forbrug&#9;Klik&#9;Leads&#10;Gulvslibning København&#9;14.200&#9;1.830&#9;31"></textarea></label>'+
-    '<div class="mk-note" style="grid-column:1/-1">Første linje skal være overskrifter. Jeg genkender bl.a. Kampagne, Forbrug/Cost/Beløb brugt, Visninger, Klik, Leads/Konverteringer/Resultater, Vundet og Omsætning. Rækker med samme kanal og kampagne i måneden bliver overskrevet.</div>'+
+    '<div class="mk-note" style="grid-column:1/-1">Første linje skal være overskrifter. Jeg genkender bl.a. Kampagne, Forbrug/Cost/Beløb brugt, Visninger, Klik, Leads/Konverteringer/Resultater, Vundet og Omsætning. Rækker med samme kanal og kampagne i måneden bliver overskrevet. Har en kanal kampagnerækker, er det dem der tælles, ikke kanalens egen række.</div>'+
     '</div><div class="mk-act"><button class="mk-btn sec" data-cancel>Annuller</button><button class="mk-btn" data-ok>Importér</button></div>',
     async function(mo){var r=await api('/api/mkt/import',{method:'POST',body:{company_id:val(mo,'company_id'),month:val(mo,'month'),channel:val(mo,'channel'),text:val(mo,'text')}});
       toast(r.added+' rækker importeret'+(r.errors.length?', '+r.errors.length+' sprunget over':''),r.errors.length&&!r.added);if(r.errors.length)console.warn('Marketing-import:',r.errors);await load();});
@@ -341,12 +370,13 @@ async function load(){
     if(S.company!=='all'&&!d.companies.some(function(c){return String(c.id)===String(S.company);}))S.company='all';}
   catch(e){S.err=e.message;}
   render();
+  if(S.page==='mkt-setup'&&S.data&&S.data.caps.admin&&!S.err)loadConn();
 }
 function ask(m){return window.gmConfirm?window.gmConfirm(m):Promise.resolve(window.confirm(m));}
 function findNote(id){return S.data.notes.find(function(n){return String(n.id)===String(id);});}
 function findStat(id){return S.data.stats.find(function(s){return String(s.id)===String(id);});}
 async function click(e){
-  var t=e.target.closest('[data-co],[data-mstep],[data-nadd],[data-nedit],[data-ndel],[data-sadd],[data-sedit],[data-sdel],[data-imp],[data-msave]');if(!t||!S.root.contains(t))return;
+  var t=e.target.closest('[data-co],[data-mstep],[data-nadd],[data-nedit],[data-ndel],[data-sadd],[data-sedit],[data-sdel],[data-imp],[data-msave],[data-gconnect],[data-gdisc],[data-copts],[data-csync],[data-csave]');if(!t||!S.root.contains(t))return;
   var ds=t.dataset;
   try{
     if(ds.co!==undefined){S.company=ds.co;render();}
@@ -358,8 +388,14 @@ async function click(e){
     else if(ds.sedit)statDlg(findStat(ds.sedit));
     else if(ds.sdel){if(!await ask('Slet rækken?'))return;await api('/api/mkt/stats/'+ds.sdel,{method:'DELETE'});await load();}
     else if(ds.imp!==undefined)importDlg();
+    else if(ds.gconnect!==undefined){await api('/api/mkt/connections',{method:'PUT',body:connBody()});var u=await api('/api/mkt/google-auth-url');location.href=u.url;}
+    else if(ds.gdisc!==undefined){if(!await ask('Fjern forbindelsen til Google?'))return;await api('/api/mkt/google-disconnect',{method:'POST',body:{}});await load();}
+    else if(ds.csave!==undefined){await api('/api/mkt/connections',{method:'PUT',body:connBody()});toast('Koblinger gemt');await load();}
+    else if(ds.copts!==undefined){t.disabled=true;await api('/api/mkt/connections',{method:'PUT',body:connBody()});S.conn=await api('/api/mkt/connections');S.opts=await api('/api/mkt/options');render();}
+    else if(ds.csync!==undefined){t.disabled=true;t.textContent='Henter…';await api('/api/mkt/connections',{method:'PUT',body:connBody()});var r=await api('/api/mkt/sync',{method:'POST',body:{month:S.month}});var bad=r.results.filter(function(x){return !x.ok;}).length;
+      toast(r.results.length?(r.results.length-bad)+' af '+r.results.length+' hentninger lykkedes':'Ingen konti er valgt endnu',bad>0||!r.results.length);await load();}
     else if(ds.msave!==undefined){var ins=S.root.querySelectorAll('[data-margin]');for(var i=0;i<ins.length;i++)await api('/api/mkt/companies/'+ins[i].dataset.margin,{method:'PUT',body:{margin_pct:ins[i].value}});toast('Gemt');await load();}
-  }catch(err){toast(err.message,1);}
+  }catch(err){toast(err.message,1);if(ds.csync!==undefined||ds.copts!==undefined)load();}
 }
 async function change(e){
   var t=e.target;if(!S.root||!S.root.contains(t))return;

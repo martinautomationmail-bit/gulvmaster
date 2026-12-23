@@ -12716,7 +12716,7 @@ app.get('/api/gmail/oauth-callback', asyncRoute(async (req, res) => {
   if (!code || !state) return fail('Mangler code/state fra Google');
   let payload;
   try { payload = jwt.verify(state, JWT_SECRET); } catch (e) { return fail('Ugyldigt eller udløbet state — prøv at forbinde igen'); }
-  if (!payload || !['gmail_oauth', 'supinv_oauth', 'mailbox_oauth'].includes(payload.purpose)) return fail('Ugyldigt state');
+  if (!payload || !['gmail_oauth', 'supinv_oauth', 'mailbox_oauth', 'mkt_oauth'].includes(payload.purpose)) return fail('Ugyldigt state');
 
   const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -12742,6 +12742,11 @@ app.get('/api/gmail/oauth-callback', asyncRoute(async (req, res) => {
     await mailbox.saveGoogle({ email: userinfo.email, refresh: tokenData.refresh_token, access: tokenData.access_token, expiresIn: tokenData.expires_in, userId: payload.uid });
     await logSystemEvent('mail', 'info', 'Mailkonto forbundet via Google: ' + (userinfo.email || '?'));
     return res.redirect('/admin#mail-inbox');
+  }
+  if (payload.purpose === 'mkt_oauth') {
+    await marketing.saveGoogle({ email: userinfo.email || null, refresh: tokenData.refresh_token, access: tokenData.access_token, expiresIn: tokenData.expires_in });
+    await logSystemEvent('marketing', 'info', 'Marketing forbundet til Google: ' + (userinfo.email || '?'));
+    return res.redirect('/admin#mkt-setup');
   }
   if (payload.purpose === 'supinv_oauth') {
     await supinv.saveGoogle({ email: userinfo.email || null, refresh: tokenData.refresh_token, access: tokenData.access_token, expiresIn: tokenData.expires_in });
@@ -31795,7 +31800,14 @@ app.get('/api/supinv/google-auth-url', auth, panelAccess('finance'), asyncRoute(
   const params = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: gmailRedirectUri(req), response_type: 'code', scope: GMAIL_SCOPES, access_type: 'offline', prompt: 'consent select_account', state });
   res.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString() });
 }));
-const marketing = require('./marketing')(app, { pool, pgOne, auth, panelAccess, asyncRoute, computeUserPanelPages }); // v3.34.0
+const marketing = require('./marketing')(app, { pool, pgOne, auth, panelAccess, asyncRoute, computeUserPanelPages, gEncrypt: gmailEncrypt, gDecrypt: gmailDecrypt, googleClientId: () => GOOGLE_CLIENT_ID, googleClientSecret: () => GOOGLE_CLIENT_SECRET }); // v3.34.0
+// v3.35.0 — Marketing: "Forbind Google" (Analytics, Search Console og Google Ads, kun læseadgang). Samme OAuth-app og callback som Gmail-integrationen.
+app.get('/api/mkt/google-auth-url', auth, adminOnly, asyncRoute(async (req, res) => {
+  if (!gmailIsConfigured()) return res.status(400).json({ error: 'Google-login er ikke sat op på serveren' });
+  const state = jwt.sign({ purpose: 'mkt_oauth', uid: req.user.id }, JWT_SECRET, { expiresIn: '10m' });
+  const params = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: gmailRedirectUri(req), response_type: 'code', scope: marketing.GOOGLE_SCOPES, access_type: 'offline', prompt: 'consent select_account', state });
+  res.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString() });
+}));
 app.get('/marketing-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'marketing-ui.js')); });
 app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'supinv-ui.js')); });
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
@@ -32809,6 +32821,7 @@ async function start() {
   await mailbox.initSchema();
   await supinv.initSchema();
   await marketing.initSchema();
+  marketing.startJobs(cron);
   supinv.startJobs(); mailbox.startJobs();
   cron.schedule('* * * * *', () => runScheduledDocSends().catch(e => console.error('Planlagt afsendelse:', e.message)));
   setTimeout(() => autoTagTaskTrades().catch(e => console.error('AI-fag-tagging:', e.message)), 30000);
