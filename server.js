@@ -11501,11 +11501,36 @@ app.put('/api/assignments/:id/day-time', auth, panelAccess('plan'), asyncRoute(a
   }
   res.json({ ok: true, day_times: val });
 }));
+function bookingChangedFields(body) {
+  const b = { ...(body || {}) };
+  const base = b._base && typeof b._base === 'object' ? b._base : null;
+  delete b._base;
+  if (!base) return b;
+  const norm = (k, v) => {
+    if (v === undefined || v === null || v === '') return '';
+    if (k === 'start_date' || k === 'end_date') return String(v).slice(0, 10);
+    if (k === 'days' || k === 'capacity_days' || k === 'user_id') return String(Number(v));
+    if (k === 'start_time') return String(v).slice(0, 5);
+    if (typeof v === 'object') return JSON.stringify(v);
+    return String(v).trim();
+  };
+  let sent = 0, kept = 0;
+  for (const k of Object.keys(b)) {
+    sent++;
+    if (Object.prototype.hasOwnProperty.call(base, k) && norm(k, b[k]) === norm(k, base[k])) delete b[k]; else kept++;
+  }
+  if (sent && !kept) b.__nothing = true;
+  return b;
+}
 app.put('/api/assignments/:id', auth, panelAccess('plan'), asyncRoute(async (req, res) => {
   const current = await pgOne('SELECT * FROM planning_bookings WHERE id=$1', [Number(req.params.id)]);
   if (!current) return res.status(404).json({ error: 'Bookingen blev ikke fundet' });
   try {
-    const booking = await normalizeBooking({ ...current, ...(req.body || {}), task_id: current.task_id });
+    // v3.36.0 — klienten sender de værdier, den havde indlæst (_base). Et felt, brugeren ikke
+    // selv har ændret, må aldrig overskrive det, en anden har gemt i mellemtiden.
+    const patch = bookingChangedFields(req.body);
+    if (patch.__nothing) return res.json({ ok: true, unchanged: true });
+    const booking = await normalizeBooking({ ...current, ...patch, task_id: current.task_id });
     await pool.query(`
       UPDATE planning_bookings
       SET user_id=$1,week_key=$2,days=$3,capacity_days=$4,notes=$5,note_link=$6,note_attachments=$7,start_time=$8,start_date=$9,end_date=$10,updated_at=${nowTextSQL()}
@@ -26116,6 +26141,28 @@ function quotePlanHtml(q) {
   const hasOpts = quoteOptionsOf(q).some(o => !o.chosen);
   return `<details class="pp-det"><summary>Se betalingsplan <span>(${plan.length} rater)</span></summary><table class="pp-tbl"><tbody>${rows}<tr class="pp-sum"><td>I alt</td><td class="pp-pct">${qpPctTxt(pctSum)}</td><td class="pp-amt">${krFmtServer(amtSum)}</td></tr></tbody></table>${hasOpts ? '<div class="pp-note">Vælger du tilvalg, fordeles den nye pris efter de samme procenter.</div>' : ''}</details>`;
 }
+// v3.36.0 — VERSIONSTJEK (Martin: "ting bliver overskrevet ... når flere arbejder i samme
+// program"). Et fingeraftryk af præcis det indhold, tilbudseditoren overskriver ved gem
+// (hovedfelter, linjer, tilvalg). Editoren sender det fingeraftryk, den indlæste (base_rev),
+// og PUT /api/quotes/:id afviser med 409, hvis indholdet er ændret et andet sted siden.
+// Status, visninger, fakturering m.m. indgår bevidst IKKE, så editorens egne øvrige
+// handlinger (send, skift status) ikke giver falske konflikter.
+async function quoteContentRev(id) {
+  const r = await pgOne(`
+    SELECT md5(concat_ws('|', q.job_name, q.customer_id, q.customer_address, q.customer_phone, q.customer_email, q.notes, q.top_note,
+      q.internal_note, q.valid_until, q.discount_pct, q.discount_type, q.tax_rate, q.start_date, q.end_date, q.duration_days, q.quote_title,
+      q.crm_lead_id, q.crm_opportunity_id, q.options::text,
+      (SELECT string_agg(concat_ws('~', l.id, l.position, l.product_id, l.description, l.unit, l.quantity, l.cost_price, l.sell_price,
+         l.product_type, l.discount_pct, l.discount_type, l.line_type, l.note, l.show_sum), '^' ORDER BY l.position, l.id)
+       FROM quote_lines l WHERE l.quote_id=q.id))) AS rev
+    FROM quotes q WHERE q.id=$1`, [id]);
+  return r ? r.rev : null;
+}
+app.get('/api/quotes/:id/rev', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
+  const rev = await quoteContentRev(req.params.id);
+  if (!rev) return res.status(404).json({ error: 'Tilbuddet blev ikke fundet' });
+  res.json({ rev });
+}));
 async function loadQuoteFull(id) {
   const quote = await pgOne('SELECT * FROM quotes WHERE id=$1', [id]);
   if (!quote) return null;
@@ -26153,7 +26200,7 @@ async function loadQuoteFull(id) {
       acceptedInfo = a ? { by: 'staff', name: a.actor || null, at: a.created_at } : { by: 'staff', name: null, at: null };
     }
   }
-  return { ...quote, accepted_info: acceptedInfo, lines: lines.rows, attachments: attachments.rows, crm_entity_note: crmEntityNote, crm_entity_name: crmEntityName, crm_entity_type: crmEntityType, project_id: project ? project.id : null, project_job_number: project ? project.job_number : null, project_name: project ? project.name : null, project_is_primary: !!(project && project.quote_id === quote.id) };
+  return { ...quote, rev: await quoteContentRev(id), accepted_info: acceptedInfo, lines: lines.rows, attachments: attachments.rows, crm_entity_note: crmEntityNote, crm_entity_name: crmEntityName, crm_entity_type: crmEntityType, project_id: project ? project.id : null, project_job_number: project ? project.job_number : null, project_name: project ? project.name : null, project_is_primary: !!(project && project.quote_id === quote.id) };
 }
 
 app.get('/api/quotes', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
@@ -26483,7 +26530,7 @@ app.post('/api/quotes', auth, panelAccess('quotes'), asyncRoute(async (req, res)
   if (b.quote_title) await pool.query('UPDATE quotes SET quote_title=$1 WHERE id=$2', [String(b.quote_title).trim().slice(0, 80) || null, r.rows[0].id]);
   logDocActivity('quote', r.rows[0].id, 'created', req.user.name, null);
   crmSyncOpportunityValueFromQuote({ id: r.rows[0].id, total: totals.total, crm_opportunity_id: crmOpportunityId, quote_number: quoteNumber });
-  res.json({ ok: true, id: r.rows[0].id, quote_number: quoteNumber, job_number: jobNumber });
+  res.json({ ok: true, id: r.rows[0].id, quote_number: quoteNumber, job_number: jobNumber, rev: await quoteContentRev(r.rows[0].id) });
 }));
 
 // RUNDE AO (Martin: "Kan du lave så jeg kan kopiere et tilbud ... så kan jeg hurtig når
@@ -26533,6 +26580,14 @@ app.put('/api/quotes/:id', auth, panelAccess('quotes'), asyncRoute(async (req, r
   const current = await pgOne('SELECT * FROM quotes WHERE id=$1', [req.params.id]);
   if (!current) return res.status(404).json({ error: 'Tilbuddet blev ikke fundet' });
   const b = req.body || {};
+  // v3.36.0 — en forældet fane må ikke overskrive nyere ændringer (se quoteContentRev).
+  if (b.base_rev && !b.force) {
+    const nowRev = await quoteContentRev(req.params.id);
+    if (nowRev && nowRev !== String(b.base_rev)) {
+      const last = await pgOne("SELECT actor, created_at FROM document_activity WHERE doc_type='quote' AND doc_id=$1 AND event_type='edited' ORDER BY id DESC LIMIT 1", [req.params.id]).catch(() => null);
+      return res.status(409).json({ error: 'Tilbuddet er ændret et andet sted, efter du åbnede det. Din ændring er ikke gemt.', conflict: true, rev: nowRev, changed_by: last ? last.actor : null, changed_at: last ? last.created_at : null });
+    }
+  }
   // RUNDE J (sep. 2026, Martins ønske) — DELBETALINGER: saveQuoteLines sletter og
   // genopretter ALLE linjer ved hvert kald, hvilket ville nulstille
   // quote_lines.invoiced_in_invoice_id (se skema-kommentaren ved den kolonne) og
@@ -26615,7 +26670,7 @@ app.put('/api/quotes/:id', auth, panelAccess('quotes'), asyncRoute(async (req, r
   logDocActivity('quote', req.params.id, 'edited', req.user.name, null);
   crmSyncOpportunityValueFromQuote({ id: req.params.id, total: totals.total, crm_opportunity_id: crmOpportunityId, quote_number: current.quote_number });
   const optRow = b.options !== undefined ? await pgOne('SELECT options FROM quotes WHERE id=$1', [req.params.id]) : null;
-  res.json({ ok: true, line_ids: lineIds, options: optRow ? quoteOptionsOf(optRow) : undefined });
+  res.json({ ok: true, line_ids: lineIds, options: optRow ? quoteOptionsOf(optRow) : undefined, rev: await quoteContentRev(req.params.id) });
 }));
 
 // RUNDE FU — gem kun tilbuddets interne navn (bruges fra listen og editorens top).
