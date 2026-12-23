@@ -7272,7 +7272,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.35.0 · 2026-12-23</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.36.0 · 2026-12-23</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -19584,6 +19584,8 @@ async function assignLoadQuotes(taskId){
 // FULL ASSIGN MODAL
 function openAssign(ctx){
   assignCtx=ctx||{};
+  // v3.36.0 — husk felterne, som de så ud ved åbning. Kun det, brugeren selv ændrer, gemmes (se _base på serveren).
+  (function(c){setTimeout(function(){if(assignCtx===c&&c.bookingId)c.base=asgFormBody();},0);})(assignCtx);
   var b=ctx.bookingId?bookings.find(function(x){return +x.id===+ctx.bookingId;}):null;
   if(b&&isCapacityBooking(b)){openCapacityModal({booking:b});return;}
   var taskId=ctx.taskId||(b&&b.task_id);
@@ -19654,6 +19656,7 @@ function openAssign(ctx){
       var att=[];
       if(r&&r.note_attachments){try{att=JSON.parse(r.note_attachments)||[];}catch(e){att=[];}}
       setNoteAttachments('assign',att);
+      if(assignCtx.base)assignCtx.base.note_attachments=noteAttachState('assign');
     });
   }
   document.getElementById('assign-email').value=(t&&t.customer_email)||'';
@@ -19720,14 +19723,15 @@ async function asgClose(){
 }
 window.asgClose=asgClose;
 function asgSyncChips(){var v=document.getElementById('assign-status-select').value;document.querySelectorAll('#asg-status-chips [data-st]').forEach(function(b){b.classList.toggle('on',b.dataset.st===v);});}
+function asgFormBody(){return {user_id:+document.getElementById('assign-user').value,start_date:document.getElementById('assign-date').value,days:+document.getElementById('assign-days').value||1,start_time:document.getElementById('assign-time').value||null,notes:document.getElementById('assign-note').value.trim()||null,note_link:document.getElementById('assign-note-link').value.trim()||null,note_attachments:noteAttachState('assign')};}
 async function saveAssignment(opts){
   var silent=!!(opts&&opts.silent);
   var taskId=assignCtx.taskId||(assignCtx.bookingId&&(bookings.find(function(x){return +x.id===+assignCtx.bookingId;})||{}).task_id);
   if(!taskId){if(!silent)toast('Vælg en task','⚠');return;}
   if(!assignAttachmentsReady){if(silent){asgTimer=setTimeout(asgFlush,1200);return;}toast('Henter eksisterende vedhæftninger — prøv lige igen om et øjeblik','⏳');return;}
   if(!silent)clearTimeout(asgTimer),asgTimer=null;
-  var body={user_id:+document.getElementById('assign-user').value,start_date:document.getElementById('assign-date').value,days:+document.getElementById('assign-days').value||1,start_time:document.getElementById('assign-time').value||null,notes:document.getElementById('assign-note').value.trim()||null,note_link:document.getElementById('assign-note-link').value.trim()||null,note_attachments:noteAttachState('assign')};
-  var calls=[assignCtx.bookingId?api('/api/assignments/'+assignCtx.bookingId,{method:'PUT',body:JSON.stringify(body)}):api('/api/assignments',{method:'POST',body:JSON.stringify(Object.assign({task_id:taskId},body))})];
+  var body=asgFormBody(),asgCtxRef=assignCtx;
+  var calls=[assignCtx.bookingId?api('/api/assignments/'+assignCtx.bookingId,{method:'PUT',body:JSON.stringify(assignCtx.base?Object.assign({_base:assignCtx.base},body):body)}):api('/api/assignments',{method:'POST',body:JSON.stringify(Object.assign({task_id:taskId},body))})];
   // FEJL RETTET (adresse/telefon kunne blive slettet): sender kun adresse/telefon/
   // e-mail videre hvis opgaven rent faktisk blev fundet ved åbning af popup'en — ellers
   // risikerede et sjældent opslags-problem at overskrive den rigtige adresse/telefon
@@ -19737,6 +19741,7 @@ async function saveAssignment(opts){
   }
   var results=await Promise.all(calls);
   var r=results[0];
+  if(r&&r.ok&&asgCtxRef&&asgCtxRef.bookingId)asgCtxRef.base=body;
   if(silent){if(r&&(r.ok||r.id)){asgSavedSilently=true;asgSetStatus('Gemt ✓');}else{asgSetStatus('Kunne ikke gemme');}return;}
   if(r&&(r.ok||r.id)){asgSavedSilently=false;closeModal('assign-modal');toast('Booking gemt','✓');await loadAll();kbRefreshIfOpen();}
   else if(r)toast(r.error||'Fejl','❌');
@@ -19857,6 +19862,7 @@ function openTimelineDrawer(bookingId){
   renderChecklistItems('tld-checklist-items',b.task_id);
   document.getElementById('tld-status-select').value=b.completed_at?'completed':(b.status_flag||'');
   document.getElementById('tld-mail-status').textContent=b.scheduled_email_sent_at?'✓ Planlægningsmail sendt '+timeAgo(b.scheduled_email_sent_at):(b.customer_email?'Endnu ikke sendt':'Kunden har ingen e-mail registreret');
+  tlDrawerBase=tldFormBody();
   document.getElementById('tl-drawer').classList.add('open');
 }
 async function sendScheduledEmailForBooking(bookingId,alreadySent){
@@ -19958,11 +19964,13 @@ async function applyTimelineDrawerStatus(){
   closeTimelineDrawer();
 }
 function closeTimelineDrawer(){document.getElementById('tl-drawer').classList.remove('open');tlDrawerBookingId=null;tlDrawerTaskId=null;}
+var tlDrawerBase=null;
+function tldFormBody(){return {user_id:+document.getElementById('tld-user').value,start_date:document.getElementById('tld-date').value,start_time:document.getElementById('tld-time').value||null,days:+document.getElementById('tld-days').value||1,notes:document.getElementById('tld-note').value.trim()||null};}
 async function saveTimelineDrawer(){
   if(!tlDrawerBookingId)return;
-  var body={user_id:+document.getElementById('tld-user').value,start_date:document.getElementById('tld-date').value,start_time:document.getElementById('tld-time').value||null,days:+document.getElementById('tld-days').value||1,notes:document.getElementById('tld-note').value.trim()||null};
+  var body=tldFormBody();
   var taskBody={job_address:document.getElementById('tld-address').value.trim(),customer_phone:document.getElementById('tld-phone').value.trim(),customer_email:document.getElementById('tld-email').value.trim(),job_number:document.getElementById('tld-job-number').value.trim()};
-  var calls=[api('/api/assignments/'+tlDrawerBookingId,{method:'PUT',body:JSON.stringify(body)})];
+  var calls=[api('/api/assignments/'+tlDrawerBookingId,{method:'PUT',body:JSON.stringify(tlDrawerBase?Object.assign({_base:tlDrawerBase},body):body)})];
   if(tlDrawerTaskId)calls.push(api('/api/tasks/'+encodeURIComponent(tlDrawerTaskId),{method:'PUT',body:JSON.stringify(taskBody)}));
   var results=await Promise.all(calls);
   var r=results[0];
@@ -20215,7 +20223,7 @@ async function handleDrop(e,zone){
         var od=(p.originDate&&planWorkDates(b).indexOf(p.originDate)>-1)?p.originDate:b.start_date;
         var dlt=daysBetween(date(od),date(ds));
         var ns=iso(add(date(b.start_date),dlt)),ne=iso(add(date(b.end_date||b.start_date),dlt));
-        var rAll=await api('/api/assignments/'+b.id,{method:'PUT',body:JSON.stringify({user_id:uid,start_date:ns,end_date:ne,days:b.days,start_time:b.start_time})});
+        var rAll=await api('/api/assignments/'+b.id,{method:'PUT',body:JSON.stringify({user_id:uid,start_date:ns,end_date:ne,days:b.days,start_time:b.start_time,_base:{days:b.days,start_time:b.start_time}})});
         if(rAll&&rAll.ok){toast('Hele opgaven ('+planWorkDates(b).length+' dage) er flyttet · hold ⌥ nede for kun at flytte én dag','↔');await loadAll();}
         else if(rAll)toast(rAll.error||'Fejl','❌');
         return;
@@ -20246,10 +20254,10 @@ async function handleDrop(e,zone){
         // den forældede (ofte tomme) værdi. note_link/note_attachments blev allerede
         // udeladt her af samme grund — nu udelades "notes" på samme måde, så serveren
         // bevarer den AKTUELLE, gemte note i stedet for at stole på fanens egen cache.
-        var r2=await api('/api/assignments/'+b.id,{method:'PUT',body:JSON.stringify({user_id:uid,start_date:ds,end_date:newEnd,days:b.days,start_time:b.start_time})});
+        var r2=await api('/api/assignments/'+b.id,{method:'PUT',body:JSON.stringify({user_id:uid,start_date:ds,end_date:newEnd,days:b.days,start_time:b.start_time,_base:{days:b.days,start_time:b.start_time}})});
         if(!r2||!r2.ok){toast((r2&&r2.error)||'Kunne ikke gemme — prøv igen','❌');await loadAll();}
       }else{
-        var r=await api('/api/assignments/'+b.id,{method:'PUT',body:JSON.stringify({user_id:uid,start_date:ds,end_date:newEnd,days:b.days,start_time:b.start_time})});
+        var r=await api('/api/assignments/'+b.id,{method:'PUT',body:JSON.stringify({user_id:uid,start_date:ds,end_date:newEnd,days:b.days,start_time:b.start_time,_base:{days:b.days,start_time:b.start_time}})});
         if(r&&r.ok){toast('Booking flyttet','↔');await loadAll();}
         else if(r)toast(r.error||'Fejl','❌');
       }
@@ -29535,7 +29543,29 @@ document.addEventListener('click',function(e){
   var res=document.getElementById('plan-find-res');
   if(res&&!res.hidden&&!e.target.closest('#plan-find'))res.hidden=true;
 });
+// v3.36.0 — planen holdes frisk, når flere arbejder i den samtidig: hentes igen, når fanen får
+// fokus, og hvert minut, men aldrig midt i et træk, en åben popup eller mens man skriver.
+var gmMouseDown=false,gmPlanFreshAt=0,gmPlanRefreshing=false;
+document.addEventListener('mousedown',function(){gmMouseDown=true;},true);
+document.addEventListener('mouseup',function(){gmMouseDown=false;},true);
+document.addEventListener('dragend',function(){gmMouseDown=false;},true);
+async function gmPlanAutoRefresh(){
+  try{
+    if(gmPlanRefreshing||document.visibilityState==='hidden'||!token||Date.now()-gmPlanFreshAt<20000)return;
+    var pg=document.querySelector('.page.active');if(!pg||['page-plan','page-capacity','page-timeline'].indexOf(pg.id)<0)return;
+    if(gmMouseDown||dragPayload||dropBusy)return;
+    if(document.querySelector('[id$="-modal"].open,#tl-drawer.open,.mo.open'))return;
+    var dlg=document.getElementById('gm-dialog-modal');if(dlg&&dlg.style.display==='flex')return;
+    var ae=document.activeElement;if(ae&&(ae.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return;
+    gmPlanRefreshing=true;
+    try{await loadAll();}finally{gmPlanRefreshing=false;}
+  }catch(e){}
+}
+setInterval(gmPlanAutoRefresh,60000);
+window.addEventListener('focus',gmPlanAutoRefresh);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')gmPlanAutoRefresh();});
 async function loadAll(){
+  gmPlanFreshAt=Date.now();
   var r=await Promise.all([api('/api/users'),api('/api/tasks'),api('/api/assignments'),api('/api/dashboard'),api('/api/time-off/approved'),api('/api/akkord-items')]);
   users=r[0]||[];tasks=r[1]||[];bookings=r[2]||[];timeOffApproved=r[4]||[];
   akkordItems=Array.isArray(r[5])?r[5]:[];
@@ -43952,6 +43982,7 @@ async function openQuoteEditor(id,prefillCustomer){
   if(id){
     var qd=await api('/api/quotes/'+id);
     if(!qd||qd.error){toast('Kunne ikke hente tilbuddet','❌');return;}
+    qeState.rev=qd.rev||null; // v3.36.0 — se qeSnapOf/versionstjek ved autogem
     qeState.quoteNumber=qd.quote_number;
     qeState.taxRate=Number(qd.tax_rate)||25;
     qeState.jobName=qd.job_name||'';
@@ -44096,7 +44127,8 @@ async function openQuoteEditor(id,prefillCustomer){
   // udløser selv 'input'/'change' på vej ind (fx qe-doc-discount-type sat via
   // .value=), og uden forsinkelsen ville det tælle som brugerens egen
   // redigering og trigge et unødvendigt "gensav det der lige blev indlæst".
-  setTimeout(function(){qeAutoSaveSuppressed=false;},300);
+  var qeOpenedState=qeState;
+  setTimeout(function(){qeAutoSaveSuppressed=false;if(qeState===qeOpenedState&&qeState.id)qeState.snap=qeSnapNow();},300);
 }
 // RUNDE I (sep. 2026, Martins ønske): "Direkte faktura" — når prisen er aftalt
 // mundtligt/direkte med kunden, og der IKKE skal laves et tilbud først. Genbruger
@@ -45410,9 +45442,18 @@ async function saveQuoteEditor(asDraft){
   // ikke nåede at blive annulleret af qeCancelPendingAutoSave ovenfor) garanteret
   // er helt færdigt FØR dette kald selv beslutter PUT vs. POST — ellers risikerer
   // et klik på "💾 Gem" i præcis det forkerte øjeblik at oprette et duplikat-tilbud.
+  // v3.36.0 — versionstjek: en forældet fane må ikke overskrive nyere ændringer.
+  if(qeState.id&&qeState.conflict){
+    var ow=await gmConfirm('Tilbuddet er ændret et andet sted, efter du åbnede det. Vil du gemme din version alligevel? Så bliver de andre ændringer overskrevet.','Overskriv?');
+    if(!ow)return;
+    body.force=true;
+  }
+  var saveState=qeState;
   var r=await qeEnqueueSave(function(){
-    return qeState.id?api('/api/quotes/'+qeState.id,{method:'PUT',body:JSON.stringify(body)}):api('/api/quotes',{method:'POST',body:JSON.stringify(body)});
+    if(saveState.id&&saveState.rev&&!body.force)body.base_rev=saveState.rev;
+    return saveState.id?api('/api/quotes/'+saveState.id,{method:'PUT',body:JSON.stringify(body)}):api('/api/quotes',{method:'POST',body:JSON.stringify(body)});
   });
+  if(r&&r.conflict){saveState.conflict=true;if(qeState===saveState){qeShowSaveStatus('Ændret et andet sted',true);qeConflictPrompt();}return;}
   if(r&&r.ok){
     toast('Tilbud gemt','✓');
     await loadQzQuotes();renderQzQuotes();
@@ -45462,6 +45503,49 @@ function qeShowSaveStatus(text,isError){
   clearTimeout(qeSaveStatusClearTimer);
   if(!isError)qeSaveStatusClearTimer=setTimeout(function(){if(el.textContent===text)el.textContent='';},2000);
 }
+// v3.36.0 — VERSIONSTJEK I TILBUDSEDITOREN.
+// qeSnapOf: et aftryk af det, der ville blive gemt (uden linje-id'er, som først kommer fra
+// serveren). Er aftrykket uændret, er der intet at gemme. qeState.rev er serverens
+// fingeraftryk af tilbuddet, da det blev indlæst/sidst gemt herfra.
+function qeSnapOf(body){
+  try{var ls=body.lines||[];return JSON.stringify(body,function(k,v){
+    if(k==='base_rev'||k==='force'||k==='replaces_line_id')return undefined;
+    if(k==='id'&&ls.indexOf(this)>-1)return undefined;
+    return v;});}catch(e){return null;}
+}
+function qeSnapNow(){try{return qeSnapOf(qeBuildSaveBody());}catch(e){return null;}}
+function qeEditorVisible(){var v=document.getElementById('qz-detail-view');return !!(v&&v.style.display!=='none'&&v.offsetParent!==null&&document.getElementById('qe-customer-search'));}
+var qeConflictOpen=false;
+async function qeConflictPrompt(){
+  if(qeConflictOpen)return;qeConflictOpen=true;
+  var st=qeState;
+  try{
+    var ok=await gmConfirm('Tilbuddet er ændret et andet sted, efter du åbnede det, så din seneste rettelse er ikke gemt. Tryk OK for at hente den nyeste version. Tryk Annuller for at blive her; så gemmes der ikke automatisk, før du selv trykker Gem.','Tilbuddet er ændret');
+    if(ok&&qeState===st&&st.id)await openQuoteEditor(st.id);
+  }finally{qeConflictOpen=false;}
+}
+// Holder en åben editor frisk: er tilbuddet ændret et andet sted, og har man ikke selv
+// ugemte rettelser, hentes den nye version stille. Har man ugemte rettelser, spørges der.
+function qeCheckRemote(){
+  if(document.visibilityState==='hidden'||qeAutoSaveSuppressed||!qeState||!qeState.id||qeState.directInvoice||qeState.conflict||!qeState.rev||qeConflictOpen||!qeEditorVisible())return;
+  qeEnqueueSave(async function(){
+    var st=qeState;
+    if(!st||!st.id||st.conflict||!st.rev||qeAutoSaveSuppressed||!qeEditorVisible())return;
+    var d=null;
+    try{var r=await fetch(API+'/api/quotes/'+st.id+'/rev',{headers:{'Authorization':'Bearer '+token}});if(r.ok)d=await r.json();}catch(e){return;}
+    if(!d||!d.rev||d.rev===st.rev||qeState!==st||qeAutoSaveSuppressed)return;
+    if(st.snap&&qeSnapNow()===st.snap){
+      st.conflict=true; // spær for gem, mens den nye version hentes
+      toast('Tilbuddet er opdateret med ændringer lavet et andet sted','🔄');
+      openQuoteEditor(st.id);
+    } else {
+      st.conflict=true;qeShowSaveStatus('Ændret et andet sted',true);qeConflictPrompt();
+    }
+  });
+}
+setInterval(qeCheckRemote,15000);
+window.addEventListener('focus',qeCheckRemote);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')qeCheckRemote();});
 var qeAutoSaveDebounceTimer=null;
 function qeCancelPendingAutoSave(){
   clearTimeout(qeAutoSaveDebounceTimer);
@@ -45515,13 +45599,29 @@ function qeAutoSave(keepaliveFlush){
     // SENT (efter qeState allerede er skiftet til det NYE tilbud) skrive det
     // forkerte id ind i det forkerte objekt.
     var stateRef=qeState;
-    qeShowSaveStatus('Gemmer…');
     var body=qeBuildSaveBody();
+    // v3.36.0 — gem KUN, når noget reelt er ændret siden indlæsning/sidste gem. Før gemte
+    // editoren hele sit indlæste linjesæt, hver gang man forlod eller genindlæste siden,
+    // og slettede dermed linjer, der var tilføjet et andet sted i mellemtiden.
+    var snap=qeSnapOf(body);
+    if(stateRef.id){
+      if(stateRef.conflict)return;
+      if(stateRef.snap&&snap===stateRef.snap)return;
+      if(stateRef.rev)body.base_rev=stateRef.rev;
+    }
+    qeShowSaveStatus('Gemmer…');
     var opts={method:stateRef.id?'PUT':'POST',body:JSON.stringify(body)};
     if(keepaliveFlush)opts.keepalive=true;
     var r=stateRef.id?await api('/api/quotes/'+stateRef.id,opts):await api('/api/quotes',opts);
+    if(r&&r.conflict){
+      stateRef.conflict=true;
+      if(qeState===stateRef){qeShowSaveStatus('Ændret et andet sted',true);qeConflictPrompt();}
+      return;
+    }
     if(r&&r.ok){
       qeApplyLineIds(body.lines,r.line_ids);
+      if(r.rev)stateRef.rev=r.rev;
+      stateRef.snap=snap;
       if(qeState===stateRef)qeShowSaveStatus('Gemt ✓'); // undlad at opdatere pillen hvis brugeren nåede at åbne et andet tilbud i mellemtiden
       if(!stateRef.id){
         // Se punkt 3) i kommentaren ved autogem-headeren ovenfor.
