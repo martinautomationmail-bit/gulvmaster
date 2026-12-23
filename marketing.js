@@ -19,6 +19,9 @@
 // og antal vundne, men ingen omsætning.
 module.exports = function (app, d) {
   const { pool, pgOne, auth, panelAccess, asyncRoute, computeUserPanelPages } = d;
+  const enc = d.gEncrypt || (x => x), dec = d.gDecrypt || (x => x);
+  const httpFetch = (...a) => (d.fetch || fetch)(...a); // kan udskiftes i test
+  const GADS_VERSION = process.env.MKT_GADS_VERSION || 'v26', META_VERSION = process.env.MKT_META_VERSION || 'v24.0';
   const access = panelAccess('marketing');
   const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
   const num = v => {
@@ -78,6 +81,20 @@ module.exports = function (app, d) {
         created_by INTEGER, created_at TIMESTAMPTZ DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS mkt_notes_month_idx ON mkt_notes(month);
+      -- v3.35.0 — direkte koblinger. Ét Google-login for alle virksomheder; hver
+      -- virksomhed peger på sin egen Analytics-ejendom, Search Console-side,
+      -- Google Ads-konto og Facebook-annoncekonto.
+      CREATE TABLE IF NOT EXISTS mkt_connection (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        google_email TEXT, google_refresh_enc TEXT, google_access_enc TEXT, google_expiry BIGINT,
+        gads_dev_token_enc TEXT, gads_login_customer TEXT, meta_token_enc TEXT,
+        last_sync_at TIMESTAMPTZ, last_result JSONB
+      );
+      INSERT INTO mkt_connection (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+      ALTER TABLE mkt_companies ADD COLUMN IF NOT EXISTS ga4_property TEXT;
+      ALTER TABLE mkt_companies ADD COLUMN IF NOT EXISTS gsc_site TEXT;
+      ALTER TABLE mkt_companies ADD COLUMN IF NOT EXISTS gads_customer TEXT;
+      ALTER TABLE mkt_companies ADD COLUMN IF NOT EXISTS meta_account TEXT;
       ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS gclid TEXT;
       ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS gbraid TEXT;
       ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS wbraid TEXT;
@@ -210,7 +227,9 @@ module.exports = function (app, d) {
       crm.channels.forEach(s => { s.revenue = null; }); crm.campaigns.forEach(s => { s.revenue = null; });
       companies.forEach(c => { c.margin_pct = null; });
     }
-    res.json({ month, months, caps, channels: CHANNELS, companies, stats, crm: { company_id: crmCo ? crmCo.id : null, channels: crm.channels, campaigns: crm.campaigns, tracking_since: first && first.t ? String(first.t).slice(0, 10) : null }, notes });
+    const cn = await getConn().catch(() => null);
+    const linked = { google: !!(cn && cn.google_refresh_enc), gads: !!(cn && cn.gads_dev_token_enc), meta: !!(cn && cn.meta_token_enc), last_sync_at: cn ? cn.last_sync_at : null };
+    res.json({ month, months, caps, linked, channels: CHANNELS, companies, stats, crm: { company_id: crmCo ? crmCo.id : null, channels: crm.channels, campaigns: crm.campaigns, tracking_since: first && first.t ? String(first.t).slice(0, 10) : null }, notes });
   }));
 
   function statBody(b, caps) {
@@ -328,6 +347,212 @@ module.exports = function (app, d) {
     res.json({ ok: true });
   }));
 
+  // ══ DIREKTE KOBLINGER (v3.35.0) ═════════════════════════════════════════
+  // Google (Analytics, Search Console, Google Ads) via programmets egen
+  // Google-login-app; Facebook via en adgangsnøgle fra Business Manager. Alle
+  // nøgler gemmes krypteret og sendes aldrig tilbage til browseren.
+  const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/adwords https://www.googleapis.com/auth/userinfo.email';
+  const digits = v => String(v == null ? '' : v).replace(/\D/g, '');
+  const getConn = () => pgOne('SELECT * FROM mkt_connection WHERE id=1');
+  async function adminOnly(req, res) {
+    const caps = await userCaps(req);
+    if (!caps.admin) { res.status(403).json({ error: 'Kun administratorer kan ændre koblingerne' }); return false; }
+    return true;
+  }
+  async function saveGoogle({ email, refresh, access, expiresIn }) {
+    await pool.query('UPDATE mkt_connection SET google_email=$1, google_refresh_enc=$2, google_access_enc=$3, google_expiry=$4 WHERE id=1',
+      [email || null, enc(refresh), enc(access), Date.now() + Number(expiresIn || 3600) * 1000]);
+  }
+  async function googleToken(c) {
+    if (!c || !c.google_refresh_enc) throw new Error('Google er ikke forbundet');
+    if (c.google_access_enc && Number(c.google_expiry) > Date.now() + 120000) return dec(c.google_access_enc);
+    const r = await httpFetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: d.googleClientId(), client_secret: d.googleClientSecret(), refresh_token: dec(c.google_refresh_enc), grant_type: 'refresh_token' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error('Google-adgangen er udløbet. Tryk "Forbind Google" igen (' + (j.error_description || j.error || r.status) + ')');
+    c.google_access_enc = enc(j.access_token); c.google_expiry = Date.now() + Number(j.expires_in || 3600) * 1000;
+    await pool.query('UPDATE mkt_connection SET google_access_enc=$1, google_expiry=$2 WHERE id=1', [c.google_access_enc, c.google_expiry]);
+    return j.access_token;
+  }
+  // Ét kald med læsbar fejl. Googles og Metas fejl ligger i error.message.
+  async function callJson(url, opt, what) {
+    let r, j = null, txt = '';
+    try { r = await httpFetch(url, opt); } catch (e) { throw new Error(what + ': ingen forbindelse (' + e.message + ')'); }
+    try { txt = await r.text(); j = txt ? JSON.parse(txt) : {}; } catch (e) { j = null; }
+    if (!r.ok) {
+      const e0 = Array.isArray(j) ? (j[0] && j[0].error) : (j && j.error);
+      let msg = (e0 && (e0.message || e0.error_user_msg)) || (typeof e0 === 'string' ? e0 : '') || txt.slice(0, 200) || ('HTTP ' + r.status);
+      const det = e0 && e0.details && e0.details[0] && e0.details[0].errors && e0.details[0].errors[0];
+      if (det && det.message) msg = det.message;
+      throw new Error(what + ': ' + String(msg).slice(0, 300));
+    }
+    return j;
+  }
+  function monthRange(month) {
+    const [y, m] = month.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+    let end = month + '-' + String(last).padStart(2, '0');
+    if (end > today) end = today;
+    return { start: month + '-01', end, next: nextMonth(month) + '-01' };
+  }
+  // Skriver KUN de felter, kilden leverer — resten af rækken (fx en vurdering
+  // eller en omsætning, Martin selv har skrevet) bliver stående.
+  async function upsertApi(companyId, month, channel, campaign, fields) {
+    const keys = Object.keys(fields).filter(k => ['spend', 'impressions', 'clicks', 'visits', 'leads'].includes(k));
+    if (!keys.length) return;
+    const vals = keys.map(k => fields[k]);
+    await pool.query(`INSERT INTO mkt_stats (company_id, month, channel, campaign, ${keys.join(', ')}, origin, updated_at)
+      VALUES ($1,$2,$3,$4,${keys.map((k, i) => '$' + (i + 5)).join(',')},'api',NOW())
+      ON CONFLICT (company_id, month, channel, campaign) DO UPDATE SET ${keys.map(k => k + '=EXCLUDED.' + k).join(', ')}, origin='api', updated_at=NOW()`,
+      [companyId, month, channel, clip(campaign, 200)].concat(vals));
+  }
+  const GA_CHANNEL = g => /paid social/i.test(g) ? 'facebook_ads' : /paid|cross-network|display/i.test(g) ? 'google_ads' : 'organic';
+
+  async function syncGa4(co, month, token) {
+    const r = monthRange(month);
+    const j = await callJson('https://analyticsdata.googleapis.com/v1beta/properties/' + digits(co.ga4_property) + ':runReport', { method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dateRanges: [{ startDate: r.start, endDate: r.end }], dimensions: [{ name: 'sessionDefaultChannelGroup' }], metrics: [{ name: 'sessions' }], limit: 100 }) }, 'Google Analytics');
+    const sum = {};
+    (j.rows || []).forEach(row => { const ch = GA_CHANNEL(row.dimensionValues[0].value || ''); sum[ch] = (sum[ch] || 0) + (Number(row.metricValues[0].value) || 0); });
+    for (const ch of ['google_ads', 'facebook_ads', 'organic']) await upsertApi(co.id, month, ch, '', { visits: sum[ch] || 0 });
+    return Object.values(sum).reduce((a, b) => a + b, 0) + ' besøg';
+  }
+  async function syncGsc(co, month, token) {
+    const r = monthRange(month);
+    const j = await callJson('https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(co.gsc_site) + '/searchAnalytics/query', { method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ startDate: r.start, endDate: r.end }) }, 'Search Console');
+    const row = (j.rows || [])[0] || { clicks: 0, impressions: 0 };
+    await upsertApi(co.id, month, 'organic', '', { clicks: Math.round(row.clicks || 0), impressions: Math.round(row.impressions || 0) });
+    return Math.round(row.clicks || 0) + ' klik fra Google-søgning';
+  }
+  function gadsHeaders(c, token) {
+    const h = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'developer-token': dec(c.gads_dev_token_enc) };
+    if (digits(c.gads_login_customer)) h['login-customer-id'] = digits(c.gads_login_customer);
+    return h;
+  }
+  async function syncGads(co, month, token, c) {
+    if (!c.gads_dev_token_enc) throw new Error('Google Ads: developer token mangler');
+    const r = monthRange(month);
+    const q = "SELECT campaign.name, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date BETWEEN '" + r.start + "' AND '" + r.end + "' AND metrics.impressions > 0";
+    const j = await callJson('https://googleads.googleapis.com/' + GADS_VERSION + '/customers/' + digits(co.gads_customer) + '/googleAds:searchStream', { method: 'POST', headers: gadsHeaders(c, token), body: JSON.stringify({ query: q }) }, 'Google Ads');
+    const by = {};
+    (Array.isArray(j) ? j : [j]).forEach(chunk => (chunk.results || []).forEach(x => {
+      const name = (x.campaign && x.campaign.name) || '(uden navn)', m = x.metrics || {}, a = by[name] || (by[name] = { spend: 0, impressions: 0, clicks: 0, leads: 0 });
+      a.spend += (Number(m.costMicros) || 0) / 1e6; a.impressions += Number(m.impressions) || 0; a.clicks += Number(m.clicks) || 0; a.leads += Number(m.conversions) || 0;
+    }));
+    let spend = 0;
+    for (const name of Object.keys(by)) { const a = by[name]; spend += a.spend; await upsertApi(co.id, month, 'google_ads', name, { spend: Math.round(a.spend * 100) / 100, impressions: a.impressions, clicks: a.clicks, leads: Math.round(a.leads * 10) / 10 }); }
+    return Object.keys(by).length + ' kampagner, ' + Math.round(spend) + ' kr';
+  }
+  async function syncMeta(co, month, c) {
+    if (!c.meta_token_enc) throw new Error('Facebook: adgangsnøgle mangler');
+    const r = monthRange(month), by = {};
+    // Dagsrækker, så månedens grænser er entydige uanset hvordan "until" tolkes.
+    let url = 'https://graph.facebook.com/' + META_VERSION + '/act_' + digits(co.meta_account) + '/insights?' + new URLSearchParams({ level: 'campaign', time_increment: '1',
+      time_range: JSON.stringify({ since: r.start, until: r.end }), fields: 'campaign_name,spend,impressions,clicks,inline_link_clicks,actions', limit: '500', access_token: dec(c.meta_token_enc) });
+    for (let page = 0; url && page < 40; page++) {
+      const j = await callJson(url, {}, 'Facebook');
+      (j.data || []).forEach(x => {
+        if (!x.date_start || x.date_start < r.start || x.date_start > r.end) return;
+        const a = by[x.campaign_name || '(uden navn)'] || (by[x.campaign_name || '(uden navn)'] = { spend: 0, impressions: 0, clicks: 0, leads: 0 });
+        a.spend += Number(x.spend) || 0; a.impressions += Number(x.impressions) || 0; a.clicks += Number(x.inline_link_clicks != null ? x.inline_link_clicks : x.clicks) || 0;
+        // "lead" er Metas samlede lead-tal (formular + pixel); findes den ikke, bruges den største af de enkelte lead-typer.
+        const acts = x.actions || [], lead = acts.find(t => t.action_type === 'lead');
+        a.leads += lead ? Number(lead.value) || 0 : Math.max(0, ...acts.filter(t => /lead/i.test(t.action_type)).map(t => Number(t.value) || 0));
+      });
+      url = j.paging && j.paging.next ? j.paging.next : null;
+    }
+    let spend = 0;
+    for (const name of Object.keys(by)) { const a = by[name]; spend += a.spend; await upsertApi(co.id, month, 'facebook_ads', name, { spend: Math.round(a.spend * 100) / 100, impressions: a.impressions, clicks: a.clicks, leads: a.leads }); }
+    return Object.keys(by).length + ' kampagner, ' + Math.round(spend) + ' kr';
+  }
+
+  let syncing = false;
+  async function syncAll(months) {
+    if (syncing) return { skipped: true };
+    syncing = true;
+    const out = [];
+    try {
+      const c = await getConn();
+      const cos = (await pool.query('SELECT * FROM mkt_companies ORDER BY position, id')).rows;
+      let token = null, tokenErr = null;
+      if (c.google_refresh_enc) { try { token = await googleToken(c); } catch (e) { tokenErr = e.message; } }
+      for (const co of cos) for (const month of months) {
+        const jobs = [];
+        if (co.ga4_property) jobs.push(['Google Analytics', () => syncGa4(co, month, token), true]);
+        if (co.gsc_site) jobs.push(['Search Console', () => syncGsc(co, month, token), true]);
+        if (co.gads_customer) jobs.push(['Google Ads', () => syncGads(co, month, token, c), true]);
+        if (co.meta_account) jobs.push(['Facebook Ads', () => syncMeta(co, month, c), false]);
+        for (const [source, fn, needsGoogle] of jobs) {
+          const row = { company: co.short, month, source };
+          try {
+            if (needsGoogle && !token) throw new Error(tokenErr || 'Google er ikke forbundet');
+            row.ok = true; row.info = await fn();
+          } catch (e) { row.ok = false; row.error = String(e.message || e).slice(0, 400); }
+          out.push(row);
+        }
+      }
+      await pool.query('UPDATE mkt_connection SET last_sync_at=NOW(), last_result=$1 WHERE id=1', [JSON.stringify(out)]);
+    } finally { syncing = false; }
+    return { results: out };
+  }
+  function startJobs(cron) {
+    // Hver nat kl. 04:40 dansk tid: denne og forrige måned (sene konverteringer kommer med).
+    cron.schedule('40 4 * * *', () => { const m = curMonth(); syncAll(monthsBack(m, 2)).catch(e => console.error('Marketing-synk:', e.message)); }, { timezone: 'Europe/Copenhagen' });
+  }
+
+  app.get('/api/mkt/connections', auth, access, asyncRoute(async (req, res) => {
+    if (!(await adminOnly(req, res))) return;
+    const c = await getConn();
+    const cos = (await pool.query('SELECT id, name, short, ga4_property, gsc_site, gads_customer, meta_account FROM mkt_companies ORDER BY position, id')).rows;
+    res.json({ google: { configured: !!(d.googleClientId && d.googleClientId()), email: c.google_email, connected: !!c.google_refresh_enc }, gads: { dev_token: !!c.gads_dev_token_enc, login_customer: c.gads_login_customer || '' },
+      meta: { token: !!c.meta_token_enc }, companies: cos, last_sync_at: c.last_sync_at, last_result: c.last_result || [] });
+  }));
+  app.put('/api/mkt/connections', auth, access, asyncRoute(async (req, res) => {
+    if (!(await adminOnly(req, res))) return;
+    const b = req.body || {};
+    // Tomt felt = behold den gemte nøgle; "-" = fjern den.
+    const secret = async (col, v) => { v = clip(v, 600); if (v === '-') await pool.query('UPDATE mkt_connection SET ' + col + '=NULL WHERE id=1'); else if (v) await pool.query('UPDATE mkt_connection SET ' + col + '=$1 WHERE id=1', [enc(v)]); };
+    await secret('gads_dev_token_enc', b.gads_dev_token); await secret('meta_token_enc', b.meta_token);
+    if (b.gads_login_customer !== undefined) await pool.query('UPDATE mkt_connection SET gads_login_customer=$1 WHERE id=1', [digits(b.gads_login_customer) || null]);
+    for (const co of Array.isArray(b.companies) ? b.companies : []) {
+      await pool.query('UPDATE mkt_companies SET ga4_property=$1, gsc_site=$2, gads_customer=$3, meta_account=$4 WHERE id=$5',
+        [digits(co.ga4_property) || null, clip(co.gsc_site, 300) || null, digits(co.gads_customer) || null, digits(co.meta_account) || null, parseInt(co.id, 10) || 0]);
+    }
+    res.json({ ok: true });
+  }));
+  app.post('/api/mkt/google-disconnect', auth, access, asyncRoute(async (req, res) => {
+    if (!(await adminOnly(req, res))) return;
+    await pool.query('UPDATE mkt_connection SET google_email=NULL, google_refresh_enc=NULL, google_access_enc=NULL, google_expiry=NULL WHERE id=1');
+    res.json({ ok: true });
+  }));
+  // Lister til valgfelterne: de ejendomme, sider og konti, Google-login'et kan se.
+  app.get('/api/mkt/options', auth, access, asyncRoute(async (req, res) => {
+    if (!(await adminOnly(req, res))) return;
+    const c = await getConn(), out = { properties: [], sites: [], customers: [], adaccounts: [], errors: [] };
+    let token = null;
+    try { token = await googleToken(c); } catch (e) { if (c.google_refresh_enc) out.errors.push(e.message); }
+    if (token) {
+      const H = { headers: { Authorization: 'Bearer ' + token } };
+      try { const j = await callJson('https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200', H, 'Google Analytics');
+        (j.accountSummaries || []).forEach(a => (a.propertySummaries || []).forEach(p => out.properties.push({ id: digits(p.property), name: p.displayName + ' (' + a.displayName + ')' }))); } catch (e) { out.errors.push(e.message); }
+      try { const j = await callJson('https://www.googleapis.com/webmasters/v3/sites', H, 'Search Console'); (j.siteEntry || []).forEach(s => out.sites.push({ id: s.siteUrl, name: s.siteUrl })); } catch (e) { out.errors.push(e.message); }
+      if (c.gads_dev_token_enc) { try { const j = await callJson('https://googleads.googleapis.com/' + GADS_VERSION + '/customers:listAccessibleCustomers', { headers: gadsHeaders(c, token) }, 'Google Ads');
+        (j.resourceNames || []).forEach(n => out.customers.push({ id: digits(n), name: digits(n) })); } catch (e) { out.errors.push(e.message); } }
+    }
+    if (c.meta_token_enc) { try { const j = await callJson('https://graph.facebook.com/' + META_VERSION + '/me/adaccounts?' + new URLSearchParams({ fields: 'name,account_id', limit: '200', access_token: dec(c.meta_token_enc) }), {}, 'Facebook');
+      (j.data || []).forEach(a => out.adaccounts.push({ id: a.account_id, name: a.name + ' (' + a.account_id + ')' })); } catch (e) { out.errors.push(e.message); } }
+    res.json(out);
+  }));
+  app.post('/api/mkt/sync', auth, access, asyncRoute(async (req, res) => {
+    if (!(await adminOnly(req, res))) return;
+    const month = MONTH_RE.test(String((req.body || {}).month || '')) ? req.body.month : curMonth();
+    const r = await syncAll(monthsBack(month, 2));
+    if (r.skipped) return res.status(409).json({ error: 'En hentning er allerede i gang. Prøv igen om lidt.' });
+    res.json(r);
+  }));
+
   // Bureauets egen side (/marketing): kun Marketing, ingen menu til resten af
   // programmet. Login sker på forsiden; uden login sendes man derhen.
   function standalonePage() {
@@ -350,5 +575,5 @@ fetch('/api/auth/me',{headers:{Authorization:'Bearer '+t}}).then(function(r){if(
 })();</script></body></html>`;
   }
 
-  return { initSchema, saveLeadTracking, standalonePage, _test: { channelOf, parseTable, num, monthsBack } };
+  return { initSchema, saveLeadTracking, standalonePage, saveGoogle, startJobs, syncAll, GOOGLE_SCOPES, _test: { channelOf, parseTable, num, monthsBack } };
 };
