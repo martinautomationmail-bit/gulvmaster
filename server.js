@@ -6624,6 +6624,21 @@ async function sendLoginGuideEmail(user, rawToken) {
   } catch (e) { return { sent: false, reason: redactSecret(e.message || '').slice(0, 500) }; }
 }
 
+// v3.37.1 (Martin): en bruger hvis panel-rolle KUN har Marketing-sider (bureauet)
+// er ikke en medarbejder der kan planlægges. bookable=-1 holder vedkommende ude af
+// Dagligplan/Kapacitet/booking, selvom role stadig er 'employee'. Skifter brugeren
+// til en anden rolle, nulstilles -1 igen.
+async function syncMarketingOnlyBookable(userId) {
+  const u = await pgOne('SELECT id, role, panel_role_id, COALESCE(can_login,1) AS can_login, COALESCE(bookable,0) AS bookable FROM users WHERE id=$1', [userId]);
+  if (!u) return;
+  let mktOnly = false;
+  if (u.role !== 'admin' && u.panel_role_id && Number(u.can_login) === 1) {
+    const pages = (await pool.query('SELECT page_key FROM panel_role_pages WHERE role_id=$1', [u.panel_role_id])).rows.map(r => String(r.page_key));
+    mktOnly = pages.length > 0 && pages.every(k => k.indexOf('marketing') === 0);
+  }
+  if (mktOnly && Number(u.bookable) !== -1) await pool.query('UPDATE users SET bookable=-1 WHERE id=$1', [userId]);
+  else if (!mktOnly && Number(u.bookable) === -1) await pool.query('UPDATE users SET bookable=0 WHERE id=$1', [userId]);
+}
 app.post('/api/users', auth, adminOnly, asyncRoute(async (req, res) => {
   const body = req.body || {};
   const canLogin = body.can_login !== false;
@@ -6654,6 +6669,7 @@ app.post('/api/users', auth, adminOnly, asyncRoute(async (req, res) => {
       RETURNING id
     `, [String(body.name).trim(), email, bcrypt.hashSync(password, 10), role, body.color || '#2563EB', initials, body.jobtread_name || null, body.active === 0 ? 0 : 1, workerType, body.vendor_group || null, body.trade || null, weeklyCapacity, canLogin ? 1 : 0, body.avatar_url || null, body.personal_email || null, body.notify_schedule_changes ? 1 : 0, body.phone ? String(body.phone).trim().slice(0, 30) : null, body.can_view_team_overview ? 1 : 0, panelRoleId, payType, hourlyWage]);
     if (body.bookable !== undefined) await pool.query('UPDATE users SET bookable=$1 WHERE id=$2', [body.bookable ? 1 : 0, result.rows[0].id]);
+    await syncMarketingOnlyBookable(result.rows[0].id);
     res.json({ ok: true, id: result.rows[0].id });
     // Send login-vejledning, så medarbejderen selv kan sætte sin adgangskode —
     // kun relevant for brugere der faktisk kan logge ind.
@@ -6825,6 +6841,7 @@ app.put('/api/users/:id', auth, adminOnly, asyncRoute(async (req, res) => {
       WHERE id=$22
     `, [next.name, next.email, next.password_hash, next.role, next.color, next.initials, next.jobtread_name, next.active, next.worker_type, next.vendor_group, next.trade, next.weekly_capacity, next.can_login, next.avatar_url, next.personal_email, next.notify_schedule_changes, next.phone, next.can_view_team_overview, next.panel_role_id, next.pay_type, next.hourly_wage, id]);
     if (body.bookable !== undefined) await pool.query('UPDATE users SET bookable=$1 WHERE id=$2', [body.bookable ? 1 : 0, id]);
+    await syncMarketingOnlyBookable(id);
     res.json({ ok: true });
   } catch (error) {
     if (error.code === '23505') return res.status(400).json({ error: 'Email er allerede i brug' });
@@ -9468,7 +9485,7 @@ app.post('/api/tasks/manual-and-book', auth, panelAccess('plan'), asyncRoute(asy
       // Booker som kapacitetsreservation (blokerer dage, ingen bestemt mødetid) i
       // stedet for en almindelig dags-booking — matcher at skabelonen blev trukket
       // ind i Kapacitet, ikke Daglig plan.
-      const user = await pgOne("SELECT id,weekly_capacity FROM users WHERE id=$1 AND active=1 AND (role='employee' OR COALESCE(bookable,0)=1)", [Number(body.user_id)]);
+      const user = await pgOne("SELECT id,weekly_capacity FROM users WHERE id=$1 AND active=1 AND ((role='employee' AND COALESCE(bookable,0)<>-1) OR COALESCE(bookable,0)=1)", [Number(body.user_id)]);
       if (!user) throw new Error('Medarbejderen blev ikke fundet');
       // FEJL RETTET (okt. 2026, Martin: "hvis jeg prøver at booke Melissa manuelt
       // så deler den over 1,5 dage i uge 41 og 1,5 dage i uge 42 ... det har jeg
@@ -9560,7 +9577,7 @@ app.post('/api/capacity-reservations', auth, panelAccess('capacity'), asyncRoute
   const body = req.body || {};
   const startDate = validDate(String(body.week_start || '')) ? String(body.week_start) : null;
   if (!startDate) return res.status(400).json({ error: 'Vælg en gyldig startdato' });
-  const user = await pgOne("SELECT id,weekly_capacity FROM users WHERE id=$1 AND active=1 AND (role='employee' OR COALESCE(bookable,0)=1)", [Number(body.user_id)]);
+  const user = await pgOne("SELECT id,weekly_capacity FROM users WHERE id=$1 AND active=1 AND ((role='employee' AND COALESCE(bookable,0)<>-1) OR COALESCE(bookable,0)=1)", [Number(body.user_id)]);
   if (!user) return res.status(400).json({ error: 'Medarbejderen eller holdet blev ikke fundet' });
   const capacityDays = Math.max(0.25, Math.min(60, Number(body.capacity_days) || 1));
   const weeklyCapacity = Number(user.weekly_capacity) || 5;
@@ -9658,7 +9675,7 @@ app.put('/api/capacity-reservations/:id', auth, panelAccess('capacity'), asyncRo
   // Kapacitet planlægges pr. uge, aldrig en bestemt ugedag — snap altid til ugens
   // mandag her, uanset hvad klienten sender, ligesom oprettelsen (splitCapacityAcrossWeeks) gør.
   const startDate = mondayOfDate(rawStartDate) || rawStartDate;
-  const user = await pgOne("SELECT id FROM users WHERE id=$1 AND active=1 AND (role='employee' OR COALESCE(bookable,0)=1)", [Number(body.user_id || current.user_id)]);
+  const user = await pgOne("SELECT id FROM users WHERE id=$1 AND active=1 AND ((role='employee' AND COALESCE(bookable,0)<>-1) OR COALESCE(bookable,0)=1)", [Number(body.user_id || current.user_id)]);
   if (!user) return res.status(400).json({ error: 'Medarbejderen eller holdet blev ikke fundet' });
   const capacityDays = Math.max(0.25, Math.min(60, Number(body.capacity_days) || current.capacity_days || 1));
   const endDate = addWorkingDays(startDate, capacityDays);
@@ -9697,7 +9714,7 @@ app.put('/api/capacity-reservations/:id/spread', auth, panelAccess('capacity'), 
   if (clean.length > 26) return res.status(400).json({ error: 'Højst 26 uger ad gangen' });
   clean.sort((a, b) => a.monday.localeCompare(b.monday));
   const userId = Number(req.body.user_id || current.user_id);
-  const user = await pgOne("SELECT id FROM users WHERE id=$1 AND active=1 AND (role='employee' OR COALESCE(bookable,0)=1)", [userId]);
+  const user = await pgOne("SELECT id FROM users WHERE id=$1 AND active=1 AND ((role='employee' AND COALESCE(bookable,0)<>-1) OR COALESCE(bookable,0)=1)", [userId]);
   if (!user) return res.status(400).json({ error: 'Medarbejderen eller holdet blev ikke fundet' });
   const endOf = (monday, days) => addWorkingDays(monday, Math.min(5, Math.max(1, Math.ceil(days))));
   const client = await pool.connect();
@@ -11390,7 +11407,7 @@ app.get('/api/team/overview', auth, asyncRoute(async (req, res) => {
   // intet) viser almindelige medarbejdere som før.
   const wantVendors = String(req.query.group || '') === 'vendor';
   const employeesRes = await pool.query(
-    `SELECT id,name,color,initials,avatar_url,trade FROM users WHERE active=1 AND (role='employee' OR COALESCE(bookable,0)=1) AND COALESCE(worker_type,'employee') ${wantVendors ? '=' : '!='} 'vendor' ORDER BY name`
+    `SELECT id,name,color,initials,avatar_url,trade FROM users WHERE active=1 AND ((role='employee' AND COALESCE(bookable,0)<>-1) OR COALESCE(bookable,0)=1) AND COALESCE(worker_type,'employee') ${wantVendors ? '=' : '!='} 'vendor' ORDER BY name`
   );
   const byUser = {};
   employeesRes.rows.forEach(u => { byUser[u.id] = { ...u, today: [], week: {} }; });
@@ -19567,7 +19584,7 @@ app.post('/api/projects/:id/bulk-book-capacity', auth, panelAccess('capacity'), 
   // medarbejder som før.
   const userIds = [...new Set(taskInputs.map(t => Number(t.user_id)).filter(Boolean))];
   const userRows = userIds.length
-    ? (await pool.query("SELECT id,weekly_capacity FROM users WHERE id = ANY($1::int[]) AND active=1 AND (role='employee' OR COALESCE(bookable,0)=1)", [userIds])).rows
+    ? (await pool.query("SELECT id,weekly_capacity FROM users WHERE id = ANY($1::int[]) AND active=1 AND ((role='employee' AND COALESCE(bookable,0)<>-1) OR COALESCE(bookable,0)=1)", [userIds])).rows
     : [];
   const capacityByUser = new Map(userRows.map(u => [u.id, Number(u.weekly_capacity) || 5]));
 
@@ -21105,7 +21122,7 @@ app.get('/api/dashboard/capacity-forecast', auth, panelAccess('dashboard'), asyn
   }
   const capByTrade = await pool.query(`
     SELECT COALESCE(NULLIF(trade,''),'Ukendt fag') AS trade, SUM(COALESCE(weekly_capacity,5)) AS capacity
-    FROM users WHERE active=1 AND (role='employee' OR COALESCE(bookable,0)=1) GROUP BY trade
+    FROM users WHERE active=1 AND ((role='employee' AND COALESCE(bookable,0)<>-1) OR COALESCE(bookable,0)=1) GROUP BY trade
   `);
   const bookedByTradeWeek = await pool.query(`
     SELECT COALESCE(NULLIF(u.trade,''),'Ukendt fag') AS trade, b.week_key, SUM(b.days) AS booked
@@ -21121,7 +21138,7 @@ app.get('/api/dashboard/kpis', auth, panelAccess('dashboard'), asyncRoute(async 
     SELECT u.id,u.name,u.color,COALESCE(u.weekly_capacity,5) AS capacity,
            COALESCE(SUM(b.days) FILTER (WHERE b.week_key = TO_CHAR(CURRENT_DATE,'IYYY-"W"IW')),0) AS booked_this_week
     FROM users u LEFT JOIN planning_bookings b ON b.user_id=u.id AND COALESCE(b.planning_mode,'daily')='daily'
-    WHERE u.active=1 AND (u.role='employee' OR COALESCE(u.bookable,0)=1)
+    WHERE u.active=1 AND ((u.role='employee' AND COALESCE(u.bookable,0)<>-1) OR COALESCE(u.bookable,0)=1)
     GROUP BY u.id,u.name,u.color,u.weekly_capacity ORDER BY u.name ASC
   `);
   const avgTurnaround = await pool.query(`

@@ -7272,7 +7272,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.37.0 · 2026-12-24</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.37.1 · 2026-12-24</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -13978,6 +13978,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         </div>
       </div>
     </div>
+    <div class="hint hidden" id="user-mkt-hint" style="margin:2px 0 10px;padding:10px 12px;border:1px solid var(--border2);border-radius:10px;background:var(--ice)"><b>Kun Marketing.</b> Brugeren logger ind og ser kun Marketing-modulet. Kapacitet, fagområde, løn og kalender-beskeder er ikke relevante og er skjult, og brugeren vises ikke i planlægningen.</div>
+    <div id="user-crew-fields">
     <div class="form-row">
       <div class="form-group"><label class="form-label">Kapacitet pr. uge (dage)</label><input id="user-capacity" class="input" type="number" min="0" max="14" step=".5" value="5"></div>
       <div class="form-group"><label class="form-label">Farve</label><input id="user-color" class="input" type="color" value="#2563EB"></div>
@@ -14020,6 +14022,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     <div class="hint" style="margin:-4px 0 4px">Push-notifikationer i selve appen kræver ikke dette flueben — de virker automatisk, når medarbejderen selv trykker "Slå notifikationer til" på sin telefon/pc.</div>
     <label class="login-row"><input id="user-team-overview" type="checkbox"> 🗺️ Kan åbne "Team &amp; map" i medarbejder-appen — se hvor kollegerne er booket i dag og hvad de er tilknyttet resten af ugen</label>
     <div class="hint" style="margin:-4px 0 4px">Til fx en mester der skal have overblik over holdet. De fleste medarbejdere behøver ikke dette.</div>
+    </div>
     <div class="modal-actions">
       <button class="btn danger hidden" id="deactivate-user">Deaktiver</button>
       <button class="btn" id="close-user">Annuller</button>
@@ -14111,7 +14114,7 @@ if(!meCachedShowsNoAccess){document.getElementById('app').style.display='block';
 // styrer nu Gmail-FANEN inde på Indstillinger (se applySetTabsVisibility).
 var PANEL_PAGE_KEYS_CLIENT=['plan','capacity','availability','timeline','projects','customers','crmp_leads','crmp_sales','crmp_tasks','quotes','finance','templates','email-templates','people','library','logs','notif-settings','gmail-settings','tasklist','requests','completed','knowledge','mail','marketing'];
 // v2.61.0 — kan brugeren bookes i planlægningen? Medarbejdere altid; en admin kun hvis "Kan bookes" er slået til.
-function userBookable(u){return !!u&&(u.role==='employee'||(+u.bookable===1));}
+function userBookable(u){return !!u&&((u.role==='employee'&&+u.bookable!==-1)||(+u.bookable===1));}
 function meHasPanelPage(key){return me.role==='admin'||(me.panel_pages||[]).indexOf(key)>-1;}
 // Indstillinger-siden rummer nu BÅDE notifikations-/synk-/profil-afsnittene og
 // Gmail-integrationen, som før havde sin egen side. En bruger der KUN havde
@@ -28811,10 +28814,11 @@ function renderPeople(){
     return u.avatar_url?'<img class="avatar-img" style="width:'+size+'px;height:'+size+'px" src="'+u.avatar_url+'">':'<div class="avatar" style="width:'+size+'px;height:'+size+'px;background:'+(u.color||'#2563EB')+'22;color:'+(u.color||'#2563EB')+'">'+esc(u.initials||u.name.slice(0,2))+'</div>';
   }
   var html=intern.map(function(u){
-    var actions='<button class="btn small" data-action="add-timeoff" data-user-id="'+u.id+'">🏖 Ferie/sygdom</button>';
+    var mktOnly=+u.bookable===-1;
+    var actions=mktOnly?'':'<button class="btn small" data-action="add-timeoff" data-user-id="'+u.id+'">🏖 Ferie/sygdom</button>';
     if(isRealAdmin)actions='<button class="btn small" data-action="edit-user" data-user-id="'+u.id+'">✏ Rediger</button>'+actions+(u.can_login?'<button class="btn small" data-action="send-login-guide" data-user-id="'+u.id+'" title="Send en mail med link til at sætte egen adgangskode">🔑 Login-vejledning</button>':'');
     return '<article class="person-card"><div class="person-top">'+avatarOrInitials(u,38)+'<div><div class="person-name">'+esc(u.name)+'</div><div class="person-email">'+(u.can_login?esc(u.email):'Ingen login')+'</div><span class="role-pill">'+esc(peopleRoleLabel(u))+'</span></div></div>'+
-      '<div class="person-detail">Fag: '+esc(u.trade||'Ikke sat')+'<br>Kapacitet: '+(+u.weekly_capacity||5)+' dage/uge</div>'+
+      '<div class="person-detail">'+(mktOnly?'Kun adgang til Marketing<br>Vises ikke i planlægningen':'Fag: '+esc(u.trade||'Ikke sat')+'<br>Kapacitet: '+(+u.weekly_capacity||5)+' dage/uge')+'</div>'+
       '<div class="person-actions">'+actions+'</div></article>';
   }).join('');
   document.getElementById('people-grid').innerHTML=html||'<p class="set-empty">Ingen medarbejdere matcher filteret.</p>';
@@ -28852,7 +28856,7 @@ function fmtDaDate(s){if(!s)return'';var d=date(s);return d.getDate()+'/'+(d.get
 // den nye /api/projects/:id/send-portal-link-rute.
 
 // USER MODAL
-function setLoginFields(){document.getElementById('login-fields').classList.toggle('hidden',!document.getElementById('user-can-login').checked);}
+function setLoginFields(){document.getElementById('login-fields').classList.toggle('hidden',!document.getElementById('user-can-login').checked);if(typeof toggleUserRoleWarning==='function')toggleUserRoleWarning();}
 // Løntype/Timeløn (sep. 2026): "Akkord" erstatter timeløn helt, se kommentar ved
 // user-modal-markup'et. Skjuler timeløn-feltet og viser i stedet et hint om Akkordlisten.
 function toggleUserPayTypeField(){
@@ -28922,6 +28926,19 @@ function toggleUserRoleWarning(){
   // overse hvad man vælger, efter en medarbejder ved en fejl fik fuld admin-adgang
   // i stedet for en begrænset Kontor-rolle.
   document.getElementById('user-role-admin-warning').classList.toggle('hidden',!isAdmin);
+  // v3.37.1 (Martin): en rolle der KUN har Marketing-sider (fx "Bureau (kun Marketing)")
+  // er ikke en medarbejder der skal planlægges, så holdfelterne skjules.
+  var mkt=userRoleIsMktOnly();
+  var cf=document.getElementById('user-crew-fields');if(cf)cf.classList.toggle('hidden',mkt);
+  var mh=document.getElementById('user-mkt-hint');if(mh)mh.classList.toggle('hidden',!mkt);
+}
+function userRoleIsMktOnly(){
+  if(!document.getElementById('user-can-login').checked)return false;
+  var v=document.getElementById('user-role').value;
+  if(v.indexOf('panel:')!==0)return false;
+  var rl=panelRoles.find(function(x){return String(x.id)===v.slice(6);});
+  var pg=(rl&&rl.pages)||[];
+  return pg.length>0&&pg.every(function(k){return String(k).indexOf('marketing')===0;});
 }
 function updateAvatarPreview(url){
   var el=document.getElementById('user-avatar-preview');
@@ -28977,6 +28994,7 @@ async function saveUser(){
   if(roleSelVal==='admin')roleVal='admin';
   else if(roleSelVal.indexOf('panel:')===0)panelRoleIdVal=roleSelVal.slice(6);
   var body={name:name,can_login:login,email:email,role:roleVal,panel_role_id:panelRoleIdVal,password:pw,color:document.getElementById('user-color').value,initials:document.getElementById('user-initials').value.trim(),weekly_capacity:+document.getElementById('user-capacity').value||0,worker_type:document.getElementById('user-worker-type').value,vendor_group:document.getElementById('user-vendor-group').value.trim()||null,trade:document.getElementById('user-trade').value.trim()||null,avatar_url:document.getElementById('user-avatar-url').value||null,personal_email:document.getElementById('user-personal-email').value.trim()||null,phone:document.getElementById('user-phone').value.trim()||null,notify_schedule_changes:document.getElementById('user-notify-changes').checked,can_view_team_overview:document.getElementById('user-team-overview').checked,pay_type:document.getElementById('user-pay-type').value,hourly_wage:+document.getElementById('user-hourly-wage').value||0,bookable:roleVal==='admin'&&document.getElementById('user-bookable').checked};
+  if(userRoleIsMktOnly()){body.worker_type='employee';body.vendor_group=null;body.trade=null;body.notify_schedule_changes=false;body.can_view_team_overview=false;body.pay_type='hourly';body.hourly_wage=0;}
   var r=editUserId?await api('/api/users/'+editUserId,{method:'PUT',body:JSON.stringify(body)}):await api('/api/users',{method:'POST',body:JSON.stringify(body)});
   if(r&&(r.ok||r.id)){closeModal('user-modal');toast('Gemt','✓');await loadAll();}else if(r)toast(r.error||'Fejl','❌');
 }
