@@ -155,10 +155,10 @@ function assess(c,avgCpl){
 function chTable(sc){
   var m=money(),T=sc.tot,showP=m&&sc.channels.some(function(c){return c.profit!=null;}),paidS=0,paidL=0;sc.channels.forEach(function(c){if(c.spend>0){paidS+=c.spend;paidL+=c.leads;}});var avg=div(paidS,paidL);
   if(!sc.channels.length)return '<div class="mk-empty">Ingen tal for '+mName(S.month)+' endnu.</div>';
-  var h='<div class="mk-tw"><table><tr><th>Kanal</th><th>Annoncekroner</th><th>Leads</th><th>Pris pr. lead</th><th>Tilbud</th><th>Vundet</th>'+(m?'<th>Omsætning</th>'+(showP?'<th>Fortjeneste (skøn)</th>':'')+'<th>Omsætning pr. annoncekrone</th>':'')+'<th>Vurdering</th></tr>';
-  sc.channels.forEach(function(c){h+='<tr><td>'+esc(c.label)+'</td><td class="'+(c.spend?'':'m')+'">'+(c.spend?kr(c.spend):'–')+'</td><td>'+nf(c.leads)+'</td><td class="'+(c.spend&&c.leads?'':'m')+'">'+(c.spend&&c.leads?kr(c.spend/c.leads):'–')+'</td><td>'+nf(c.quotes)+'</td><td>'+nf(c.won)+'</td>'+
+  var h='<div class="mk-tw"><table><tr><th>Kanal</th><th>Besøg</th><th>Annoncekroner</th><th>Leads</th><th>Pris pr. lead</th><th>Tilbud</th><th>Vundet</th>'+(m?'<th>Omsætning</th>'+(showP?'<th>Fortjeneste (skøn)</th>':'')+'<th>Omsætning pr. annoncekrone</th>':'')+'<th>Vurdering</th></tr>';
+  sc.channels.forEach(function(c){h+='<tr><td>'+esc(c.label)+'</td><td class="'+(c.visits?'':'m')+'">'+(c.visits?nf(c.visits):'–')+'</td><td class="'+(c.spend?'':'m')+'">'+(c.spend?kr(c.spend):'–')+'</td><td>'+nf(c.leads)+'</td><td class="'+(c.spend&&c.leads?'':'m')+'">'+(c.spend&&c.leads?kr(c.spend/c.leads):'–')+'</td><td>'+nf(c.quotes)+'</td><td>'+nf(c.won)+'</td>'+
     (m?'<td>'+kr(c.revenue)+'</td>'+(showP?'<td>'+(c.profit!=null?kr(c.profit):'–')+'</td>':'')+'<td class="'+(c.spend?'':'m')+'">'+(c.spend?nf(c.revenue/c.spend,1)+' kr':'–')+'</td>':'')+'<td>'+assess(c,avg)+'</td></tr>';});
-  h+='<tr class="tot"><td>I alt</td><td>'+kr(T.spend)+'</td><td>'+nf(T.leads)+'</td><td>'+(paidL?kr(paidS/paidL):'–')+'</td><td>'+nf(T.quotes)+'</td><td>'+nf(T.won)+'</td>'+(m?'<td>'+kr(T.revenue)+'</td>'+(showP?'<td>'+(sc.profit!=null?kr(sc.profit):'–')+'</td>':'')+'<td>'+(T.spend?nf(T.revenue/T.spend,1)+' kr':'–')+'</td>':'')+'<td></td></tr></table></div>';
+  h+='<tr class="tot"><td>I alt</td><td>'+(T.visits?nf(T.visits):'–')+'</td><td>'+kr(T.spend)+'</td><td>'+nf(T.leads)+'</td><td>'+(paidL?kr(paidS/paidL):'–')+'</td><td>'+nf(T.quotes)+'</td><td>'+nf(T.won)+'</td>'+(m?'<td>'+kr(T.revenue)+'</td>'+(showP?'<td>'+(sc.profit!=null?kr(sc.profit):'–')+'</td>':'')+'<td>'+(T.spend?nf(T.revenue/T.spend,1)+' kr':'–')+'</td>':'')+'<td></td></tr></table></div>';
   return h;
 }
 function paidCpl(sc){var s=0,l=0;sc.channels.forEach(function(c){if(c.spend>0){s+=c.spend;l+=c.leads;}});return div(s,l);}
@@ -173,11 +173,18 @@ function vOverview(){
   k+=kpi('Pris pr. lead',cpl?nf(Math.round(cpl)):'–',cpl?'kr':'',delta(cpl,pcpl,true));
   k+=kpi('Tilbud sendt',nf(T.quotes),'',delta(T.quotes,P.quotes));
   k+=kpi('Vundne sager',nf(T.won),'',delta(T.won,P.won));
+  // v3.36.1 — vis på Overblik, hvilke kilder der leverer tal, så 0 kr. i annoncekroner ikke ligner en fejl.
+  var L=(S.data&&S.data.linked)||{},src='';
+  if(S.data&&S.data.caps&&S.data.caps.admin){
+    var pill=function(ok,t){return '<span class="mk-pill '+(ok?'g':'n')+'" style="margin:0 6px 6px 0">'+(ok?'✓ ':'• ')+t+'</span>';};
+    src='<div style="margin:-4px 0 12px;font-size:12.5px;color:#6B7C6F">'+pill(true,'CRM')+pill(!!L.google,'Analytics og Search Console'+(L.google?' · '+nf(T.visits)+' besøg':''))+pill(!!L.gads,'Google Ads'+(L.gads?'':' mangler developer token'))+pill(!!L.meta,'Facebook Ads'+(L.meta?'':' mangler adgangsnøgle'))+
+      (L.gads&&L.meta?'':'<a href="#mkt-setup" style="color:#003509;font-weight:600">Åbn Koblinger</a>')+'</div>';
+  }
     var man=notes('todo',S.month),tips=autoTips(sc),cos=coList();
   var todo=man.map(function(n){return todoHtml(n,false);}).join('')+tips.map(tipHtml).join('');
   if(!todo)todo='<div class="mk-empty">Ingen punkter endnu. Tilføj selv et, eller læg annoncetal ind under Opsætning, så kommer der automatiske forslag.</div>';
   return head('Marketing',(S.company==='all'?'Alle virksomheder samlet':esc(cos[0].name))+' · annoncer, leads og '+(m?'omsætning':'vundne sager'))+
-    '<div class="mk-grid mk-kpis">'+k+'</div>'+
+    src+'<div class="mk-grid mk-kpis">'+k+'</div>'+
     '<div class="mk-grid mk-2"><div class="mk-card"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start"><div><h3>Leads pr. måned</h3><div class="mk-cs">Seneste 6 måneder'+(cos.length>1?', fordelt på virksomhed':'')+'</div></div><span class="mk-sp"></span>'+(cos.length>1?'<div class="mk-lg">'+cos.map(function(c){return '<span><i style="background:'+c.color+'"></i>'+esc(c.short)+'</span>';}).join('')+'</div>':'')+'</div><div class="mk-chart">'+stacked()+'</div></div>'+
     '<div class="mk-card"><div style="display:flex;align-items:flex-start;gap:8px"><div><h3>Skal optimeres</h3><div class="mk-cs">Det, der flytter mest i '+mName(S.month)+'</div></div><span class="mk-sp"></span><button class="mk-btn sec sm" data-nadd="todo">+ Tilføj</button></div>'+todo+'</div></div>'+
     '<div class="mk-card" style="margin-bottom:16px"><h3>Kanaler</h3><div class="mk-cs">Fra annoncekrone til '+(m?'omsætning':'vundet sag')+', '+mName(S.month)+'</div>'+chTable(sc)+'</div>'+foot();
