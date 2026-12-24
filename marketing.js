@@ -679,18 +679,19 @@ module.exports = function (app, d) {
     const z = () => ({ spend: 0, clicks: 0, impressions: 0, leads: 0 });
     cur.forEach(r => { (byCh[r.channel] = byCh[r.channel] || { tot: z(), rows: [] }); sum(byCh[r.channel].tot, r); byCh[r.channel].rows.push(r); });
     prev.forEach(r => { sum(pByCh[r.channel] = pByCh[r.channel] || z(), r); pBy[r.channel + '|' + r.campaign] = r; });
-    const add = (level, channel, campaign, title, why, todo, weight) => actions.push({ level, channel, campaign: campaign || null, title, why, todo, w: weight || 0 });
+    const B = (v, u, sub) => ({ v, u, sub }), n0 = v => Math.round(v).toLocaleString('da-DK');
+    const add = (level, channel, campaign, title, why, todo, weight, big) => actions.push({ level, channel, campaign: campaign || null, title, why, todo, w: weight || 0, spend: Math.round(weight || 0), big: big || null });
     Object.keys(byCh).forEach(ch => {
       const C = byCh[ch], T = C.tot, P = pByCh[ch] || z(), name = CH_NAME(ch), cpl = T.leads ? T.spend / T.leads : null, ctr = T.impressions ? T.clicks / T.impressions : null;
       let broken = false;
       if (T.spend >= 1000 && T.clicks >= 100 && T.leads < 1 && P.leads >= 5) {
         broken = true;
         add('high', ch, null, name + ' måler ingen leads', 'Der er brugt ' + kr0(T.spend) + ' og kommet ' + Math.round(T.clicks).toLocaleString('da-DK') + ' klik de sidste 30 dage uden et eneste lead. I de 30 dage før blev der målt ' + Math.round(P.leads) + ' leads.',
-          'Få tjekket konverteringssporingen, før kampagnerne vurderes. Pris pr. lead kan ikke bruges, så længe der ikke måles leads.', T.spend);
+          'Få tjekket konverteringssporingen, før kampagnerne vurderes. Pris pr. lead kan ikke bruges, så længe der ikke måles leads.', T.spend, B('0', 'leads', 'mod ' + n0(P.leads) + ' i de 30 dage før'));
         notes.push(name + ' er ikke med i bedst og dårligst, fordi der ikke måles leads lige nu.');
       } else if (T.leads >= 1 && P.leads >= 8 && T.leads < P.leads * 0.4 && T.spend >= P.spend * 0.7) {
         add('med', ch, null, 'Leads fra ' + name + ' er faldet kraftigt', Math.round(T.leads) + ' leads de sidste 30 dage mod ' + Math.round(P.leads) + ' i de 30 dage før, selv om forbruget er næsten det samme (' + kr0(T.spend) + ' mod ' + kr0(P.spend) + ').',
-          'Tjek først, om sporingen stadig tæller alle leads. Hvis den gør, så se på, hvilke kampagner der er faldet.', T.spend);
+          'Tjek først, om sporingen stadig tæller alle leads. Hvis den gør, så se på, hvilke kampagner der er faldet.', T.spend, B(n0(T.leads), 'leads', 'mod ' + n0(P.leads) + ' i de 30 dage før'));
       }
       if (broken || T.leads < 3) return;
       const rows = C.rows.map(r => Object.assign({}, r, { cpl: r.leads >= 1 ? r.spend / r.leads : null, ctr: r.impressions ? r.clicks / r.impressions : null, share: T.spend ? r.spend / T.spend : 0 }));
@@ -699,38 +700,38 @@ module.exports = function (app, d) {
       rows.forEach(r => {
         const q = pBy[ch + '|' + r.campaign];
         if (r.leads < 1 && r.spend >= Math.max(500, cpl * 2)) add('med', ch, r.campaign, '"' + r.campaign + '" bruger penge uden leads', kr0(r.spend) + ' og ' + Math.round(r.clicks) + ' klik de sidste 30 dage uden et lead. Kanalens snit er ' + kr0(cpl) + ' pr. lead.',
-          'Sæt den på pause, eller stram målretningen' + (topName && topName !== r.campaign ? ', og flyt budgettet til "' + topName + '"' : '') + '.', r.spend);
+          'Sæt den på pause, eller stram målretningen' + (topName && topName !== r.campaign ? ', og flyt budgettet til "' + topName + '"' : '') + '.', r.spend, B('0', 'leads', 'for ' + kr0(r.spend)));
         else if (r.leads >= 3 && r.cpl > cpl * 1.5) add('med', ch, r.campaign, '"' + r.campaign + '" er dyr', 'Et lead koster ' + kr0(r.cpl) + ', og kanalens snit er ' + kr0(cpl) + '.',
-          (ch === 'google_ads' ? 'Ryd op i søgeordene og sænk budgettet' : 'Skift målgruppe eller annoncer og sænk budgettet') + (topName && topName !== r.campaign ? ', og flyt pengene til "' + topName + '"' : '') + '.', r.spend);
+          (ch === 'google_ads' ? 'Ryd op i søgeordene og sænk budgettet' : 'Skift målgruppe eller annoncer og sænk budgettet') + (topName && topName !== r.campaign ? ', og flyt pengene til "' + topName + '"' : '') + '.', r.spend, B(n0(r.cpl), 'kr pr. lead', 'kanalens snit er ' + kr0(cpl)));
         else if (r.leads >= 3 && r.cpl < cpl * 0.7 && r.share < 0.6 && rows.length > 1) add('low', ch, r.campaign, '"' + r.campaign + '" giver de billigste leads', 'Et lead koster ' + kr0(r.cpl) + ' mod kanalens snit på ' + kr0(cpl) + ', men kampagnen får kun ' + Math.round(r.share * 100) + ' % af budgettet.',
-          'Giv den mere budget, og se om prisen holder.', r.spend);
+          'Giv den mere budget, og se om prisen holder.', r.spend, B(n0(r.cpl), 'kr pr. lead', 'kanalens snit er ' + kr0(cpl)));
         if (q && q.leads >= 3 && r.leads >= 3 && r.cpl > (q.spend / q.leads) * 1.4) add('med', ch, r.campaign, 'Leadprisen stiger på "' + r.campaign + '"', kr0(r.cpl) + ' pr. lead de sidste 30 dage mod ' + kr0(q.spend / q.leads) + ' i de 30 dage før.',
-          (ch === 'google_ads' ? 'Se på, om konkurrencen på søgeordene er steget, og om der er kommet dyre søgeord uden leads til.' : 'Se på, om annoncerne er slidt op, og prøv nye billeder eller en ny målgruppe.'), r.spend);
+          (ch === 'google_ads' ? 'Se på, om konkurrencen på søgeordene er steget, og om der er kommet dyre søgeord uden leads til.' : 'Se på, om annoncerne er slidt op, og prøv nye billeder eller en ny målgruppe.'), r.spend, B(n0(r.cpl), 'kr pr. lead', 'mod ' + kr0(q.spend / q.leads) + ' i de 30 dage før'));
       });
       good.slice(0, 3).forEach(r => { const why = ['Billigste lead på ' + name + ': ' + kr0(r.cpl) + (good.length > 1 || rows.length > 1 ? ' mod snittet på ' + kr0(cpl) : ''), Math.round(r.leads) + ' leads for ' + kr0(r.spend)];
         if (ctr && r.ctr && r.ctr > ctr * 1.3) why.push('klikraten er ' + (r.ctr * 100).toFixed(1).replace('.', ',') + ' % mod ' + (ctr * 100).toFixed(1).replace('.', ',') + ' % i snit');
-        best.push({ channel: ch, campaign: r.campaign, cpl: r.cpl, leads: r.leads, spend: r.spend, why: why.join(', ') + '.' }); });
+        best.push({ channel: ch, campaign: r.campaign, cpl: r.cpl, leads: r.leads, spend: r.spend, share: r.share, avg: rows.length > 1 ? cpl : null, why: why.join(', ') + '.' }); });
       rows.filter(r => r.spend >= 200 && (r.leads < 1 || (r.leads >= 2 && r.cpl > cpl * 1.25))).sort((a, b) => (b.leads < 1 ? b.spend * 3 : b.cpl) - (a.leads < 1 ? a.spend * 3 : a.cpl)).slice(0, 3).forEach(r =>
-        worst.push({ channel: ch, campaign: r.campaign, cpl: r.cpl, leads: r.leads, spend: r.spend, why: r.leads < 1 ? kr0(r.spend) + ' brugt uden et lead.' : 'Dyreste lead på ' + name + ': ' + kr0(r.cpl) + ' mod snittet på ' + kr0(cpl) + '.' }));
+        worst.push({ channel: ch, campaign: r.campaign, cpl: r.cpl, leads: r.leads, spend: r.spend, share: r.share, avg: cpl, why: r.leads < 1 ? kr0(r.spend) + ' brugt uden et lead.' : 'Dyreste lead på ' + name + ': ' + kr0(r.cpl) + ' mod snittet på ' + kr0(cpl) + '.' }));
       // Niveauerne under kampagnen: annoncesæt / annoncegrupper, annoncer og søgeord
       const P2 = (parts[ch] && parts[ch].rows) || [];
       rows.filter(r => r.leads >= 3).forEach(r => {
         const g = P2.filter(x => x.campaign === r.campaign && x.kind === 'group'), gt = g.length ? g[0].gtype.toLowerCase() : '';
         if (g.length >= 2) { const bestG = g.filter(x => x.leads >= 1).sort((a, b) => a.spend / a.leads - b.spend / b.leads)[0];
           g.filter(x => x.leads < 1 && x.spend >= Math.max(300, r.spend * 0.25)).forEach(x => add('med', ch, r.campaign, (gt === 'annoncesæt' ? 'Annoncesættet' : gt === 'aktivgruppe' ? 'Aktivgruppen' : 'Annoncegruppen') + ' "' + x.name + '" giver ingen leads',
-            'Det har brugt ' + kr0(x.spend) + ' i kampagnen "' + r.campaign + '" uden et lead.', 'Sluk det' + (bestG ? ', og lad budgettet gå til "' + bestG.name + '"' : '') + '.', x.spend)); }
+            'Det har brugt ' + kr0(x.spend) + ' i kampagnen "' + r.campaign + '" uden et lead.', 'Sluk det' + (bestG ? ', og lad budgettet gå til "' + bestG.name + '"' : '') + '.', x.spend, B(n0(x.spend), 'kr', 'brugt uden et lead'))); }
         const ads = P2.filter(x => x.campaign === r.campaign && x.kind === 'ad');
         const byG = {}; ads.forEach(x => (byG[x.group] = byG[x.group] || []).push(x));
         Object.keys(byG).forEach(gn => { const L = byG[gn]; if (L.length < 2 || !L.some(x => x.leads >= 1)) return;
-          L.filter(x => x.leads < 1 && x.spend >= Math.max(250, cpl * 1.5)).forEach(x => add('low', ch, r.campaign, 'Annoncen "' + x.name.slice(0, 60) + '" giver ingen leads', kr0(x.spend) + ' brugt i "' + gn + '" uden et lead, mens andre annoncer samme sted giver leads.', 'Sluk annoncen, eller skift billede og tekst.', x.spend)); });
+          L.filter(x => x.leads < 1 && x.spend >= Math.max(250, cpl * 1.5)).forEach(x => add('low', ch, r.campaign, 'Annoncen "' + x.name.slice(0, 60) + '" giver ingen leads', kr0(x.spend) + ' brugt i "' + gn + '" uden et lead, mens andre annoncer samme sted giver leads.', 'Sluk annoncen, eller skift billede og tekst.', x.spend, B(n0(x.spend), 'kr', 'brugt uden et lead'))); });
       });
       P2.filter(x => x.kind === 'keyword' && x.leads < 1 && x.spend >= Math.max(250, cpl * 1.5)).sort((a, b) => b.spend - a.spend).slice(0, 3).forEach(x =>
-        add('low', ch, x.campaign, 'Søgeordet "' + x.name + '" koster uden at give leads', kr0(x.spend) + ' og ' + Math.round(x.clicks) + ' klik de sidste 30 dage uden et lead.', 'Sæt søgeordet på pause, eller gør det mere præcist.', x.spend));
+        add('low', ch, x.campaign, 'Søgeordet "' + x.name + '" koster uden at give leads', kr0(x.spend) + ' og ' + Math.round(x.clicks) + ' klik de sidste 30 dage uden et lead.', 'Sæt søgeordet på pause, eller gør det mere præcist.', x.spend, B(n0(x.spend), 'kr', 'brugt uden et lead')));
     });
     const rank = { high: 0, med: 1, low: 2 };
     actions.sort((a, b) => rank[a.level] - rank[b.level] || b.w - a.w);
     best.sort((a, b) => a.cpl - b.cpl); worst.sort((a, b) => (b.leads < 1 ? 1 : 0) - (a.leads < 1 ? 1 : 0) || b.spend - a.spend);
-    return { actions: actions.slice(0, 8).map(a => { delete a.w; return a; }), best: best.slice(0, 3), worst: worst.slice(0, 3), notes };
+    return { total: Math.round(cur.reduce((a, r) => a + r.spend, 0)), actions: actions.slice(0, 8).map(a => { delete a.w; return a; }), best: best.slice(0, 3), worst: worst.slice(0, 3), notes };
   }
   let analyzing = null;
   async function runAnalysis() {
@@ -740,7 +741,7 @@ module.exports = function (app, d) {
       const rows = (await pool.query(`SELECT company_id, channel, campaign, (day >= $2)::boolean AS cur, SUM(COALESCE(spend,0))::float AS spend, SUM(COALESCE(clicks,0))::float AS clicks,
         SUM(COALESCE(impressions,0))::float AS impressions, SUM(COALESCE(leads,0))::float AS leads FROM mkt_daily
         WHERE day >= $1 AND day <= $3 AND campaign <> '' AND channel IN ('google_ads','facebook_ads') GROUP BY 1,2,3,4`, [pFrom, from, to])).rows;
-      const cos = (await pool.query('SELECT * FROM mkt_companies ORDER BY position, id')).rows, c = await getConn(), out = { from, to, companies: {}, errors: [] };
+      const cos = (await pool.query('SELECT * FROM mkt_companies ORDER BY position, id')).rows, c = await getConn(), out = { v: 2, from, to, companies: {}, errors: [] };
       for (const co of cos) {
         const cur = rows.filter(r => r.company_id === co.id && r.cur), prev = rows.filter(r => r.company_id === co.id && !r.cur);
         if (!cur.length) continue;
@@ -759,7 +760,7 @@ module.exports = function (app, d) {
   }
   app.get('/api/mkt/analysis', auth, access, asyncRoute(async (req, res) => {
     let c = await getConn();
-    const stale = !c || !c.analysis_at || new Date(c.analysis_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) !== cphToday();
+    const stale = !c || !c.analysis_at || !c.analysis || c.analysis.v !== 2 || new Date(c.analysis_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) !== cphToday();
     if (stale) { try { await runAnalysis(); c = await getConn(); } catch (e) { console.error('Marketing-analyse:', e.message); } }
     const a = (c && c.analysis) || { companies: {}, errors: [] }, caps = await userCaps(req);
     res.json({ at: c ? c.analysis_at : null, from: a.from || null, to: a.to || null, companies: a.companies || {}, errors: caps.admin ? (a.errors || []) : [] });
@@ -798,7 +799,7 @@ module.exports = function (app, d) {
     // Hver nat kl. 04:40 dansk tid: denne og forrige måned (sene konverteringer kommer med).
     cron.schedule('40 4 * * *', () => { const m = curMonth(); syncAll(monthsBack(m, 2)).catch(e => console.error('Marketing-synk:', e.message)).then(() => runAnalysis()).catch(e => console.error('Marketing-analyse:', e.message)); }, { timezone: 'Europe/Copenhagen' });
     // Dagens analyse lige efter opstart, hvis den ikke er lavet i dag (så den også findes efter en udgivelse).
-    setTimeout(async () => { try { const c = await getConn(); if (!c || (!c.google_refresh_enc && !c.meta_token_enc)) return; if (c.analysis_at && new Date(c.analysis_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) === cphToday()) return; await runAnalysis(); } catch (e) { console.error('Marketing-analyse:', e.message); } }, 90000);
+    setTimeout(async () => { try { const c = await getConn(); if (!c || (!c.google_refresh_enc && !c.meta_token_enc)) return; if (c.analysis_at && c.analysis && c.analysis.v === 2 && new Date(c.analysis_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) === cphToday()) return; await runAnalysis(); } catch (e) { console.error('Marketing-analyse:', e.message); } }, 90000);
     // Første gang efter v3.37.0: hent dagstal 12 måneder tilbage, så uger og frie datointervaller har noget at vise.
     setTimeout(async () => {
       try {
