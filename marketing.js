@@ -702,7 +702,7 @@ module.exports = function (app, d) {
 var t=localStorage.getItem('gm_token');if(!t){location.replace('/');return;}
 function out(){localStorage.removeItem('gm_token');localStorage.removeItem('gm_user');location.replace('/');}
 document.getElementById('mks-out').onclick=out;
-var P=['mkt','mkt-tragt','mkt-rapport','mkt-setup'];
+var P=['mkt','mkt-tragt','mkt-kamp','mkt-rapport','mkt-setup'];
 function go(){var h=location.hash.slice(1);MKT.open(document.getElementById('mks-root'),P.indexOf(h)>-1?h:'mkt');}
 fetch('/api/auth/me',{headers:{Authorization:'Bearer '+t}}).then(function(r){if(r.status===401){out();return null;}return r.json();}).then(function(me){if(!me)return;
   document.getElementById('mks-user').textContent=me.name||'';

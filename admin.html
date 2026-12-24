@@ -7031,7 +7031,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="/refimages-ui.js?v=1" defer></script>
 <script src="/navb-ui.js?v=9" defer></script>
 <script src="/supinv-ui.js?v=1" defer></script>
-<script src="/marketing-ui.js?v=5" defer></script>
+<script src="/marketing-ui.js?v=6" defer></script>
 <script src="/home-ui.js?v=3" defer></script>
 <script src="/rework-ui.js?v=1" defer></script>
 </head>
@@ -7176,6 +7176,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
       <div class="navdrop-menu">
         <a class="navdrop-item" href="#mkt" data-page="mkt">📊 Overblik</a>
         <a class="navdrop-item" href="#mkt-tragt" data-page="mkt-tragt">🔻 Kanaler &amp; tragt</a>
+        <a class="navdrop-item" href="#mkt-kamp" data-page="mkt-kamp">🎯 Kampagner</a>
         <a class="navdrop-item" href="#mkt-rapport" data-page="mkt-rapport">🗓️ Månedsrapport</a>
         <a class="navdrop-item" href="#mkt-setup" data-page="mkt-setup">⚙️ Opsætning</a>
       </div>
@@ -7272,7 +7273,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.37.1 · 2026-12-24</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.38.0 · 2026-12-24</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -12328,6 +12329,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
 <!-- v3.34.0 — Marketing (marketing-ui.js) -->
 <section class="page" id="page-mkt"></section>
 <section class="page" id="page-mkt-tragt"></section>
+<section class="page" id="page-mkt-kamp"></section>
 <section class="page" id="page-mkt-rapport"></section>
 <section class="page" id="page-mkt-setup"></section>
 <!-- v3.7.0 — Planlægning › Besøg › Fejl & mangler (rework-ui.js) -->
@@ -29658,7 +29660,7 @@ if(window.ResizeObserver){
 // ('qz-invoices','qz-pending-invoicing','qz-products','qz-templates',
 // 'qz-timetrack') er nu ÆGTE selvstændige sider i stedet for interne faner
 // under 'quotes' — se HEADER_COMMENT-noten ved #page-quotes i HTML'en.
-var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail','mkt','mkt-tragt','mkt-rapport','mkt-setup'];
+var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail','mkt','mkt-tragt','mkt-kamp','mkt-rapport','mkt-setup'];
 // RUNDE P — de 6 sider Tilbud & Faktura-gruppen nu består af, brugt af
 // switchPage() nedenfor til at dispatche til initQuotesModule() m.fl. for alle
 // seks uden en lang if-kæde.
@@ -29860,7 +29862,7 @@ function switchPage(page,skipHash){
   // RUNDE DP — Videnscenter > Noter. Deler samme adgangsnøgle ('knowledge').
   if(page==='kb-notes'){if(guardPage('knowledge','Videnscenter'))return;if(window.NOTES)window.NOTES.init();}
   if(page==='rework'){location.hash='#kundebesog';return;} // v3.9.0 — Fejl & mangler bor nu på Besøg-siden
-  if(page==='mkt'||page==='mkt-tragt'||page==='mkt-rapport'||page==='mkt-setup'){if(guardPage('marketing','Marketing'))return;var mkRoot=document.getElementById('page-'+page),mkGo=function(){if(window.MKT)window.MKT.open(mkRoot,page);else setTimeout(mkGo,150);};mkGo();}
+  if(page==='mkt'||page==='mkt-tragt'||page==='mkt-kamp'||page==='mkt-rapport'||page==='mkt-setup'){if(guardPage('marketing','Marketing'))return;var mkRoot=document.getElementById('page-'+page),mkGo=function(){if(window.MKT)window.MKT.open(mkRoot,page);else setTimeout(mkGo,150);};mkGo();}
   if(page==='supinv'){if(guardPage('finance','Økonomi'))return;var siRoot=document.getElementById('page-supinv'),siGo=function(){if(window.SUPINV)window.SUPINV.open(siRoot);else setTimeout(siGo,150);};siGo();}
   if(page==='kb-images'){if(guardPage('knowledge','Videnscenter'))return;var riRoot=document.getElementById('page-kb-images'),riGo=function(){if(window.REFIMG)window.REFIMG.open(riRoot);else setTimeout(riGo,150);};riGo();}
   // RUNDE CU — "Mails"-siden.
