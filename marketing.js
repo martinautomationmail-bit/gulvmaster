@@ -91,6 +91,8 @@ module.exports = function (app, d) {
         last_sync_at TIMESTAMPTZ, last_result JSONB
       );
       INSERT INTO mkt_connection (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+      ALTER TABLE mkt_connection ADD COLUMN IF NOT EXISTS analysis JSONB;
+      ALTER TABLE mkt_connection ADD COLUMN IF NOT EXISTS analysis_at TIMESTAMPTZ;
       -- v3.37.0 — dagstal fra koblingerne, så Marketing kan vises pr. uge og for frie datointervaller.
       CREATE TABLE IF NOT EXISTS mkt_daily (
         company_id INTEGER NOT NULL REFERENCES mkt_companies(id) ON DELETE CASCADE,
@@ -596,6 +598,173 @@ module.exports = function (app, d) {
     return Object.keys(by).length + ' kampagner, ' + Math.round(spend) + ' kr';
   }
 
+
+  // ══ NIVEAUERNE UNDER EN KAMPAGNE + DAGLIG ANALYSE (v3.39.0) ═════════════
+  // Facebook: annoncesæt og annoncer. Google: annoncegrupper (aktivgrupper i PMax),
+  // annoncer og søgeord. Hentes direkte fra kontiene, når nogen åbner en kampagne
+  // (gemmes 15 min i hukommelsen), og én gang i døgnet til analysen.
+  const partsCache = new Map();
+  const r2 = v => Math.round(v * 100) / 100;
+  async function gadsRows(co, c, token, q) {
+    const j = await callJson('https://googleads.googleapis.com/' + GADS_VERSION + '/customers/' + digits(co.gads_customer) + '/googleAds:searchStream', { method: 'POST', headers: gadsHeaders(c, token), body: JSON.stringify({ query: q }) }, 'Google Ads');
+    const out = []; (Array.isArray(j) ? j : [j]).forEach(ch => (ch.results || []).forEach(x => out.push(x))); return out;
+  }
+  const gadsM = m => ({ spend: (Number((m || {}).costMicros) || 0) / 1e6, impressions: Number((m || {}).impressions) || 0, clicks: Number((m || {}).clicks) || 0, leads: Number((m || {}).conversions) || 0 });
+  async function partsGads(co, from, to, c, token) {
+    const W = " WHERE segments.date BETWEEN '" + from + "' AND '" + to + "' AND metrics.impressions > 0", M = 'metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions';
+    const rows = [], warn = [];
+    const run = async (label, q, map) => { try { (await gadsRows(co, c, token, q)).forEach(x => { const r = map(x); if (r) rows.push(Object.assign({ campaign: (x.campaign && x.campaign.name) || '(uden navn)' }, r, gadsM(x.metrics))); }); } catch (e) { warn.push(label + ': ' + String(e.message || e).slice(0, 220)); } };
+    await run('Annoncegrupper', 'SELECT campaign.name, ad_group.name, ' + M + ' FROM ad_group' + W, x => ({ kind: 'group', gtype: 'Annoncegruppe', group: (x.adGroup && x.adGroup.name) || '(uden navn)', name: (x.adGroup && x.adGroup.name) || '(uden navn)' }));
+    await run('Aktivgrupper', 'SELECT campaign.name, asset_group.name, ' + M + ' FROM asset_group' + W, x => ({ kind: 'group', gtype: 'Aktivgruppe', group: (x.assetGroup && x.assetGroup.name) || '(uden navn)', name: (x.assetGroup && x.assetGroup.name) || '(uden navn)' }));
+    await run('Annoncer', 'SELECT campaign.name, ad_group.name, ad_group_ad.ad.id, ad_group_ad.ad.type, ad_group_ad.ad.name, ad_group_ad.ad.responsive_search_ad.headlines, ad_group_ad.ad.final_urls, ' + M + ' FROM ad_group_ad' + W, x => {
+      const ad = (x.adGroupAd && x.adGroupAd.ad) || {}, hl = ((ad.responsiveSearchAd && ad.responsiveSearchAd.headlines) || []).map(h => h.text).filter(Boolean).slice(0, 3).join(' | ');
+      return { kind: 'ad', group: (x.adGroup && x.adGroup.name) || '(uden navn)', name: hl || ad.name || ('Annonce ' + (ad.id || '')), sub: ((ad.finalUrls || [])[0] || '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 80) };
+    });
+    await run('Søgeord', 'SELECT campaign.name, ad_group.name, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ' + M + ' FROM keyword_view' + W, x => {
+      const k = (x.adGroupCriterion && x.adGroupCriterion.keyword) || {}, mt = { EXACT: 'præcis', PHRASE: 'sætning', BROAD: 'bred' }[k.matchType] || '';
+      return k.text ? { kind: 'keyword', group: (x.adGroup && x.adGroup.name) || '(uden navn)', name: k.text, sub: mt } : null;
+    });
+    return { rows, warn };
+  }
+  async function partsMeta(co, from, to, c) {
+    if (!c.meta_token_enc) throw new Error('Facebook: adgangsnøgle mangler');
+    const ads = {}, groups = {};
+    let url = 'https://graph.facebook.com/' + META_VERSION + '/act_' + digits(co.meta_account) + '/insights?' + new URLSearchParams({ level: 'ad',
+      time_range: JSON.stringify({ since: from, until: to }), fields: 'campaign_name,adset_name,ad_name,spend,impressions,clicks,inline_link_clicks,actions', limit: '500', access_token: dec(c.meta_token_enc) });
+    for (let page = 0; url && page < 20; page++) {
+      const j = await callJson(url, {}, 'Facebook');
+      (j.data || []).forEach(x => {
+        const acts = x.actions || [], lead = acts.find(t => t.action_type === 'lead');
+        const v = { spend: Number(x.spend) || 0, impressions: Number(x.impressions) || 0, clicks: Number(x.inline_link_clicks != null ? x.inline_link_clicks : x.clicks) || 0,
+          leads: lead ? Number(lead.value) || 0 : Math.max(0, ...acts.filter(t => /lead/i.test(t.action_type)).map(t => Number(t.value) || 0)) };
+        const camp = x.campaign_name || '(uden navn)', set = x.adset_name || '(uden navn)', ad = x.ad_name || '(uden navn)';
+        for (const [store, key, base] of [[ads, camp + '|' + set + '|' + ad, { campaign: camp, kind: 'ad', group: set, name: ad }], [groups, camp + '|' + set, { campaign: camp, kind: 'group', gtype: 'Annoncesæt', group: set, name: set }]]) {
+          const o = store[key] || (store[key] = Object.assign(base, { spend: 0, impressions: 0, clicks: 0, leads: 0 }));
+          o.spend += v.spend; o.impressions += v.impressions; o.clicks += v.clicks; o.leads += v.leads;
+        }
+      });
+      url = j.paging && j.paging.next ? j.paging.next : null;
+    }
+    return { rows: Object.values(groups).concat(Object.values(ads)), warn: [] };
+  }
+  async function partsFor(co, channel, from, to, c) {
+    const key = co.id + '|' + channel + '|' + from + '|' + to, hit = partsCache.get(key);
+    if (hit && Date.now() - hit.t < 15 * 60000) return hit.v;
+    let v;
+    if (channel === 'google_ads') { if (!co.gads_customer) throw new Error('Der er ikke valgt en Google Ads-konto for ' + co.short); v = await partsGads(co, from, to, c, await googleToken(c)); }
+    else if (channel === 'facebook_ads') { if (!co.meta_account) throw new Error('Der er ikke valgt en Facebook-annoncekonto for ' + co.short); v = await partsMeta(co, from, to, c); }
+    else throw new Error('Kanalen har ingen niveauer under kampagnen');
+    v.rows.forEach(r => { r.spend = r2(r.spend); r.leads = Math.round(r.leads * 10) / 10; });
+    if (partsCache.size > 60) partsCache.clear();
+    partsCache.set(key, { t: Date.now(), v });
+    return v;
+  }
+  app.get('/api/mkt/parts', auth, access, asyncRoute(async (req, res) => {
+    const from = String(req.query.from || ''), to = String(req.query.to || ''), channel = String(req.query.channel || '');
+    if (!DAY_RE.test(from) || !DAY_RE.test(to) || from > to || dayDiff(from, to) > 730) return res.status(400).json({ error: 'Ugyldig periode' });
+    const co = await pgOne('SELECT * FROM mkt_companies WHERE id=$1', [parseInt(req.query.company_id, 10) || 0]);
+    if (!co) return res.status(404).json({ error: 'Virksomheden findes ikke' });
+    try { const v = await partsFor(co, channel, from, to, await getConn()); res.json({ rows: v.rows, warnings: v.warn }); }
+    catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 400) }); }
+  }));
+
+  // Daglig analyse: de sidste 30 dage mod de 30 før. Regler, ingen gætterier: hvert punkt siger hvad, hvorfor og hvad der bør gøres.
+  const kr0 = v => Math.round(v).toLocaleString('da-DK') + ' kr';
+  const cphToday = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+  const CH_NAME = k => (CHANNELS.find(x => x.key === k) || { label: k }).label;
+  function analyzeCompany(co, cur, prev, parts) {
+    const actions = [], best = [], worst = [], notes = [];
+    const byCh = {}, pByCh = {}, pBy = {};
+    const sum = (o, r) => { o.spend += r.spend; o.clicks += r.clicks; o.impressions += r.impressions; o.leads += r.leads; return o; };
+    const z = () => ({ spend: 0, clicks: 0, impressions: 0, leads: 0 });
+    cur.forEach(r => { (byCh[r.channel] = byCh[r.channel] || { tot: z(), rows: [] }); sum(byCh[r.channel].tot, r); byCh[r.channel].rows.push(r); });
+    prev.forEach(r => { sum(pByCh[r.channel] = pByCh[r.channel] || z(), r); pBy[r.channel + '|' + r.campaign] = r; });
+    const add = (level, channel, campaign, title, why, todo, weight) => actions.push({ level, channel, campaign: campaign || null, title, why, todo, w: weight || 0 });
+    Object.keys(byCh).forEach(ch => {
+      const C = byCh[ch], T = C.tot, P = pByCh[ch] || z(), name = CH_NAME(ch), cpl = T.leads ? T.spend / T.leads : null, ctr = T.impressions ? T.clicks / T.impressions : null;
+      let broken = false;
+      if (T.spend >= 1000 && T.clicks >= 100 && T.leads < 1 && P.leads >= 5) {
+        broken = true;
+        add('high', ch, null, name + ' måler ingen leads', 'Der er brugt ' + kr0(T.spend) + ' og kommet ' + Math.round(T.clicks).toLocaleString('da-DK') + ' klik de sidste 30 dage uden et eneste lead. I de 30 dage før blev der målt ' + Math.round(P.leads) + ' leads.',
+          'Få tjekket konverteringssporingen, før kampagnerne vurderes. Pris pr. lead kan ikke bruges, så længe der ikke måles leads.', T.spend);
+        notes.push(name + ' er ikke med i bedst og dårligst, fordi der ikke måles leads lige nu.');
+      } else if (T.leads >= 1 && P.leads >= 8 && T.leads < P.leads * 0.4 && T.spend >= P.spend * 0.7) {
+        add('med', ch, null, 'Leads fra ' + name + ' er faldet kraftigt', Math.round(T.leads) + ' leads de sidste 30 dage mod ' + Math.round(P.leads) + ' i de 30 dage før, selv om forbruget er næsten det samme (' + kr0(T.spend) + ' mod ' + kr0(P.spend) + ').',
+          'Tjek først, om sporingen stadig tæller alle leads. Hvis den gør, så se på, hvilke kampagner der er faldet.', T.spend);
+      }
+      if (broken || T.leads < 3) return;
+      const rows = C.rows.map(r => Object.assign({}, r, { cpl: r.leads >= 1 ? r.spend / r.leads : null, ctr: r.impressions ? r.clicks / r.impressions : null, share: T.spend ? r.spend / T.spend : 0 }));
+      const good = rows.filter(r => r.leads >= 2 && r.cpl != null).sort((a, b) => a.cpl - b.cpl);
+      const topName = good.length ? good[0].campaign : null;
+      rows.forEach(r => {
+        const q = pBy[ch + '|' + r.campaign];
+        if (r.leads < 1 && r.spend >= Math.max(500, cpl * 2)) add('med', ch, r.campaign, '"' + r.campaign + '" bruger penge uden leads', kr0(r.spend) + ' og ' + Math.round(r.clicks) + ' klik de sidste 30 dage uden et lead. Kanalens snit er ' + kr0(cpl) + ' pr. lead.',
+          'Sæt den på pause, eller stram målretningen' + (topName && topName !== r.campaign ? ', og flyt budgettet til "' + topName + '"' : '') + '.', r.spend);
+        else if (r.leads >= 3 && r.cpl > cpl * 1.5) add('med', ch, r.campaign, '"' + r.campaign + '" er dyr', 'Et lead koster ' + kr0(r.cpl) + ', og kanalens snit er ' + kr0(cpl) + '.',
+          (ch === 'google_ads' ? 'Ryd op i søgeordene og sænk budgettet' : 'Skift målgruppe eller annoncer og sænk budgettet') + (topName && topName !== r.campaign ? ', og flyt pengene til "' + topName + '"' : '') + '.', r.spend);
+        else if (r.leads >= 3 && r.cpl < cpl * 0.7 && r.share < 0.6 && rows.length > 1) add('low', ch, r.campaign, '"' + r.campaign + '" giver de billigste leads', 'Et lead koster ' + kr0(r.cpl) + ' mod kanalens snit på ' + kr0(cpl) + ', men kampagnen får kun ' + Math.round(r.share * 100) + ' % af budgettet.',
+          'Giv den mere budget, og se om prisen holder.', r.spend);
+        if (q && q.leads >= 3 && r.leads >= 3 && r.cpl > (q.spend / q.leads) * 1.4) add('med', ch, r.campaign, 'Leadprisen stiger på "' + r.campaign + '"', kr0(r.cpl) + ' pr. lead de sidste 30 dage mod ' + kr0(q.spend / q.leads) + ' i de 30 dage før.',
+          (ch === 'google_ads' ? 'Se på, om konkurrencen på søgeordene er steget, og om der er kommet dyre søgeord uden leads til.' : 'Se på, om annoncerne er slidt op, og prøv nye billeder eller en ny målgruppe.'), r.spend);
+      });
+      good.slice(0, 3).forEach(r => { const why = ['Billigste lead på ' + name + ': ' + kr0(r.cpl) + (good.length > 1 || rows.length > 1 ? ' mod snittet på ' + kr0(cpl) : ''), Math.round(r.leads) + ' leads for ' + kr0(r.spend)];
+        if (ctr && r.ctr && r.ctr > ctr * 1.3) why.push('klikraten er ' + (r.ctr * 100).toFixed(1).replace('.', ',') + ' % mod ' + (ctr * 100).toFixed(1).replace('.', ',') + ' % i snit');
+        best.push({ channel: ch, campaign: r.campaign, cpl: r.cpl, leads: r.leads, spend: r.spend, why: why.join(', ') + '.' }); });
+      rows.filter(r => r.spend >= 200 && (r.leads < 1 || (r.leads >= 2 && r.cpl > cpl * 1.25))).sort((a, b) => (b.leads < 1 ? b.spend * 3 : b.cpl) - (a.leads < 1 ? a.spend * 3 : a.cpl)).slice(0, 3).forEach(r =>
+        worst.push({ channel: ch, campaign: r.campaign, cpl: r.cpl, leads: r.leads, spend: r.spend, why: r.leads < 1 ? kr0(r.spend) + ' brugt uden et lead.' : 'Dyreste lead på ' + name + ': ' + kr0(r.cpl) + ' mod snittet på ' + kr0(cpl) + '.' }));
+      // Niveauerne under kampagnen: annoncesæt / annoncegrupper, annoncer og søgeord
+      const P2 = (parts[ch] && parts[ch].rows) || [];
+      rows.filter(r => r.leads >= 3).forEach(r => {
+        const g = P2.filter(x => x.campaign === r.campaign && x.kind === 'group'), gt = g.length ? g[0].gtype.toLowerCase() : '';
+        if (g.length >= 2) { const bestG = g.filter(x => x.leads >= 1).sort((a, b) => a.spend / a.leads - b.spend / b.leads)[0];
+          g.filter(x => x.leads < 1 && x.spend >= Math.max(300, r.spend * 0.25)).forEach(x => add('med', ch, r.campaign, (gt === 'annoncesæt' ? 'Annoncesættet' : gt === 'aktivgruppe' ? 'Aktivgruppen' : 'Annoncegruppen') + ' "' + x.name + '" giver ingen leads',
+            'Det har brugt ' + kr0(x.spend) + ' i kampagnen "' + r.campaign + '" uden et lead.', 'Sluk det' + (bestG ? ', og lad budgettet gå til "' + bestG.name + '"' : '') + '.', x.spend)); }
+        const ads = P2.filter(x => x.campaign === r.campaign && x.kind === 'ad');
+        const byG = {}; ads.forEach(x => (byG[x.group] = byG[x.group] || []).push(x));
+        Object.keys(byG).forEach(gn => { const L = byG[gn]; if (L.length < 2 || !L.some(x => x.leads >= 1)) return;
+          L.filter(x => x.leads < 1 && x.spend >= Math.max(250, cpl * 1.5)).forEach(x => add('low', ch, r.campaign, 'Annoncen "' + x.name.slice(0, 60) + '" giver ingen leads', kr0(x.spend) + ' brugt i "' + gn + '" uden et lead, mens andre annoncer samme sted giver leads.', 'Sluk annoncen, eller skift billede og tekst.', x.spend)); });
+      });
+      P2.filter(x => x.kind === 'keyword' && x.leads < 1 && x.spend >= Math.max(250, cpl * 1.5)).sort((a, b) => b.spend - a.spend).slice(0, 3).forEach(x =>
+        add('low', ch, x.campaign, 'Søgeordet "' + x.name + '" koster uden at give leads', kr0(x.spend) + ' og ' + Math.round(x.clicks) + ' klik de sidste 30 dage uden et lead.', 'Sæt søgeordet på pause, eller gør det mere præcist.', x.spend));
+    });
+    const rank = { high: 0, med: 1, low: 2 };
+    actions.sort((a, b) => rank[a.level] - rank[b.level] || b.w - a.w);
+    best.sort((a, b) => a.cpl - b.cpl); worst.sort((a, b) => (b.leads < 1 ? 1 : 0) - (a.leads < 1 ? 1 : 0) || b.spend - a.spend);
+    return { actions: actions.slice(0, 8).map(a => { delete a.w; return a; }), best: best.slice(0, 3), worst: worst.slice(0, 3), notes };
+  }
+  let analyzing = null;
+  async function runAnalysis() {
+    if (analyzing) return analyzing;
+    analyzing = (async () => {
+      const to = addDays(cphToday(), -1), from = addDays(to, -29), pTo = addDays(from, -1), pFrom = addDays(pTo, -29);
+      const rows = (await pool.query(`SELECT company_id, channel, campaign, (day >= $2)::boolean AS cur, SUM(COALESCE(spend,0))::float AS spend, SUM(COALESCE(clicks,0))::float AS clicks,
+        SUM(COALESCE(impressions,0))::float AS impressions, SUM(COALESCE(leads,0))::float AS leads FROM mkt_daily
+        WHERE day >= $1 AND day <= $3 AND campaign <> '' AND channel IN ('google_ads','facebook_ads') GROUP BY 1,2,3,4`, [pFrom, from, to])).rows;
+      const cos = (await pool.query('SELECT * FROM mkt_companies ORDER BY position, id')).rows, c = await getConn(), out = { from, to, companies: {}, errors: [] };
+      for (const co of cos) {
+        const cur = rows.filter(r => r.company_id === co.id && r.cur), prev = rows.filter(r => r.company_id === co.id && !r.cur);
+        if (!cur.length) continue;
+        const parts = {};
+        for (const ch of ['google_ads', 'facebook_ads']) {
+          if (!cur.some(r => r.channel === ch) || !(ch === 'google_ads' ? co.gads_customer : co.meta_account)) continue;
+          try { parts[ch] = await partsFor(co, ch, from, to, c); (parts[ch].warn || []).forEach(w => out.errors.push(co.short + ', ' + w)); }
+          catch (e) { out.errors.push(co.short + ', ' + CH_NAME(ch) + ': ' + String(e.message || e).slice(0, 220)); }
+        }
+        out.companies[co.id] = analyzeCompany(co, cur, prev, parts);
+      }
+      await pool.query('UPDATE mkt_connection SET analysis=$1, analysis_at=NOW() WHERE id=1', [JSON.stringify(out)]);
+      return out;
+    })();
+    try { return await analyzing; } finally { analyzing = null; }
+  }
+  app.get('/api/mkt/analysis', auth, access, asyncRoute(async (req, res) => {
+    let c = await getConn();
+    const stale = !c || !c.analysis_at || new Date(c.analysis_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) !== cphToday();
+    if (stale) { try { await runAnalysis(); c = await getConn(); } catch (e) { console.error('Marketing-analyse:', e.message); } }
+    const a = (c && c.analysis) || { companies: {}, errors: [] }, caps = await userCaps(req);
+    res.json({ at: c ? c.analysis_at : null, from: a.from || null, to: a.to || null, companies: a.companies || {}, errors: caps.admin ? (a.errors || []) : [] });
+  }));
+
   let syncing = false;
   async function syncAll(months) {
     if (syncing) return { skipped: true };
@@ -627,7 +796,9 @@ module.exports = function (app, d) {
   }
   function startJobs(cron) {
     // Hver nat kl. 04:40 dansk tid: denne og forrige måned (sene konverteringer kommer med).
-    cron.schedule('40 4 * * *', () => { const m = curMonth(); syncAll(monthsBack(m, 2)).catch(e => console.error('Marketing-synk:', e.message)); }, { timezone: 'Europe/Copenhagen' });
+    cron.schedule('40 4 * * *', () => { const m = curMonth(); syncAll(monthsBack(m, 2)).catch(e => console.error('Marketing-synk:', e.message)).then(() => runAnalysis()).catch(e => console.error('Marketing-analyse:', e.message)); }, { timezone: 'Europe/Copenhagen' });
+    // Dagens analyse lige efter opstart, hvis den ikke er lavet i dag (så den også findes efter en udgivelse).
+    setTimeout(async () => { try { const c = await getConn(); if (!c || (!c.google_refresh_enc && !c.meta_token_enc)) return; if (c.analysis_at && new Date(c.analysis_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) === cphToday()) return; await runAnalysis(); } catch (e) { console.error('Marketing-analyse:', e.message); } }, 90000);
     // Første gang efter v3.37.0: hent dagstal 12 måneder tilbage, så uger og frie datointervaller har noget at vise.
     setTimeout(async () => {
       try {
