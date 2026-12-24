@@ -228,7 +228,7 @@ module.exports = function (app, d) {
       companies.forEach(c => { c.margin_pct = null; });
     }
     const cn = await getConn().catch(() => null);
-    const linked = { google: !!(cn && cn.google_refresh_enc), gads: !!(cn && cn.gads_dev_token_enc), meta: !!(cn && cn.meta_token_enc), last_sync_at: cn ? cn.last_sync_at : null };
+    const linked = { google: !!(cn && cn.google_refresh_enc), gads: !!(cn && Array.isArray(cn.last_result) && cn.last_result.some(r => r.source === 'Google Ads' && r.ok)), meta: !!(cn && cn.meta_token_enc), last_sync_at: cn ? cn.last_sync_at : null };
     res.json({ month, months, caps, linked, channels: CHANNELS, companies, stats, crm: { company_id: crmCo ? crmCo.id : null, channels: crm.channels, campaigns: crm.campaigns, tracking_since: first && first.t ? String(first.t).slice(0, 10) : null }, notes });
   }));
 
@@ -383,7 +383,7 @@ module.exports = function (app, d) {
       const e0 = Array.isArray(j) ? (j[0] && j[0].error) : (j && j.error);
       let msg = (e0 && (e0.message || e0.error_user_msg)) || (typeof e0 === 'string' ? e0 : '') || txt.slice(0, 200) || ('HTTP ' + r.status);
       const det = e0 && e0.details && e0.details[0] && e0.details[0].errors && e0.details[0].errors[0];
-      if (det && det.message) msg = det.message;
+      if (det && det.message) { const code = det.errorCode && Object.values(det.errorCode)[0]; msg = det.message + (code ? ' [' + code + ']' : ''); }
       throw new Error(what + ': ' + String(msg).slice(0, 300));
     }
     return j;
@@ -427,15 +427,21 @@ module.exports = function (app, d) {
     return Math.round(row.clicks || 0) + ' klik fra Google-søgning';
   }
   function gadsHeaders(c, token) {
-    const h = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'developer-token': dec(c.gads_dev_token_enc) };
+    // Siden sept. 2026 styres adgangsniveauet af Google Cloud-projektet; developer token er valgfrit og sendes kun, hvis der er gemt et.
+    const h = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+    if (c.gads_dev_token_enc) h['developer-token'] = dec(c.gads_dev_token_enc);
     if (digits(c.gads_login_customer)) h['login-customer-id'] = digits(c.gads_login_customer);
     return h;
   }
   async function syncGads(co, month, token, c) {
-    if (!c.gads_dev_token_enc) throw new Error('Google Ads: developer token mangler');
     const r = monthRange(month);
     const q = "SELECT campaign.name, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date BETWEEN '" + r.start + "' AND '" + r.end + "' AND metrics.impressions > 0";
-    const j = await callJson('https://googleads.googleapis.com/' + GADS_VERSION + '/customers/' + digits(co.gads_customer) + '/googleAds:searchStream', { method: 'POST', headers: gadsHeaders(c, token), body: JSON.stringify({ query: q }) }, 'Google Ads');
+    let j;
+    try { j = await callJson('https://googleads.googleapis.com/' + GADS_VERSION + '/customers/' + digits(co.gads_customer) + '/googleAds:searchStream', { method: 'POST', headers: gadsHeaders(c, token), body: JSON.stringify({ query: q }) }, 'Google Ads'); }
+    catch (e) {
+      if (/CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION|DEVELOPER_TOKEN_NOT_APPROVED|ACTION_NOT_PERMITTED/.test(String(e.message))) throw new Error('Google Ads: programmets Google Cloud-projekt er ikke godkendt til rigtige konti endnu. Der skal søges om Explorer-adgang under Google Ads API i Google Cloud. (' + String(e.message).slice(0, 160) + ')');
+      throw e;
+    }
     const by = {};
     (Array.isArray(j) ? j : [j]).forEach(chunk => (chunk.results || []).forEach(x => {
       const name = (x.campaign && x.campaign.name) || '(uden navn)', m = x.metrics || {}, a = by[name] || (by[name] = { spend: 0, impressions: 0, clicks: 0, leads: 0 });
@@ -538,8 +544,8 @@ module.exports = function (app, d) {
       try { const j = await callJson('https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200', H, 'Google Analytics');
         (j.accountSummaries || []).forEach(a => (a.propertySummaries || []).forEach(p => out.properties.push({ id: digits(p.property), name: p.displayName + ' (' + a.displayName + ')' }))); } catch (e) { out.errors.push(e.message); }
       try { const j = await callJson('https://www.googleapis.com/webmasters/v3/sites', H, 'Search Console'); (j.siteEntry || []).forEach(s => out.sites.push({ id: s.siteUrl, name: s.siteUrl })); } catch (e) { out.errors.push(e.message); }
-      if (c.gads_dev_token_enc) { try { const j = await callJson('https://googleads.googleapis.com/' + GADS_VERSION + '/customers:listAccessibleCustomers', { headers: gadsHeaders(c, token) }, 'Google Ads');
-        (j.resourceNames || []).forEach(n => out.customers.push({ id: digits(n), name: digits(n) })); } catch (e) { out.errors.push(e.message); } }
+      try { const j = await callJson('https://googleads.googleapis.com/' + GADS_VERSION + '/customers:listAccessibleCustomers', { headers: gadsHeaders(c, token) }, 'Google Ads');
+        (j.resourceNames || []).forEach(n => out.customers.push({ id: digits(n), name: digits(n) })); } catch (e) { out.errors.push(e.message); }
     }
     if (c.meta_token_enc) { try { const j = await callJson('https://graph.facebook.com/' + META_VERSION + '/me/adaccounts?' + new URLSearchParams({ fields: 'name,account_id', limit: '200', access_token: dec(c.meta_token_enc) }), {}, 'Facebook');
       (j.data || []).forEach(a => out.adaccounts.push({ id: a.account_id, name: a.name + ' (' + a.account_id + ')' })); } catch (e) { out.errors.push(e.message); } }
