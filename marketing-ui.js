@@ -972,6 +972,10 @@ function render(){
   if(newPage()&&!S.data.period){h.innerHTML='<div class="mk"><div class="mk-card"><div class="mk-empty">Henter tal…</div></div></div>';return;}
   var v=S.page==='mkt-kamp'?vCamp():S.page==='mkt-rapport'?vRep():S.page==='mkt-setup'?vSetup():vDash();
   h.innerHTML='<div class="mk">'+v+'</div>';
+  // Datovælgeren må aldrig stikke ud over filterbåndet (knappen kan stå både til højre og, efter linjeskift, til venstre)
+  var dp=h.querySelector('.mk-dp'),bx=dp&&dp.closest('.mk-nf');
+  if(dp&&bx){var r=dp.getBoundingClientRect(),b=bx.getBoundingClientRect();
+    if(r.left<b.left){dp.style.right='auto';dp.style.left='0';r=dp.getBoundingClientRect();if(r.right>b.right)dp.style.left=(b.right-r.right)+'px';}}
 }
 async function load(){
   try{S.err=null;if(newPage()&&!S.range){var r0=preset('last7');S.range={from:r0.from,to:r0.to,preset:'last7'};}
