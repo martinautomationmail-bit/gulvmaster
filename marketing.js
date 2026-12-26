@@ -186,7 +186,11 @@ module.exports = function (app, d) {
              l.gclid, l.gbraid, l.wbraid, l.fbclid, l.utm_source, l.utm_medium,
              COALESCE(s.is_won, 0) AS is_won, COALESCE(s.name, ls.name) AS stage,
              COALESCE(q.sent, 0)::int AS quotes, COALESCE(q.won, 0)::int AS qwon, COALESCE(q.revenue, 0)::float AS revenue,
-             COALESCE(q.offered, 0)::float AS offered, q.numbers
+             COALESCE(q.offered, 0)::float AS offered, q.numbers,
+             (l.lost_at IS NOT NULL) AS lost,
+             (SELECT v.value FROM crm_custom_field_values v JOIN crm_custom_fields f ON f.id = v.field_id AND f.key = 'projekt_type' AND f.entity_type = v.entity_type
+               WHERE (v.entity_type = 'lead' AND v.entity_id = l.id) OR (v.entity_type = 'opportunity' AND v.entity_id = l.converted_opportunity_id)
+               ORDER BY (v.entity_type = 'lead') DESC LIMIT 1) AS ptype
       FROM crm_leads l
       LEFT JOIN crm_opportunities o ON o.id = l.converted_opportunity_id
       LEFT JOIN crm_stages s ON s.id = o.stage_id
@@ -205,6 +209,20 @@ module.exports = function (app, d) {
   // én dag ekstra i hver ende, og den danske dato afgør, hvad der tæller med.
   async function leadRows(fromDay, toDay) {
     return (await pool.query(LEAD_SQL, [addDays(fromDay, -1) + ' 00:00:00', addDays(toDay, 2) + ' 00:00:00'])).rows;
+  }
+  // v3.42.0 — filtre på leads til analysesiden: projekttype og hvor langt leadet er nået.
+  // Status: won = vundet, lost = tabt/afvist, quote = har fået tilbud (ikke afgjort), open = intet tilbud endnu.
+  function leadStatus(r) {
+    if (r.is_won || r.qwon > 0) return 'won';
+    if (r.lost || /tabt|afvist/i.test(String(r.stage || ''))) return 'lost';
+    return r.quotes > 0 ? 'quote' : 'open';
+  }
+  function leadFilter(q) {
+    const pt = clip(q.ptype, 80), st = ['open', 'quote', 'won', 'lost'].includes(String(q.lstatus || '')) ? String(q.lstatus) : '';
+    if (!pt && !st) return null;
+    const f = r => (!pt || (pt === '-' ? !r.ptype : String(r.ptype || '') === pt)) && (!st || leadStatus(r) === st);
+    f.ptype = pt || ''; f.lstatus = st;
+    return f;
   }
   // keysOf(dag) → de nøgler (måned, 'P', 'Q', søjle), leadet tæller under.
   function crmAgg(rows, keysOf) {
@@ -226,9 +244,10 @@ module.exports = function (app, d) {
   }
   // CRM-tal pr. måned og kanal for Gulv Master. Måneden er den, leadet kom ind
   // (dansk tid), så et lead fra december, der vindes i januar, tæller i december.
-  async function crmRows(months) {
+  async function crmRows(months, lf) {
     const mset = new Set(months);
-    const rows = await leadRows(months[0] + '-01', monthEnd(months[months.length - 1]));
+    let rows = await leadRows(months[0] + '-01', monthEnd(months[months.length - 1]));
+    if (lf) rows = rows.filter(lf);
     return crmAgg(rows, day => mset.has(day.slice(0, 7)) ? [day.slice(0, 7)] : []);
   }
   const DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -239,12 +258,15 @@ module.exports = function (app, d) {
   const MN3 = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
   // Et frit datointerval: P = perioden, Q = lige så mange dage lige før, og
   // søjler (dage, uger eller måneder) til diagrammet.
-  function periodOf(from, to) {
-    const len = dayDiff(from, to) + 1, prevTo = addDays(from, -1), prevFrom = addDays(prevTo, -(len - 1)), buckets = [];
+  function periodOf(from, to, cfrom, cto) {
+    const len = dayDiff(from, to) + 1, buckets = [];
+    let prevTo = addDays(from, -1), prevFrom = addDays(prevTo, -(len - 1)), custom = false;
+    // v3.42.0 — frit valgt sammenligningsperiode (skal ligge før perioden, højst to år lang).
+    if (DAY_RE.test(String(cfrom || '')) && DAY_RE.test(String(cto || '')) && cfrom <= cto && cto < from && dayDiff(cfrom, cto) < 731 && dayDiff(cfrom, to) < 1500) { prevFrom = cfrom; prevTo = cto; custom = true; }
     if (len <= 31) for (let d = from; d <= to; d = addDays(d, 1)) buckets.push({ key: 'B' + buckets.length, from: d, to: d, label: String(+d.slice(8)) + '.' + (len > 14 ? '' : ' ' + MN3[+d.slice(5, 7) - 1]) });
     else if (len <= 123) for (let d = from; d <= to;) { const dow = new Date(d + 'T00:00:00Z').getUTCDay() || 7; let e = addDays(d, 7 - dow); if (e > to) e = to; buckets.push({ key: 'B' + buckets.length, from: d, to: e, label: 'uge ' + isoWeek(d) }); d = addDays(e, 1); }
     else for (let d = from; d <= to;) { let e = monthEnd(d.slice(0, 7)); if (e > to) e = to; buckets.push({ key: 'B' + buckets.length, from: d, to: e, label: MN3[+d.slice(5, 7) - 1] }); d = addDays(e, 1); }
-    return { from, to, prevFrom, prevTo, days: len, buckets };
+    return { from, to, prevFrom, prevTo, days: len, prevDays: dayDiff(prevFrom, prevTo) + 1, customPrev: custom, buckets };
   }
   // Tal for et frit interval. Koblede kilder leverer dagstal (mkt_daily); tal,
   // der kun findes pr. måned (indtastede), fordeles ligeligt på månedens dage.
@@ -252,7 +274,7 @@ module.exports = function (app, d) {
     const out = {}, has = new Set(); let prorated = false;
     const put = (co, key, ch, camp, f, v) => { const k = co + '|' + key + '|' + ch + '|' + camp; const o = out[k] || (out[k] = { id: null, company_id: co, month: key, channel: ch, campaign: camp, status: '', note: null, origin: 'api' }); o[f] = (o[f] || 0) + v; };
     const daily = (await pool.query(`SELECT company_id, to_char(day,'YYYY-MM-DD') AS day, channel, campaign, spend::float, impressions::float, clicks::float, visits::float, leads::float
-      FROM mkt_daily WHERE day >= $1 AND day <= $2`, [P.prevFrom, P.to])).rows;
+      FROM mkt_daily WHERE (day >= $1 AND day <= $2) OR (day >= $3 AND day <= $4)`, [P.from, P.to, P.prevFrom, P.prevTo])).rows;
     for (const r of daily) {
       const key = r.day >= P.from ? 'P' : 'Q';
       for (const f of ['spend', 'impressions', 'clicks', 'visits', 'leads']) if (r[f] != null) { has.add(r.company_id + '|' + r.day.slice(0, 7) + '|' + r.channel + '|' + f); put(r.company_id, key, r.channel, r.campaign, f, r[f]); }
@@ -285,16 +307,18 @@ module.exports = function (app, d) {
     const stats = (await pool.query(`SELECT id, company_id, month, channel, campaign, spend::float, impressions::float, clicks::float, visits::float,
       leads::float, quotes::float, won::float, revenue::float, status, note, origin FROM mkt_stats WHERE month = ANY($1) ORDER BY month, channel, campaign`, [months])).rows;
     const crmCo = companies.find(c => c.is_crm);
-    const crm = crmCo ? await crmRows(months) : { channels: [], campaigns: [] };
+    const lf = leadFilter(req.query);
+    const crm = crmCo ? await crmRows(months, lf) : { channels: [], campaigns: [] };
     // v3.37.0 — frit interval (?from=&to=): samme form, men med nøglerne P (perioden), Q (perioden før) og B0… (diagrammets søjler).
     let period = null;
     const qf = String(req.query.from || ''), qt = String(req.query.to || '');
     if (DAY_RE.test(qf) && DAY_RE.test(qt) && qf <= qt && dayDiff(qf, qt) < 731) {
-      period = periodOf(qf, qt);
+      period = periodOf(qf, qt, req.query.cfrom, req.query.cto);
       const rs = await rangeStats(period); period.prorated = rs.prorated;
       rs.rows.forEach(r => stats.push(r));
       if (crmCo) {
-        const rows = await leadRows(period.prevFrom, period.to);
+        let rows = await leadRows(period.prevFrom, period.to);
+        if (lf) rows = rows.filter(lf);
         const agg = crmAgg(rows, day => {
           const keys = [];
           if (day >= period.from && day <= period.to) { keys.push('P'); const b = period.buckets.find(x => day >= x.from && day <= x.to); if (b) keys.push(b.key); }
@@ -314,7 +338,9 @@ module.exports = function (app, d) {
     }
     const cn = await getConn().catch(() => null);
     const linked = { google: !!(cn && cn.google_refresh_enc), gads: !!(cn && Array.isArray(cn.last_result) && cn.last_result.some(r => r.source === 'Google Ads' && r.ok)), meta: !!(cn && cn.meta_token_enc), last_sync_at: cn ? cn.last_sync_at : null };
-    res.json({ month, months, period, caps, linked, channels: CHANNELS, companies, stats, crm: { company_id: crmCo ? crmCo.id : null, channels: crm.channels, campaigns: crm.campaigns, tracking_since: first && first.t ? String(first.t).slice(0, 10) : null }, notes });
+    const ptf = crmCo ? await pgOne("SELECT options FROM crm_custom_fields WHERE entity_type = 'lead' AND key = 'projekt_type'") : null;
+    const filters = { ptypes: ptf && Array.isArray(ptf.options) ? ptf.options.map(String) : [], ptype: lf ? lf.ptype : '', lstatus: lf ? lf.lstatus : '' };
+    res.json({ month, months, period, caps, linked, filters, channels: CHANNELS, companies, stats, crm: { company_id: crmCo ? crmCo.id : null, channels: crm.channels, campaigns: crm.campaigns, tracking_since: first && first.t ? String(first.t).slice(0, 10) : null }, notes });
   }));
 
   // v3.37.0 — posterne bag et tal: leads, sendte tilbud og vundne sager i et datointerval (Gulv Master, fra CRM'et).
@@ -324,7 +350,8 @@ module.exports = function (app, d) {
     if (!caps.money) return res.status(403).json({ error: 'Listen med kunder kræver adgang til omsætning i Marketing.' });
     const from = String(req.query.from || ''), to = String(req.query.to || ''), kind = String(req.query.kind || 'leads'), ch = String(req.query.channel || '');
     if (!DAY_RE.test(from) || !DAY_RE.test(to) || from > to || dayDiff(from, to) > 731) return res.status(400).json({ error: 'Ugyldig periode' });
-    const rows = (await leadRows(from, to)).filter(r => r.day >= from && r.day <= to).map(r => {
+    const lf = leadFilter(req.query);
+    const rows = (await leadRows(from, to)).filter(r => r.day >= from && r.day <= to && (!lf || lf(r))).map(r => {
       const won = !!(r.is_won || r.qwon > 0);
       return { id: r.id, name: r.name, day: r.day, source: r.source || '', channel: channelOf(r), campaign: r.utm_campaign || '', stage: r.stage || '', quotes: r.quotes, won, revenue: r.revenue || 0, offered: r.offered || 0, numbers: r.numbers || [] };
     }).filter(r => (!ch || r.channel === ch) && (kind === 'quotes' ? (r.quotes > 0 || r.won) : kind === 'won' ? r.won : true));
