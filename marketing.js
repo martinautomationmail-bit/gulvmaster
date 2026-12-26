@@ -270,27 +270,29 @@ module.exports = function (app, d) {
   }
   // Tal for et frit interval. Koblede kilder leverer dagstal (mkt_daily); tal,
   // der kun findes pr. måned (indtastede), fordeles ligeligt på månedens dage.
-  async function rangeStats(P) {
+  async function rangeStats(P, series) {
+    // v3.43.0 — med series=1 lægges tallene også ud pr. søjle (B0…), så grafen på Dashboard kan tegne annoncekroner og målte leads dag for dag.
+    const B = series ? P.buckets : [];
     const out = {}, has = new Set(); let prorated = false;
     const put = (co, key, ch, camp, f, v) => { const k = co + '|' + key + '|' + ch + '|' + camp; const o = out[k] || (out[k] = { id: null, company_id: co, month: key, channel: ch, campaign: camp, status: '', note: null, origin: 'api' }); o[f] = (o[f] || 0) + v; };
     const daily = (await pool.query(`SELECT company_id, to_char(day,'YYYY-MM-DD') AS day, channel, campaign, spend::float, impressions::float, clicks::float, visits::float, leads::float
       FROM mkt_daily WHERE (day >= $1 AND day <= $2) OR (day >= $3 AND day <= $4)`, [P.from, P.to, P.prevFrom, P.prevTo])).rows;
     for (const r of daily) {
-      const key = r.day >= P.from ? 'P' : 'Q';
-      for (const f of ['spend', 'impressions', 'clicks', 'visits', 'leads']) if (r[f] != null) { has.add(r.company_id + '|' + r.day.slice(0, 7) + '|' + r.channel + '|' + f); put(r.company_id, key, r.channel, r.campaign, f, r[f]); }
+      const inP = r.day >= P.from && r.day <= P.to, key = inP ? 'P' : 'Q', bk = inP && B.length ? B.find(x => r.day >= x.from && r.day <= x.to) : null;
+      for (const f of ['spend', 'impressions', 'clicks', 'visits', 'leads']) if (r[f] != null) { has.add(r.company_id + '|' + r.day.slice(0, 7) + '|' + r.channel + '|' + f); put(r.company_id, key, r.channel, r.campaign, f, r[f]); if (bk) put(r.company_id, bk.key, r.channel, r.campaign, f, r[f]); }
     }
     const months = []; for (let m = P.prevFrom.slice(0, 7); m <= P.to.slice(0, 7); m = nextMonth(m)) months.push(m);
     const monthly = (await pool.query(`SELECT company_id, month, channel, campaign, spend::float, impressions::float, clicks::float, visits::float,
       leads::float, quotes::float, won::float, revenue::float, status, note, origin FROM mkt_stats WHERE month = ANY($1)`, [months])).rows;
     for (const r of monthly) {
-      for (const [key, a, b] of [['P', P.from, P.to], ['Q', P.prevFrom, P.prevTo]]) {
+      for (const [key, a, b] of [['P', P.from, P.to], ['Q', P.prevFrom, P.prevTo]].concat(B.map(x => [x.key, x.from, x.to]))) {
         const ms = r.month + '-01', me = monthEnd(r.month), s0 = a > ms ? a : ms, e0 = b < me ? b : me;
         if (s0 > e0) continue;
         const frac = (dayDiff(s0, e0) + 1) / (dayDiff(ms, me) + 1);
         for (const f of ['spend', 'impressions', 'clicks', 'visits', 'leads', 'quotes', 'won', 'revenue']) {
           if (r[f] == null) continue;
           if (has.has(r.company_id + '|' + r.month + '|' + r.channel + '|' + f)) continue; // dagstallene dækker det felt
-          put(r.company_id, key, r.channel, r.campaign, f, r[f] * frac); if (frac < 1 && r[f]) prorated = true;
+          put(r.company_id, key, r.channel, r.campaign, f, r[f] * frac); if (frac < 1 && r[f] && (key === 'P' || key === 'Q')) prorated = true;
         }
         if (key === 'P' && (r.status || r.note)) { const o = out[r.company_id + '|P|' + r.channel + '|' + r.campaign]; if (o) { o.status = r.status || o.status; o.note = r.note || o.note; } }
       }
@@ -314,7 +316,7 @@ module.exports = function (app, d) {
     const qf = String(req.query.from || ''), qt = String(req.query.to || '');
     if (DAY_RE.test(qf) && DAY_RE.test(qt) && qf <= qt && dayDiff(qf, qt) < 731) {
       period = periodOf(qf, qt, req.query.cfrom, req.query.cto);
-      const rs = await rangeStats(period); period.prorated = rs.prorated;
+      const rs = await rangeStats(period, req.query.series === '1'); period.prorated = rs.prorated;
       rs.rows.forEach(r => stats.push(r));
       if (crmCo) {
         let rows = await leadRows(period.prevFrom, period.to);
@@ -692,6 +694,61 @@ module.exports = function (app, d) {
     const co = await pgOne('SELECT * FROM mkt_companies WHERE id=$1', [parseInt(req.query.company_id, 10) || 0]);
     if (!co) return res.status(404).json({ error: 'Virksomheden findes ikke' });
     try { const v = await partsFor(co, channel, from, to, await getConn()); res.json({ rows: v.rows, warnings: v.warn }); }
+    catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 400) }); }
+  }));
+
+  // v3.43.0 — Report: hvad sker der på hjemmesiden for en kanal (Google Analytics, hentes direkte, gemmes ikke).
+  const siteCache = new Map();
+  const GA_PAID = 'paid|cross-network|display', GA_FB = 'paid social';
+  function gaChannelFilter(channel) {
+    const re = v => ({ filter: { fieldName: 'sessionDefaultChannelGroup', stringFilter: { matchType: 'PARTIAL_REGEXP', value: v, caseSensitive: false } } });
+    if (channel === 'facebook_ads') return [re(GA_FB)];
+    if (channel === 'google_ads') return [re(GA_PAID), { notExpression: re(GA_FB) }];
+    if (channel === 'organic') return [{ notExpression: re(GA_PAID) }];
+    return [];
+  }
+  async function siteFor(co, channel, device, from, to, c) {
+    const key = [co.id, channel, device, from, to].join('|'), hit = siteCache.get(key);
+    if (hit && Date.now() - hit.t < 15 * 60000) return hit.v;
+    const token = await googleToken(c), url = 'https://analyticsdata.googleapis.com/v1beta/properties/' + digits(co.ga4_property) + ':runReport';
+    const ex = gaChannelFilter(channel);
+    if (device === 'mobile' || device === 'desktop') ex.push({ filter: { fieldName: 'deviceCategory', stringFilter: { matchType: 'EXACT', value: device } } });
+    const run = (body, what) => callJson(url, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, what);
+    const filt = list => list.length ? { dimensionFilter: { andGroup: { expressions: list } } } : {};
+    const len = dayDiff(from, to) + 1, pTo = addDays(from, -1), pFrom = addDays(pTo, -(len - 1));
+    const tot = await run(Object.assign({ dateRanges: [{ startDate: from, endDate: to, name: 'cur' }, { startDate: pFrom, endDate: pTo, name: 'prev' }],
+      metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }, { name: 'userEngagementDuration' }] }, filt(ex)), 'Google Analytics');
+    const pick = name => { const o = { sessions: 0, engaged: 0, seconds: 0 }; (tot.rows || []).forEach(r => { const dn = (r.dimensionValues || []).map(d => d.value); if (dn.length && dn[dn.length - 1] !== name) return; if (!dn.length && name !== 'cur') return;
+      o.sessions += Number(r.metricValues[0].value) || 0; o.engaged += Number(r.metricValues[1].value) || 0; o.seconds += Number(r.metricValues[2].value) || 0; }); return o; };
+    const v = { cur: pick('cur'), prev: pick('prev'), pages: [], devices: [], warn: [] };
+    const pg = await run(Object.assign({ dateRanges: [{ startDate: from, endDate: to }], dimensions: [{ name: 'landingPage' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }],
+      orderBys: [{ metric: { metricName: 'sessions' }, desc: true }], limit: 25 }, filt(ex)), 'Google Analytics');
+    const pages = {}; (pg.rows || []).forEach(r => { const k = clip(r.dimensionValues[0].value || '(ukendt)', 200); pages[k] = { page: k, sessions: Number(r.metricValues[0].value) || 0, engaged: Number(r.metricValues[1].value) || 0, forms: null }; });
+    try {
+      const fm = await run(Object.assign({ dateRanges: [{ startDate: from, endDate: to }], dimensions: [{ name: 'landingPage' }], metrics: [{ name: 'eventCount' }], limit: 200 },
+        filt(ex.concat([{ filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: 'Form' } } }]))), 'Google Analytics');
+      Object.values(pages).forEach(x => { x.forms = 0; });
+      (fm.rows || []).forEach(r => { const k = clip(r.dimensionValues[0].value || '(ukendt)', 200); if (pages[k]) pages[k].forms += Number(r.metricValues[0].value) || 0; });
+    } catch (e) { v.warn.push('Formularer pr. side kunne ikke hentes: ' + String(e.message || e).slice(0, 160)); }
+    v.pages = Object.values(pages);
+    try {
+      const dv = await run(Object.assign({ dateRanges: [{ startDate: from, endDate: to }], dimensions: [{ name: 'deviceCategory' }], metrics: [{ name: 'sessions' }] }, filt(gaChannelFilter(channel))), 'Google Analytics');
+      v.devices = (dv.rows || []).map(r => ({ device: r.dimensionValues[0].value, sessions: Number(r.metricValues[0].value) || 0 }));
+    } catch (e) { /* enhedsfordelingen er kun pynt */ }
+    if (siteCache.size > 80) siteCache.clear();
+    siteCache.set(key, { t: Date.now(), v });
+    return v;
+  }
+  app.get('/api/mkt/site', auth, access, asyncRoute(async (req, res) => {
+    const from = String(req.query.from || ''), to = String(req.query.to || ''), channel = String(req.query.channel || ''), device = String(req.query.device || '');
+    if (!DAY_RE.test(from) || !DAY_RE.test(to) || from > to || dayDiff(from, to) > 730) return res.status(400).json({ error: 'Ugyldig periode' });
+    if (channel && !['google_ads', 'facebook_ads', 'organic'].includes(channel)) return res.json({ none: true, reason: 'Google Analytics kan kun dele besøg op på Google Ads, Facebook Ads og Hjemmeside.' });
+    const co = await pgOne('SELECT * FROM mkt_companies WHERE id=$1', [parseInt(req.query.company_id, 10) || 0]);
+    if (!co) return res.status(404).json({ error: 'Virksomheden findes ikke' });
+    if (!digits(co.ga4_property)) return res.json({ none: true, reason: 'Der er ikke valgt en Google Analytics-ejendom for ' + co.short + ' under Opsætning.' });
+    const c = await getConn();
+    if (!c || !c.google_refresh_enc) return res.json({ none: true, reason: 'Google er ikke forbundet under Opsætning.' });
+    try { res.json(await siteFor(co, channel, device, from, to, c)); }
     catch (e) { res.status(502).json({ error: String(e.message || e).slice(0, 400) }); }
   }));
 
