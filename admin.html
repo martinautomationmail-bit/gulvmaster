@@ -7273,7 +7273,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.40.0 · 2026-12-24</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.40.1 · 2026-12-26</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -10971,7 +10971,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     <div class="form-group"><label class="form-label">Adresse</label><input id="crmc-address" class="input"></div>
     <div class="form-group"><label class="form-label">Noter <span class="opt-tag">valgfrit</span></label><textarea id="crmc-notes" class="input" rows="4" style="resize:vertical"></textarea></div>
     <div id="crmc-lead-fields">
-      <div class="hint" style="margin:2px 0 8px" id="crmc-lead-fields-hint">En ny kunde opretter automatisk et lead eller en opportunity i den valgte pipeline — udfyld hvor kunden kommer fra og hvilken slags opgave det drejer sig om.</div>
+      <div class="hint" style="margin:2px 0 8px" id="crmc-lead-fields-hint">En ny kunde opretter automatisk et lead eller en opportunity i den valgte pipeline — udfyld hvor kunden kommer fra og hvilken slags opgave det drejer sig om. Velkomst-sms sendes kun, hvis den valgte stage har sms slået til.</div>
       <!-- RUNDE K (fortsat, sep. 2026, Martins ønske) — "ved oprettelse af en ny kunde kan
            man vælge pipeline der kan man pt kun vælge Lead, gør det også muligt at vælge
            den anden sale pipline. måske er kunden ikke et lead længere": Pipeline-vælgeren
@@ -33446,8 +33446,11 @@ function crmcSelectedPipelineType(){
 // definitioner Martin kan redigere hver for sig under ⚙️ Indstillinger).
 function crmcOnPipelineChange(){
   crmcFillStages();
-  var isOpp=crmcSelectedPipelineType()==='opportunity';
-  document.getElementById('crmc-source-wrap').classList.toggle('hidden',isOpp);
+  // v3.40.1 (Martin, dec. 2026: "ændre det til Sales pipeline så er der ikke
+  // valget om hvor leadet er fra? Det burde der jo stadig være") — Lead Source
+  // vises nu også ved en salgs-pipeline. Feltet findes som custom field på
+  // opportunities (key='lead_source'); crmcFillSource() skjuler kun rækken,
+  // hvis det felt slet ikke findes på den valgte type.
   crmcFillSource();
   crmcFillProjektType();
   crmcFillExtraFields();
@@ -33515,10 +33518,17 @@ async function openCrmModal(id){
 // samme mønster som crmcFillProjektType() nedenfor. "Andet…" er den eneste
 // faste valgmulighed der er tilbage (fri tekst i crmc-source-other, uændret).
 function crmcFillSource(){
-  var sel=document.getElementById('crmc-source');
-  var def=(crmpState.customFieldDefs.lead||[]).find(function(d){return d.key==='lead_source'&&d.field_type==='select';});
+  var sel=document.getElementById('crmc-source'),prev=sel.value;
+  var entityType=crmcSelectedPipelineType();
+  var def=(crmpState.customFieldDefs[entityType]||[]).find(function(d){return d.key==='lead_source'&&d.field_type==='select';});
   var opts=def&&Array.isArray(def.options)?def.options:[];
+  // Leads har altid feltet (fast source-kolonne som reserve). På en salgs-pipeline
+  // vises det kun, når custom field'et findes dér — ellers kan værdien ikke gemmes.
+  document.getElementById('crmc-source-wrap').classList.toggle('hidden',entityType==='opportunity'&&!def);
   sel.innerHTML='<option value="">Vælg…</option>'+opts.map(function(o){return '<option value="'+esc(o)+'">'+esc(o)+'</option>';}).join('')+'<option value="Andet">Andet…</option>';
+  // Behold valget, når man skifter pipeline, hvis samme kilde findes på den nye type.
+  if(prev&&(prev==='Andet'||opts.indexOf(prev)>=0))sel.value=prev;
+  document.getElementById('crmc-source-other').classList.toggle('hidden',sel.value!=='Andet');
   document.getElementById('crmc-source-label').textContent=(def&&def.label)||'Lead Source';
 }
 // RUNDE (okt. 2026, samme ønske) — ALLE ANDRE custom fields Martin opretter
@@ -33917,12 +33927,13 @@ function cdFillNewOppPipelines(){
 function cdFillNewOppSource(){
   var type=document.getElementById('cd-newopp-type').value;
   var wrap=document.getElementById('cd-newopp-source-wrap');
-  wrap.classList.toggle('hidden',type!=='lead');
-  if(type!=='lead')return;
   var sel=document.getElementById('cd-newopp-source');
-  var def=(crmpState.customFieldDefs.lead||[]).find(function(d){return d.key==='lead_source'&&d.field_type==='select';});
+  var def=(crmpState.customFieldDefs[type]||[]).find(function(d){return d.key==='lead_source'&&d.field_type==='select';});
   var opts=def&&Array.isArray(def.options)?def.options:[];
   sel.innerHTML='<option value="">Vælg…</option>'+opts.map(function(o){return '<option value="'+esc(o)+'">'+esc(o)+'</option>';}).join('')+'<option value="Andet">Andet…</option>';
+  // v3.40.1 — vises nu også ved Salg, når feltet findes på opportunities.
+  wrap.classList.toggle('hidden',type!=='lead'&&!def);
+  document.getElementById('cd-newopp-source-other').classList.toggle('hidden',sel.value!=='Andet');
   document.getElementById('cd-newopp-source-label').textContent=(def&&def.label)||'Lead Source';
 }
 // Samme mønster som crmcFillProjektType() i "+ Ny kunde"-modalen.
@@ -33984,7 +33995,7 @@ async function cdCreateOpportunity(){
   // den hardkodede crm_leads.source-kolonne POST .../customers/:id/leads altid
   // sætter til "Oprettet på kundekort" (se server.js) — sendes derfor med i
   // custom_fields, samme sted som Projekttype, ikke som en separat "source".
-  if(type==='lead')customFields.lead_source=source==='Andet'?sourceOther:source;
+  if(type==='lead'||source)customFields.lead_source=source==='Andet'?sourceOther:source;
   var body={
     pipeline_id:Number(document.getElementById('cd-newopp-pipeline').value)||null,
     stage_id:Number(document.getElementById('cd-newopp-stage').value)||null,
@@ -38084,7 +38095,6 @@ async function openCrmpNewModal(){
   document.getElementById('crmp-new-source-other').value='';
   document.getElementById('crmp-new-source-other').classList.add('hidden');
   // Lead Source findes kun på leads (se samme kommentar ved crmc-source-wrap).
-  document.getElementById('crmp-new-source-wrap').classList.toggle('hidden',p.type==='opportunity');
   // Kun pipelines af SAMME type som det board man står på — man opretter ikke et
   // lead i en salgs-pipeline (og omvendt) ved et uheld.
   var sel=document.getElementById('crmp-new-pipeline');
@@ -38103,7 +38113,9 @@ async function openCrmpNewModal(){
 // Samme mønster som crmcFillSource() i "+ Ny kunde"-modalen, se kommentaren der.
 function crmpNewFillSource(entityType){
   var sel=document.getElementById('crmp-new-source');
-  var def=(crmpState.customFieldDefs.lead||[]).find(function(d){return d.key==='lead_source'&&d.field_type==='select';});
+  var def=(crmpState.customFieldDefs[entityType]||[]).find(function(d){return d.key==='lead_source'&&d.field_type==='select';});
+  // v3.40.1 — vises nu også på Sales-boardet, når feltet findes på opportunities.
+  document.getElementById('crmp-new-source-wrap').classList.toggle('hidden',entityType==='opportunity'&&!def);
   var opts=def&&Array.isArray(def.options)?def.options:[];
   sel.innerHTML='<option value="">Vælg…</option>'+opts.map(function(o){return '<option value="'+esc(o)+'">'+esc(o)+'</option>';}).join('')+'<option value="Andet">Andet…</option>';
   document.getElementById('crmp-new-source-label').textContent=(def&&def.label)||'Lead Source';
@@ -38145,6 +38157,7 @@ async function crmpCreateNewItem(){
   var extraFields=crmpNewCollectExtraFieldValues();
   var body={name:name,phone:document.getElementById('crmp-new-phone').value,email:document.getElementById('crmp-new-email').value,pipeline_id:p.id,stage_id:stageId,custom_fields:extraFields};
   if(p.type==='lead')body.source=source==='Andet'?sourceOther:source;
+  else if(source&&(source!=='Andet'||sourceOther))body.custom_fields=Object.assign({},extraFields,{lead_source:source==='Andet'?sourceOther:source});
   var endpoint=p.type==='lead'?'/api/crm/leads':'/api/crm/opportunities';
   if(p.type==='opportunity'){body.contact_name=name;body.contact_phone=body.phone;body.contact_email=body.email;}
   var r=await api(endpoint,{method:'POST',body:JSON.stringify(body)});
@@ -38671,7 +38684,7 @@ async function saveCrmCustomer(){
   if(isNew){
     // Lead Source findes kun på leads (ingen tilsvarende kolonne på opportunities
     // noget andet sted i appen) — springes helt over ved en salgs-pipeline.
-    if(!isOpp){
+    if(!document.getElementById('crmc-source-wrap').classList.contains('hidden')){
       if(!source){toast('Vælg en kilde','⚠️');flashFieldError('crmc-source');return;}
       if(source==='Andet'&&!sourceOther){toast('Angiv kilden under "Andet"','⚠️');flashFieldError('crmc-source-other');return;}
     }
@@ -38715,7 +38728,7 @@ async function saveCrmCustomer(){
     // (ethvert andet custom field på entitetstypen) samles nu med op her.
     var extraFields=crmcCollectExtraFieldValues();
     if(isOpp){
-      var oppBody={name:name,contact_name:name,contact_phone:phone,contact_email:email,pipeline_id:pipelineId,stage_id:stageId,custom_fields:Object.assign({projekt_type:projektType},extraFields)};
+      var oppBody={name:name,contact_name:name,contact_phone:phone,contact_email:email,pipeline_id:pipelineId,stage_id:stageId,custom_fields:Object.assign({projekt_type:projektType},source?{lead_source:source==='Andet'?sourceOther:source}:{},extraFields)};
       var orr=await api('/api/crm/opportunities',{method:'POST',body:JSON.stringify(oppBody)});
       if(orr&&orr.ok){createdEntityId=orr.id;createdEntityType='opportunity';}
       else toast('Kunden blev oprettet, men opportunity kunne ikke oprettes: '+((orr&&orr.error)||'ukendt fejl'),'⚠️');
