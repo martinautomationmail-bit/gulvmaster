@@ -14485,7 +14485,15 @@ function leadIntakeField(body, names) {
 }
 
 app.post('/api/integrations/lead-intake/:source', leadIntakeParseBody, asyncRoute(async (req, res) => {
-  if (!(await verifyLeadWebhookSecret(req))) return res.status(401).json({ error: 'Ugyldig eller manglende nøgle (X-Webhook-Secret)' });
+  if (!(await verifyLeadWebhookSecret(req))) {
+    // v3.41.2 — en afvist henvendelse må ikke forsvinde i stilhed: skriv i loggen
+    // og i systemhændelser, at der kom et kald uden gyldig nøgle (aldrig selve
+    // nøglen eller kundens oplysninger), så et tabt lead kan findes igen i mailen.
+    const how = req.headers['x-webhook-secret'] ? 'forkert nøgle i header' : (req.query.token !== undefined ? (String(req.query.token) ? 'forkert nøgle i ?token=' : 'tom ?token=') : 'ingen nøgle');
+    console.error('lead-intake webhook AFVIST (401, ' + how + '). source=' + String(req.params.source || '(ingen)') + ', user-agent=' + String(req.headers['user-agent'] || '').slice(0, 60));
+    logSystemEvent('lead_intake', 'error', 'Henvendelse fra "' + String(req.params.source || '?').slice(0, 40) + '" blev afvist: ' + how + '. Leadet er IKKE oprettet — tjek webhook-adressen i formularen.').catch(() => {});
+    return res.status(401).json({ error: 'Ugyldig eller manglende nøgle (X-Webhook-Secret)' });
+  }
   const b = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
   const name = leadIntakeField(b, ['name', 'Name', 'navn', 'Navn', 'full_name', 'fullName', 'full name'])
     || [leadIntakeField(b, ['first_name', 'firstName', 'fornavn']), leadIntakeField(b, ['last_name', 'lastName', 'efternavn'])].filter(Boolean).join(' ').trim();
