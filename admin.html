@@ -7273,7 +7273,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.41.1 · 2026-12-26</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.41.2 · 2026-12-26</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -22884,6 +22884,12 @@ async function loadAutomationSettings(){
     document.getElementById('automation-webhook-info').innerHTML=
       '<div style="margin-bottom:8px"><div class="sub" style="margin-bottom:2px">Elementor (WordPress)</div>'
       +'<div style="display:flex;gap:6px"><input class="input" readonly value="'+esc(info.url_elementor)+'" style="flex:1;font-family:monospace;font-size:11.5px"><button class="qz-icon-btn" data-copy="'+esc(info.url_elementor)+'" title="Kopiér">📋</button></div></div>'
+      // v3.41.2 — hjemmesidens Elementor-formular sender nu DIREKTE hertil (uden
+      // Make). Elementor kan ikke sende nøglen som header, så den skal stå i selve
+      // adressen. Her er den færdige adresse med nøglen, til at kopiere i ét klik.
+      +'<div style="margin-bottom:8px;padding:10px 12px;border:1px solid #BFD8C4;background:#F1F8F2;border-radius:10px"><div class="sub" style="margin-bottom:2px;color:#17612D;font-weight:600">Elementor direkte fra hjemmesiden — færdig adresse med nøgle</div>'
+      +'<div style="display:flex;gap:6px"><input class="input" readonly value="'+esc(info.url_elementor+'?token='+(info.secret||''))+'" style="flex:1;font-family:monospace;font-size:11.5px"><button class="qz-icon-btn" data-copy="'+esc(info.url_elementor+'?token='+(info.secret||''))+'" title="Kopiér hele adressen med nøgle">📋</button></div>'
+      +'<div style="font-size:11px;color:var(--bly-sub,#6B7280);margin-top:3px">Kopiér HELE denne adresse og indsæt den i Elementor → formularen → Actions After Submit → Webhook. Adressen ovenfor uden nøgle bliver afvist.</div></div>'
       +'<div style="margin-bottom:8px"><div class="sub" style="margin-bottom:2px">Facebook Ads</div>'
       +'<div style="display:flex;gap:6px"><input class="input" readonly value="'+esc(info.url_facebook)+'" style="flex:1;font-family:monospace;font-size:11.5px"><button class="qz-icon-btn" data-copy="'+esc(info.url_facebook)+'" title="Kopiér">📋</button></div></div>'
       // RUNDE CW (okt. 2026) — prisberegnerne på gulvmaster.dk (WordPress-pluginnet
