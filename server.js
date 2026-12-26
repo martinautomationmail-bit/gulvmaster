@@ -14506,8 +14506,13 @@ app.post('/api/integrations/lead-intake/:source', leadIntakeParseBody, asyncRout
       + ' (source=' + String(req.params.source || '(ingen)') + '). Overvej at sætte Content-Type: application/json i Make.');
   }
   b.email = leadIntakeField(b, ['email', 'Email', 'e-mail', 'mail', 'email_address']) || null;
-  b.phone = leadIntakeField(b, ['phone', 'Phone', 'telefon', 'tlf', 'phone_number', 'mobile', 'mobil']) || null;
-  b.address = leadIntakeField(b, ['address', 'Address', 'adresse', 'street_address', 'street']) || null;
+  // v3.41.1 — hjemmesidens formularer har ingen labels, så Elementor sender
+  // nøglerne som "No Label <felt-id>". Telefon og adresse har auto-id'er, som
+  // ikke kan gættes ud fra navnet, og de må ikke omdøbes (ekstern tracking læser
+  // dem). Derfor står de fire id'er her: MAIN FORM (field_101808b telefon,
+  // field_7545537 adresse) og Kontakt-formularen (field_884500e, field_80910bf).
+  b.phone = leadIntakeField(b, ['phone', 'Phone', 'telefon', 'tlf', 'phone_number', 'mobile', 'mobil', 'field_101808b', 'field_884500e']) || null;
+  b.address = leadIntakeField(b, ['address', 'Address', 'adresse', 'street_address', 'street', 'field_7545537', 'field_80910bf']) || null;
   // v3.41.0 — 'fortæl'/'beskriv' fanger Elementor-labels som "Fortæl os mere om dit projekt".
   b.note = leadIntakeField(b, ['note', 'Note', 'besked', 'message', 'comments', 'kommentar', 'fortæl', 'beskriv']) || null;
   const intakeFiles = leadIntakeFileUrls(b);
