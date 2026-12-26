@@ -14400,6 +14400,59 @@ app.use('/api/integrations/lead-intake', (error, req, res, next) => {
 // en delstreng af den anden — så "Kundens besked" matcher aliasset "besked",
 // "Telefonnummer (mobil)" matcher "telefon", osv. — uden at Martin behøver
 // ramme et nøjagtigt feltnavn i Make.
+const LEAD_INTAKE_META_KEYS = new Set(['formid', 'formname', 'dato', 'date', 'tidspunkt', 'time', 'sideurl', 'pageurl', 'brugeragent', 'useragent', 'fjernipadresse', 'remoteip', 'drevetaf', 'poweredby']);
+// v3.41.0 — BILLEDER FRA FORMULAREN. Elementors upload-felt sender filernes
+// adresser (kommasepareret) i webhooken; filerne ligger på gulvmaster.dk under
+// /wp-content/uploads/. Feltet må hedde "billeder" (eller files/images/uploads/
+// attachments, eller en label der indeholder "billede"/"upload"). Kun adresser
+// på vores eget domæne og kun kendte filtyper tages med, højst 10 — alt andet
+// ignoreres, så ruten aldrig kan bruges til at få serveren til at hente
+// fremmede adresser.
+const LEAD_INTAKE_FILE_HOSTS = new Set(['gulvmaster.dk', 'www.gulvmaster.dk']);
+const LEAD_INTAKE_FILE_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', gif: 'image/gif', pdf: 'application/pdf' };
+function leadIntakeFileUrls(body) {
+  let raw = null;
+  for (const key of ['billeder', 'files', 'images', 'uploads', 'attachments', 'photos', 'fotos', 'filer']) {
+    if (body && body[key] !== undefined && body[key] !== null && String(body[key]).trim()) { raw = body[key]; break; }
+  }
+  if (raw === null) raw = leadIntakeField(body || {}, ['billede', 'upload', 'vedhæft', 'foto']);
+  const parts = Array.isArray(raw) ? raw.map(String) : String(raw || '').split(/[\s,;]+/);
+  const out = [];
+  for (const part of parts) {
+    let u;
+    try { u = new URL(part.trim()); } catch (e) { continue; }
+    if (u.protocol !== 'https:' || !LEAD_INTAKE_FILE_HOSTS.has(u.hostname.toLowerCase()) || u.username || u.port) continue;
+    if (!u.pathname.startsWith('/wp-content/uploads/') || u.pathname.includes('..')) continue;
+    const ext = (u.pathname.match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+    const mime = ext && LEAD_INTAKE_FILE_EXT[ext.toLowerCase()];
+    if (!mime) continue;
+    const href = u.origin + u.pathname;
+    if (out.some(f => f.url === href)) continue;
+    out.push({ url: href, filename: decodeURIComponent(u.pathname.split('/').pop()).slice(0, 200), mime });
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+// Lægger filerne på kunden (Filer-fanen på kunde/lead/salg) og skriver en linje
+// i leadets aktivitet. Kopieres til vores eget fillager når det er sat op, så de
+// overlever en oprydning på hjemmesiden; ellers (eller hvis kopieringen fejler)
+// gemmes hjemmesidens adresse direkte. Kører EFTER svaret til formularen og må
+// aldrig vælte selve lead-oprettelsen.
+async function leadIntakeAttachFiles(leadId, customerId, files) {
+  if (!files.length || !customerId) return 0;
+  let n = 0;
+  for (const f of files) {
+    let url = f.url;
+    if (cloudinaryConfigured()) {
+      try { url = await uploadPhotoToCloudinary(f.url, 'gulvmaster/customer-files/' + customerId); }
+      catch (e) { console.error('lead-intake: kunne ikke kopiere formular-fil til fillageret (gemmer hjemmesidens adresse i stedet):', e.message); }
+    }
+    await pool.query('INSERT INTO customer_uploads (customer_id,url,filename,mime_type,size_bytes,uploaded_by) VALUES ($1,$2,$3,$4,NULL,NULL)', [customerId, url, f.filename, f.mime]);
+    n++;
+  }
+  await crmLogActivity('lead', leadId, 'note', '📎 ' + n + (n === 1 ? ' fil' : ' filer') + ' modtaget fra formularen: ' + files.map(f => f.filename).join(', ') + '. Se fanen Filer.', null);
+  return n;
+}
 function leadIntakeField(body, names) {
   // 1) Eksakt nøgle-match (uændret adfærd — hurtig og forudsigelig).
   for (const key of names) {
@@ -14417,6 +14470,11 @@ function leadIntakeField(body, names) {
     for (const bodyKey of Object.keys(body || {})) {
       const normKey = normalize(bodyKey);
       if (!normKey) continue;
+      // v3.41.0 — Elementors egen webhook sender også formularens navn/id og
+      // metadata (dato, side-URL, IP m.m.). De må aldrig gættes som et felt:
+      // "form_name" indeholder "name" og blev ellers til leadets navn, og
+      // "Fjern-IP adresse" indeholder "adresse".
+      if (LEAD_INTAKE_META_KEYS.has(normKey)) continue;
       if (normKey === normName || normKey.includes(normName) || normName.includes(normKey)) {
         const value = body[bodyKey];
         if (value !== undefined && value !== null && String(value).trim()) return String(value).trim();
@@ -14450,7 +14508,9 @@ app.post('/api/integrations/lead-intake/:source', leadIntakeParseBody, asyncRout
   b.email = leadIntakeField(b, ['email', 'Email', 'e-mail', 'mail', 'email_address']) || null;
   b.phone = leadIntakeField(b, ['phone', 'Phone', 'telefon', 'tlf', 'phone_number', 'mobile', 'mobil']) || null;
   b.address = leadIntakeField(b, ['address', 'Address', 'adresse', 'street_address', 'street']) || null;
-  b.note = leadIntakeField(b, ['note', 'Note', 'besked', 'message', 'comments', 'kommentar']) || null;
+  // v3.41.0 — 'fortæl'/'beskriv' fanger Elementor-labels som "Fortæl os mere om dit projekt".
+  b.note = leadIntakeField(b, ['note', 'Note', 'besked', 'message', 'comments', 'kommentar', 'fortæl', 'beskriv']) || null;
+  const intakeFiles = leadIntakeFileUrls(b);
   const sourceLabel = LEAD_WEBHOOK_SOURCE_LABELS[req.params.source] || (req.params.source ? String(req.params.source) : 'Webhook');
   // RUNDE CW — se kommentaren ved leadIntakeExactField ovenfor.
   const externalRef = leadIntakeExactField(b, ['external_ref']).slice(0, 120) || null;
@@ -14521,7 +14581,7 @@ app.post('/api/integrations/lead-intake/:source', leadIntakeParseBody, asyncRout
       await crmLogActivity('lead', r.id, 'note', String(b.note).trim(), null, client);
     }
 
-    return { leadId: r.id, stageId };
+    return { leadId: r.id, stageId, customerId: linked.customerId };
   });
   if (result.error) return res.status(400).json({ error: result.error });
 
@@ -14530,7 +14590,10 @@ app.post('/api/integrations/lead-intake/:source', leadIntakeParseBody, asyncRout
   crmFireStageAutomation('lead', result.leadId, result.stageId, { name, email: b.email || null, phone: b.phone || null })
     .catch(e => console.error('SMS/email-automatik fejlede for webhook-lead #' + result.leadId + ':', e.message));
 
-  res.json({ ok: true, id: result.leadId });
+  res.json({ ok: true, id: result.leadId, files: intakeFiles.length });
+  leadIntakeAttachFiles(result.leadId, result.customerId, intakeFiles)
+    .then(n => { if (n) console.log('lead-intake webhook: ' + n + ' fil(er) lagt på kunde #' + result.customerId + ' (lead #' + result.leadId + ')'); })
+    .catch(e => console.error('lead-intake: filer fra formularen kunne ikke gemmes for lead #' + result.leadId + ':', e.message));
 }));
 
 // RUNDE CW — forbindelsestest til WordPress-pluginnets "Test forbindelse"-knap
