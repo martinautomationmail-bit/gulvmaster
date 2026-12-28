@@ -15597,6 +15597,39 @@ app.post('/api/crm/followup-rules/run-now', auth, panelAccessAny(['customers','c
   res.json({ ok: true, ...result });
 }));
 
+// v3.46.0 — Google Ads henter selv en daglig liste over leads med klik-ID (gclid) herfra
+// ("planlagt upload via HTTPS" af offline-konverteringer). Egen nøgle, som kun kan LÆSE denne
+// liste: den indeholder ingen navne, mails eller telefonnumre, kun klik-ID og tidspunkt.
+async function gadsExportSecret() {
+  let row = await pgOne("SELECT value FROM app_settings WHERE key='gads_export_secret'");
+  if (!row || !row.value) {
+    await pool.query("INSERT INTO app_settings (key,value) VALUES ('gads_export_secret',$1) ON CONFLICT (key) DO NOTHING", [crypto.randomBytes(20).toString('hex')]);
+    row = await pgOne("SELECT value FROM app_settings WHERE key='gads_export_secret'");
+  }
+  return row.value;
+}
+app.get('/api/integrations/google-ads/offline-conversions.csv', asyncRoute(async (req, res) => {
+  const secret = await gadsExportSecret();
+  const given = Buffer.from(String(req.query.token || req.get('X-Export-Token') || ''));
+  const want = Buffer.from(secret);
+  if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+    console.warn('google-ads offline-conversions AFVIST (401, forkert eller manglende nøgle)');
+    return res.status(401).type('text/plain').send('Unauthorized');
+  }
+  // crm_leads.created_at er tekst i UTC; Google skal have lokal tid i den tidszone, første linje angiver.
+  const rows = (await pool.query(`
+    SELECT gclid, to_char((created_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD HH24:MI:SS') AS t
+      FROM crm_leads
+     WHERE COALESCE(trim(gclid),'') <> '' AND created_at::timestamp >= (now() AT TIME ZONE 'UTC') - interval '90 days'
+     ORDER BY created_at`)).rows;
+  const cell = (v) => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = ['Parameters:TimeZone=Europe/Copenhagen', 'Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency'];
+  rows.forEach((r) => lines.push([cell(String(r.gclid).trim()), 'Lead fra CRM', r.t, '0', 'DKK'].join(',')));
+  res.set('Cache-Control', 'no-store');
+  res.type('text/csv; charset=utf-8').send(lines.join('\n') + '\n');
+  console.log('google-ads offline-conversions OK (' + rows.length + ' rækker)');
+}));
+
 // ── Automatiserings-indstillinger (Skabeloner → 🤖 Automatisering) ──────────
 app.get('/api/crm/lead-webhook-info', auth, panelAccessAny(['customers','crmp_leads','crmp_sales','crmp_tasks']), asyncRoute(async (req, res) => {
   const row = await pgOne("SELECT value FROM app_settings WHERE key='lead_webhook_secret'");
@@ -15611,6 +15644,7 @@ app.get('/api/crm/lead-webhook-info', auth, panelAccessAny(['customers','crmp_le
     url_elementor: base + 'elementor',
     url_facebook: base + 'facebook-ads',
     url_prisberegner: base + 'prisberegner',
+    gads_export_url: req.user && req.user.role === 'admin' ? req.protocol + '://' + req.get('host') + '/api/integrations/google-ads/offline-conversions.csv?token=' + (await gadsExportSecret()) : null,
     portal_base: req.protocol + '://' + req.get('host'),
     external_api_key: extKeyRow && extKeyRow.value,
     external_api_base: req.protocol + '://' + req.get('host') + '/api/external/',
