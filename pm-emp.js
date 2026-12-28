@@ -13,18 +13,19 @@ var CSS='.plx{background:#F6F5F0;border-radius:16px;padding:12px;margin:10px 0 1
 '.plx-c b{display:block;font-size:14.5px;margin-top:8px}.plx-c small{display:block;font-size:11.5px;color:#5F6B62;line-height:1.35}.plx-c .ro{font-weight:600;color:#3D4A41}'+
 '.plx-b{margin-top:auto;display:block;width:100%;box-sizing:border-box;background:#003509;color:#fff!important;border-radius:8px;font-size:13px;font-weight:600;padding:9px 6px;text-decoration:none}'+
 '.plx-b.off{background:#E7E5DE;color:#7C8A80!important}.plx-sp{height:8px;flex:none}'+
+'.plx-ak{margin:10px 2px 0;font-size:12.5px;color:#5F6B62}.plx-ak a{color:#003509;font-weight:700;text-decoration:none;white-space:nowrap}'+
 '.plx-q{background:#fff;border:1.5px dashed #D5D3CA;color:#7C8A80}';
 function css(){if(document.getElementById('plx-css'))return;var s=document.createElement('style');s.id='plx-css';s.textContent=CSS;document.head.appendChild(s);}
-var cache={},tech,pend={},timer=null;
+var cache={},tech,akut='',pend={},timer=null;
 function card(p,role,what){
   if(!p)return '<div class="plx-c"><span class="plx-av plx-q" aria-hidden="true">?</span><b>'+role+'</b><small>Projektleder er ikke valgt endnu</small><span class="plx-sp"></span></div>';
   var a=p.avatar?'<span class="plx-av" style="background-image:url(\''+esc(p.avatar)+'\')" role="img" aria-label="'+esc(p.name)+'"></span>':'<span class="plx-av" style="background:'+esc(p.color||'#003509')+'" aria-hidden="true">'+esc(p.initials||'?')+'</span>';
   var tel=String(p.phone||'').replace(/[^+\d]/g,'');
   return '<div class="plx-c">'+a+'<b>'+esc(p.first||p.name)+'</b><small class="ro">'+role+'</small><small>'+what+'</small><span class="plx-sp"></span>'+(tel?'<a class="plx-b" href="tel:'+tel+'">☎ Ring</a>':'<span class="plx-b off">Intet nummer</span>')+'</div>';}
 function fill(el){var id=el.getAttribute('data-pl-project'),d=cache[id];if(!d||(!tech&&!d.pm)){el.innerHTML='';el.setAttribute('data-pl-done','1');return;}
-  el.innerHTML='<div class="plx"><p class="plx-t">Dine ansvarlige på sagen</p><div class="plx-g">'+(tech?card(tech,'Teknisk ansvarlig','Teknik og kvalitet'):'')+card(d.pm,'Projektleder','Aftaler med kunden')+'</div></div>';el.setAttribute('data-pl-done','1');}
+  el.innerHTML='<div class="plx"><p class="plx-t">Dine ansvarlige på sagen</p><div class="plx-g">'+(tech?card(tech,'Teknisk ansvarlig','Teknik og kvalitet'):'')+card(d.pm,'Projektleder','Aftaler med kunden')+'</div>'+(akut?'<p class="plx-ak">Akut uden for arbejdstid: <a href="tel:'+akut.replace(/[^+\d]/g,'')+'">☎ '+esc(akut)+'</a></p>':'')+'</div>';el.setAttribute('data-pl-done','1');}
 async function flush(){timer=null;var ids=Object.keys(pend);pend={};if(!ids.length||!tok())return;
-  try{var r=await fetch('/api/pm/people?ids='+ids.join(','),{headers:{Authorization:'Bearer '+tok()}});if(!r.ok)return;var j=await r.json();tech=j.tech||null;ids.forEach(function(i){cache[i]=j.projects[i]||{pm:null};});scan();}catch(e){}}
+  try{var r=await fetch('/api/pm/people?ids='+ids.join(','),{headers:{Authorization:'Bearer '+tok()}});if(!r.ok)return;var j=await r.json();tech=j.tech||null;akut=j.emergency||'';ids.forEach(function(i){cache[i]=j.projects[i]||{pm:null};});scan();}catch(e){}}
 function scan(){var els=document.querySelectorAll('[data-pl-project]:not([data-pl-done])');if(!els.length)return;css();
   els.forEach(function(el){var id=el.getAttribute('data-pl-project');if(!/^\d+$/.test(id)){el.setAttribute('data-pl-done','1');return;}if(cache[id])fill(el);else{pend[id]=1;if(!timer)timer=setTimeout(flush,60);}});}
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
