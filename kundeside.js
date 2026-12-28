@@ -67,7 +67,7 @@ module.exports = function (deps) {
     const pid = project ? project.id : -1, pqid = project && project.quote_id ? project.quote_id : -1;
     // v3.45.0 — har sagen en projektleder, er det den person kunden ser (med telefon og arbejdstider).
     const pl = project && managerForProject ? await managerForProject(project.id).catch(() => null) : null;
-    if (pl) contact = { name: pl.name, phone: pl.phone || contact.phone, email: pl.email || contact.email, avatar: pl.avatar, hours: pl.hours, isPm: true };
+    if (pl) contact = { name: pl.name, phone: pl.phone || contact.phone, email: pl.email || contact.email, avatar: pl.avatar, hours: pl.hours, emergency: pl.emergency, isPm: true };
     const quotes = (await pool.query(
       `SELECT id,quote_number,quote_title,status,total,accept_token,created_at,customer_id,customer_address,customer_phone,customer_email,job_number,end_date
          FROM quotes WHERE (lower(trim(job_name))=lower(trim($1)) OR project_id=$2 OR id=$3) AND status<>'draft' ORDER BY created_at DESC`, [jn, pid, pqid])).rows;
@@ -237,7 +237,7 @@ module.exports = function (deps) {
       ${invoices.length ? `<div class="paidline"><span>Betalt indtil nu</span><b>${kr(paidSum)}${acceptedTotal ? ' af ' + kr(acceptedTotal) : ''}</b></div>` : ''}`
       : '<div class="empty">Her kommer dine tilbud, fakturaer og kreditnotaer.</div>';
 
-    const contactCard = `<div class="card contact"><div class="cwho">${contact.avatar ? `<img class="av" src="${esc(contact.avatar)}" alt="">` : `<div class="av">${esc(ini(contact.name))}</div>`}<div><small>${contact.isPm ? 'Din projektleder' : 'Din kontaktperson'}</small><b>${esc(contact.name)}</b>${contact.phone ? `<span>${esc(contact.phone)}</span>` : ''}${contact.hours ? `<span>Træffes ${esc(contact.hours)}</span>` : ''}</div></div>${contact.isPm ? `<p class="cnote">${esc(first(contact.name))} står for din opgave fra start til slut. Ring eller skriv, hvis du har spørgsmål.</p>` : ''}
+    const contactCard = `<div class="card contact"><div class="cwho">${contact.avatar ? `<img class="av" src="${esc(contact.avatar)}" alt="">` : `<div class="av">${esc(ini(contact.name))}</div>`}<div><small>${contact.isPm ? 'Din projektleder' : 'Din kontaktperson'}</small><b>${esc(contact.name)}</b>${contact.phone ? `<span>${esc(contact.phone)}</span>` : ''}${contact.hours ? `<span>Træffes ${esc(contact.hours)}</span>` : ''}</div></div>${contact.isPm ? `<p class="cnote">${esc(first(contact.name))} står for din opgave fra start til slut. Ring eller skriv, hvis du har spørgsmål.${contact.emergency ? ` Er det akut uden for arbejdstiden, så ring på <a href="tel:${esc(String(contact.emergency).replace(/[^+\d]/g, ''))}">${esc(contact.emergency)}</a>.` : ''}</p>` : ''}
       <div class="cbtns">${tel ? `<a class="btn ghost" href="${tel}">${ic('phone', 18)}Ring</a>` : ''}${mail ? `<a class="btn" href="${mail}">${ic('msg', 18, '#fff')}Skriv</a>` : ''}</div></div>`;
 
     const infoRows = [['Navn', custName], ['Adresse', address], ['Telefon', (customer && customer.phone) || ''], ['E-mail', (customer && customer.email) || ''], ['Sagsnummer', jobNo]].filter(r => r[1]);
@@ -281,7 +281,7 @@ h2{font-size:17px;font-weight:700;margin:0;letter-spacing:-.01em}
 .pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}.pill.green{background:#E3F2E8;color:#1C6B33}.pill.amber{background:#FFF1DF;color:#8A4B00}.pill.red{background:#FDECEC;color:#A32D2D}.pill.grey{background:#F1EFE8;color:#5F5E5A}
 .paidline{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:0 4px}.paidline span{color:#5F6B62}
 .contact{display:flex;flex-direction:column;gap:12px}.cwho{display:flex;gap:12px;align-items:center}.cwho small{display:block;font-size:12px;color:#5F6B62}.cwho b{display:block;font-size:16px}.cwho span{display:block;font-size:13px;color:#5F6B62}
-.cnote{margin:0;font-size:13px;color:#5F6B62;line-height:1.45}
+.cnote{margin:0;font-size:13px;color:#5F6B62;line-height:1.45}.cnote a{color:#003509;font-weight:600;white-space:nowrap}
 .av{width:48px;height:48px;border-radius:50%;background:#003509;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex-shrink:0;object-fit:cover}
 .cbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}.btn{height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15.5px;text-decoration:none;background:#003509;color:#fff}.btn.ghost{background:#fff;color:#13211A;border:1px solid #E5E1D8}
 .irow{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid #F0EDE6;font-size:14px}.irow span{color:#5F6B62}.irow b{font-weight:600;text-align:right;word-break:break-word}

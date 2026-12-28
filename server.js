@@ -31962,6 +31962,7 @@ const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, 
 // v3.45.0 — projektleder på hvert projekt (pm.js / pm-ui.js / pm-emp.js)
 const pm = require('./pm')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages });
 app.get('/pm-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'pm-ui.js')); });
+app.get('/team/:f', (req, res) => { const f = String(req.params.f); if (!/^[a-z]+\.jpg$/.test(f)) return res.status(404).end(); res.set('Cache-Control', 'public, max-age=86400'); res.sendFile(path.join(__dirname, 'team', f), (e) => { if (e && !res.headersSent) res.status(404).end(); }); });
 app.get('/pm-emp.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'pm-emp.js')); });
 app.get('/navb-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'navb-ui.js')); });
 app.get('/refimages-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'refimages-ui.js')); });

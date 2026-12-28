@@ -39,7 +39,20 @@ module.exports = function (app, d) {
       if (sophien) await pool.query(`INSERT INTO pm_people (user_id,kind,title,sort) VALUES ($1,'manager','Projektleder og kunderådgiver',2) ON CONFLICT DO NOTHING`, [sophien.id]);
       if (ahmed) await pool.query(`INSERT INTO pm_people (user_id,kind,title,sort) VALUES ($1,'tech','Teknisk ansvarlig',3) ON CONFLICT DO NOTHING`, [ahmed.id]);
     }
+    // v3.45.2 — akutnummer (uden for arbejdstid) og figur-billederne fra hjemmesiden som ansigter.
+    await pool.query(`INSERT INTO app_settings (key,value) VALUES ('pm_emergency_phone','20 11 91 10') ON CONFLICT (key) DO NOTHING`);
+    const seeded = await pgOne(`SELECT value FROM app_settings WHERE key='pm_avatars_seeded'`);
+    if (!seeded) {
+      for (const [first, file] of [['martin', '/team/martin.jpg'], ['ahmed', '/team/ahmed.jpg']]) {
+        await pool.query(`UPDATE users SET avatar_url=$1 WHERE avatar_url IS NULL AND id IN (SELECT user_id FROM pm_people) AND lower(name) LIKE $2`, [file, first + '%']);
+      }
+      await pool.query(`INSERT INTO app_settings (key,value) VALUES ('pm_avatars_seeded','1') ON CONFLICT (key) DO NOTHING`);
+    }
   })().catch((e) => console.error('pm: opsætning fejlede:', e.message));
+  async function emergency() {
+    const r = await pgOne(`SELECT value FROM app_settings WHERE key='pm_emergency_phone'`).catch(() => null);
+    return (r && r.value) || '';
+  }
 
   const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
   const initials = (u) => (u.initials || String(u.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('')).toUpperCase();
@@ -85,7 +98,7 @@ module.exports = function (app, d) {
     rows.forEach((r) => { if (r.pm_user_id) counts[r.pm_user_id] = (counts[r.pm_user_id] || 0) + 1; });
     P.managers.forEach((m) => { m.count = counts[m.id] || 0; });
     const stages = (await pool.query(`SELECT key,label FROM project_stages ORDER BY position`).catch(() => ({ rows: [] }))).rows;
-    res.json({ managers: P.managers, tech: P.tech, projects: rows, pending: rows.filter((r) => r.is_new).map((r) => r.id), stages });
+    res.json({ managers: P.managers, tech: P.tech, emergency: await emergency(), projects: rows, pending: rows.filter((r) => r.is_new).map((r) => r.id), stages });
   }));
 
   app.put('/api/pm/projects/:id', auth, manageOnly, asyncRoute(async (req, res) => {
@@ -108,6 +121,12 @@ module.exports = function (app, d) {
     res.json({ ok: true });
   }));
 
+  app.put('/api/pm/emergency', auth, manageOnly, asyncRoute(async (req, res) => {
+    const v = String((req.body && req.body.phone) || '').trim().slice(0, 30);
+    await pool.query(`INSERT INTO app_settings (key,value) VALUES ('pm_emergency_phone',$1) ON CONFLICT (key) DO UPDATE SET value=$1`, [v]);
+    res.json({ ok: true });
+  }));
+
   // Til medarbejderens side: hvem leder disse projekter? Alle indloggede må se det.
   app.get('/api/pm/people', auth, asyncRoute(async (req, res) => {
     const ids = String(req.query.ids || '').split(',').map(Number).filter((x) => Number.isInteger(x) && x > 0).slice(0, 200);
@@ -117,7 +136,7 @@ module.exports = function (app, d) {
       const rows = (await pool.query('SELECT id, pm_user_id FROM projects WHERE id = ANY($1)', [ids])).rows;
       rows.forEach((r) => { out[r.id] = { pm: P.managers.find((m) => m.id === r.pm_user_id) || null }; });
     }
-    res.json({ tech: P.tech, projects: out });
+    res.json({ tech: P.tech, emergency: await emergency(), projects: out });
   }));
 
   // Til kundesiden: projektets projektleder (eller null, så den hidtidige kontaktperson bruges).
@@ -127,7 +146,7 @@ module.exports = function (app, d) {
     const r = await pgOne(`SELECT u.id,u.name,u.initials,u.color,u.avatar_url,u.phone,u.email,pp.kind,pp.title,pp.hours
       FROM projects p JOIN pm_people pp ON pp.user_id=p.pm_user_id AND pp.kind='manager' JOIN users u ON u.id=pp.user_id
       WHERE p.id=$1 AND u.active=1`, [projectId]).catch(() => null);
-    return r ? Object.assign(person(r), { email: r.email || '' }) : null;
+    return r ? Object.assign(person(r), { email: r.email || '', emergency: await emergency() }) : null;
   }
 
   return { ready, people, managerForProject };
