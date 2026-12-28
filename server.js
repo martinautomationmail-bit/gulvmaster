@@ -31853,7 +31853,7 @@ async function portalOwnsDoc(tokenRow, jobName, projectId, quoteId) {
   }
   return false;
 }
-const kundeside = require('./kundeside')({ pool, pgOne, getCompanyInfo, portalNotFoundPage });
+const kundeside = require('./kundeside')({ pool, pgOne, getCompanyInfo, portalNotFoundPage, managerForProject: (id) => pm.managerForProject(id) });
 const siteSync = require('./site-sync')({ pool, pgOne, nowTextSQL });
 const templateSync = require('./template-sync').createTemplateSync({ pool });
 // v3.22.0 — Adresse-tjek: aktive sager hvor adresserne ikke peger samme sted hen.
@@ -31959,6 +31959,10 @@ app.get('/api/mkt/google-auth-url', auth, adminOnly, asyncRoute(async (req, res)
 app.get('/marketing-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'marketing-ui.js')); });
 app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'supinv-ui.js')); });
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
+// v3.45.0 — projektleder på hvert projekt (pm.js / pm-ui.js / pm-emp.js)
+const pm = require('./pm')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages });
+app.get('/pm-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'pm-ui.js')); });
+app.get('/pm-emp.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'pm-emp.js')); });
 app.get('/navb-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'navb-ui.js')); });
 app.get('/refimages-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'refimages-ui.js')); });
 app.get('/mailbox-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'mailbox-ui.js')); });

@@ -1,0 +1,145 @@
+// v3.45.0 — Projektleder på hvert projekt (server: pm.js).
+// 1) Popup "Hvem er projektleder?", når et projekt er oprettet og endnu ikke har en.
+// 2) Oversigt over alle kørende og kommende projekter og deres projektleder (window.PM.openList()).
+(function(){
+'use strict';
+function tok(){return localStorage.getItem('gm_token')||'';}
+async function api(p,o){o=o||{};var h={'Authorization':'Bearer '+tok()};if(o.body)h['Content-Type']='application/json';
+  var r=await fetch(p,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});var j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok){var er=new Error((j&&j.error)||('Fejl '+r.status));er.status=r.status;throw er;}return j;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dk(d){if(!d)return '';var x=new Date(String(d).slice(0,10)+'T12:00:00');return isNaN(x)?'':x.toLocaleDateString('da-DK',{day:'numeric',month:'short',year:'numeric'});}
+function toast(m,bad){var t=document.createElement('div');t.className='pmx-toast'+(bad?' bad':'');t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.classList.add('on');},10);setTimeout(function(){t.classList.remove('on');setTimeout(function(){t.remove();},300);},2600);}
+var CSS=''+
+'.pmx-ov{position:fixed;inset:0;background:rgba(23,35,27,.45);z-index:4100;display:grid;place-items:center;padding:20px;font-family:"DM Sans",system-ui,sans-serif;color:#17231B;overflow:auto}'+
+'.pmx-dlg{background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(15,25,18,.35);padding:28px;width:560px;max-width:100%}'+
+'.pmx-dlg h2{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-.01em}.pmx-sub{color:#5E6E62;font-size:14px;margin:0 0 20px}'+
+'.pmx-job{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;background:#F6F5F0;border-radius:14px;padding:12px 14px;margin-bottom:20px;font-size:13px;color:#6B786F}.pmx-job b{font-size:15px;color:#17231B}'+
+'.pmx-pill{background:#E4EFE6;color:#0E4D1E;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;margin-left:auto;white-space:nowrap}'+
+'.pmx-av{border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;flex:none;background-size:cover;background-position:center;overflow:hidden}'+
+'.pmx-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}'+
+'.pmx-card{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid #E3E0D7;border-radius:18px;padding:22px 16px;text-align:center;display:block}'+
+'.pmx-card:hover{border-color:#9FB3A4}.pmx-card.on{border-color:#003509;background:#F3F8F4;box-shadow:0 0 0 3px rgba(0,53,9,.1)}.pmx-card:focus-visible,.pmx-btn:focus-visible,.pmx-sel:focus-visible,.pmx-chip:focus-visible{outline:2px solid #257de0;outline-offset:2px}'+
+'.pmx-card b{display:block;font-size:17px;margin-top:12px}.pmx-card small{color:#6B786F;font-size:13px}.pmx-card em{display:block;font-style:normal;font-size:12.5px;color:#55635A;margin-top:10px}'+
+'.pmx-fix{display:flex;align-items:center;gap:12px;border-top:1px solid #ECEAE2;margin-top:20px;padding-top:16px;font-size:13.5px;color:#55635A}.pmx-fix b{color:#17231B}'+
+'.pmx-btns{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:22px;flex-wrap:wrap}.pmx-more{margin-right:auto;font-size:13px;color:#6B786F}'+
+'.pmx-btn{all:unset;box-sizing:border-box;cursor:pointer;padding:11px 18px;border-radius:8px;font-weight:600;font-size:14px;border:1px solid #D5D3CA;background:#fff;color:#17231B}.pmx-btn:hover{border-color:#003509}'+
+'.pmx-btn.p{background:#003509;color:#fff;border-color:#003509}.pmx-btn.p:hover{background:#0B4A17}.pmx-btn[disabled]{opacity:.45;cursor:default}'+
+// oversigt
+'.pmx-list{background:#F3F2EC;border-radius:22px;box-shadow:0 30px 80px rgba(15,25,18,.35);width:1080px;max-width:100%;max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden}'+
+'.pmx-lh{display:flex;align-items:center;gap:12px;padding:22px 26px 14px}.pmx-lh h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}.pmx-lh p{margin:2px 0 0;font-size:13.5px;color:#5E6E62}.pmx-x{all:unset;cursor:pointer;margin-left:auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:#fff;border:1px solid #E3E0D7}'+
+'.pmx-lb{overflow:auto;padding:0 26px 26px}'+
+'.pmx-ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px}'+
+'.pmx-pc{background:#fff;border:1px solid #ECEAE2;border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(15,25,18,.04),0 10px 28px rgba(15,25,18,.05)}'+
+'.pmx-pc .top{display:flex;gap:12px;align-items:center;margin-bottom:12px}.pmx-pc .top b{display:block;font-size:16px}.pmx-pc .top small{font-size:12.5px;color:#6B786F}.pmx-pc .n{margin-left:auto;text-align:right}.pmx-pc .n b{font-size:24px;line-height:1}.pmx-pc .n small{display:block}'+
+'.pmx-pc label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A9A8E;margin:8px 0 4px}'+
+'.pmx-pc input{width:100%;box-sizing:border-box;border:1px solid #E3E0D7;border-radius:10px;padding:8px 10px;font:500 13.5px "DM Sans",system-ui,sans-serif;color:#17231B;background:#FBFAF7}.pmx-pc input:focus{outline:2px solid #257de0;outline-offset:1px}'+
+'.pmx-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}'+
+'.pmx-chip{all:unset;box-sizing:border-box;cursor:pointer;font-weight:600;font-size:13px;border-radius:999px;padding:7px 13px;background:#fff;border:1px solid #E3E0D7;color:#3D4A41}.pmx-chip span{color:#8A9A8E;margin-left:5px;font-weight:500}.pmx-chip.on{background:#003509;border-color:#003509;color:#fff}.pmx-chip.on span{color:#CFE0D3}'+
+'.pmx-tb{background:#fff;border:1px solid #ECEAE2;border-radius:18px;overflow:hidden}'+
+'.pmx-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,.8fr) 230px;gap:14px;align-items:center;padding:12px 18px;border-top:1px solid #F0EFE9;font-size:13.5px}.pmx-row:first-child{border-top:0}'+
+'.pmx-row.hd{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A9A8E;background:#FBFAF7}'+
+'.pmx-row b{font-size:14.5px}.pmx-row small{display:block;color:#6B786F;font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.pmx-st{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:#EFEDE6;color:#4A5A4E;white-space:nowrap}'+
+'.pmx-who{display:flex;align-items:center;gap:8px}.pmx-sel{flex:1;min-width:0;border:1px solid #E3E0D7;border-radius:10px;padding:8px 9px;font:600 13px "DM Sans",system-ui,sans-serif;background:#fff;color:#17231B;cursor:pointer}.pmx-sel.none{border-color:#E0B66A;background:#FFF8EA;color:#7A5300}'+
+'.pmx-none{width:30px;height:30px;border-radius:50%;border:1.5px dashed #C9B48A;display:inline-grid;place-items:center;color:#A07A2A;font-size:14px;flex:none}'+
+'.pmx-empty{padding:36px 20px;text-align:center;color:#6B786F}'+
+'.pmx-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#003509;color:#fff;padding:10px 16px;border-radius:10px;font:14px "DM Sans",system-ui,sans-serif;opacity:0;transition:.25s;z-index:4300}.pmx-toast.on{opacity:1;transform:translate(-50%,0)}.pmx-toast.bad{background:#A32D2D}'+
+'.pmx-open{position:relative}.pmx-open i{font-style:normal;background:#C8572B;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 6px;margin-left:6px}'+
+'@media(max-width:820px){.pmx-row{grid-template-columns:minmax(0,1fr)}.pmx-row.hd{display:none}.pmx-dlg{padding:20px}}';
+function css(){if(document.getElementById('pmx-css'))return;var s=document.createElement('style');s.id='pmx-css';s.textContent=CSS;document.head.appendChild(s);}
+function av(p,size){var st='width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.36)+'px;';
+  if(p&&p.avatar)return '<span class="pmx-av" style="'+st+'background-image:url(\''+esc(p.avatar)+'\')" role="img" aria-label="'+esc(p.name)+'"></span>';
+  return '<span class="pmx-av" style="'+st+'background:'+esc((p&&p.color)||'#003509')+'" aria-hidden="true">'+esc((p&&p.initials)||'?')+'</span>';}
+
+var S={data:null,queue:[],pick:null,open:false,list:false,f:'all',busy:false,off:false};
+function snoozed(){try{var o=JSON.parse(localStorage.getItem('gm_pm_later')||'{}'),n=Date.now(),out={};Object.keys(o).forEach(function(k){if(o[k]>n)out[k]=o[k];});return out;}catch(e){return {};}}
+function snooze(id){var o=snoozed();o[id]=Date.now()+4*3600*1000;try{localStorage.setItem('gm_pm_later',JSON.stringify(o));}catch(e){}}
+
+async function load(){S.data=await api('/api/pm/overview');return S.data;}
+async function check(){
+  if(S.off||!tok()||S.busy)return;
+  mountBtn();
+  try{await load();}catch(e){if(e.status===403||e.status===401)S.off=true;return;}
+  badge();
+  if(S.list){renderList();return;}
+  if(S.open)return;
+  var sn=snoozed();S.queue=S.data.pending.filter(function(id){return !sn[id];});
+  if(S.queue.length)showPopup();
+}
+function badge(){var b=document.getElementById('pmx-open-btn');if(!b||!S.data)return;var n=S.data.projects.filter(function(p){return !p.pm_user_id;}).length;b.innerHTML='👤 Projektledere'+(n?'<i title="Mangler projektleder">'+n+'</i>':'');}
+
+// ── Popup ───────────────────────────────────────────────────────────
+function project(id){return S.data.projects.find(function(p){return p.id===id;});}
+function showPopup(){
+  css();var id=S.queue[0],p=project(id);if(!p){S.queue.shift();if(S.queue.length)showPopup();return;}
+  S.open=true;S.pick=null;var ov=document.getElementById('pmx-pop');if(!ov){ov=document.createElement('div');ov.id='pmx-pop';ov.className='pmx-ov';document.body.appendChild(ov);ov.addEventListener('click',popClick);}
+  drawPopup();
+}
+function drawPopup(){
+  var ov=document.getElementById('pmx-pop'),p=project(S.queue[0]),D=S.data,more=S.queue.length-1;
+  var sub=[p.project_type,p.customer_address].filter(Boolean).map(esc).join(' · ');
+  ov.innerHTML='<div class="pmx-dlg" role="dialog" aria-modal="true" aria-labelledby="pmx-h"><h2 id="pmx-h">Hvem er projektleder?</h2><p class="pmx-sub">Projektet er lige oprettet. Vælg, hvem der har ansvaret over for kunden.</p>'+
+    '<div class="pmx-job"><b>'+esc([p.job_number,p.name].filter(Boolean).join(' · '))+'</b>'+(sub?'<span>'+sub+'</span>':'')+'<span class="pmx-pill">Nyt projekt</span></div>'+
+    '<div class="pmx-pick">'+D.managers.map(function(m){return '<button type="button" class="pmx-card'+(S.pick===m.id?' on':'')+'" data-pick="'+m.id+'" aria-pressed="'+(S.pick===m.id)+'">'+av(m,84)+'<b>'+esc(m.first)+'</b><small>'+esc(m.title||'Projektleder')+'</small><em>Leder '+m.count+(m.count===1?' projekt':' projekter')+' lige nu</em></button>';}).join('')+'</div>'+
+    (D.tech?'<div class="pmx-fix">'+av(D.tech,34)+'<span><b>'+esc(D.tech.first)+'</b> er altid teknisk ansvarlig og kommer automatisk på projektet.</span></div>':'')+
+    '<div class="pmx-btns">'+(more>0?'<span class="pmx-more">'+more+(more===1?' projekt mere venter':' projekter mere venter')+'</span>':'')+'<button type="button" class="pmx-btn" data-later>Vælg senere</button><button type="button" class="pmx-btn p" data-save'+(S.pick?'':' disabled')+'>Gem projektleder</button></div></div>';
+  var f=ov.querySelector(S.pick?'[data-save]':'.pmx-card');if(f)f.focus({preventScroll:true});
+}
+function closePopup(){var ov=document.getElementById('pmx-pop');if(ov)ov.remove();S.open=false;}
+function nextPopup(){S.queue.shift();if(S.queue.length){S.pick=null;drawPopup();}else closePopup();}
+async function popClick(e){
+  var t=e.target.closest('[data-pick],[data-later],[data-save]');if(!t)return;
+  if(t.dataset.pick){S.pick=+t.dataset.pick;drawPopup();return;}
+  var id=S.queue[0];
+  if(t.dataset.later!==undefined){snooze(id);nextPopup();return;}
+  if(t.dataset.save!==undefined&&S.pick){S.busy=true;try{await api('/api/pm/projects/'+id,{method:'PUT',body:{pm_user_id:S.pick}});
+      var m=S.data.managers.find(function(x){return x.id===S.pick;});var p=project(id);if(p)p.pm_user_id=S.pick;if(m)m.count++;toast((m?m.first:'Projektleder')+' er projektleder på '+(p?p.name:'projektet'));nextPopup();badge();}
+    catch(er){toast(er.message,true);}finally{S.busy=false;}}
+}
+
+// ── Oversigt ────────────────────────────────────────────────────────
+var GROUPS=[['run','Kørende'],['next','Kommende'],['hold','På hold']];
+function grp(p){var s=p.status||'';if(s==='on_hold')return 'hold';if(/^naeste|^kommende|^planlagt|^ny/.test(s))return 'next';return 'run';}
+function stLabel(k){var s=(S.data.stages||[]).find(function(x){return x.key===k;});return s?s.label:String(k||'').replace(/_/g,' ');}
+async function openList(){css();S.list=true;var ov=document.getElementById('pmx-lst');if(!ov){ov=document.createElement('div');ov.id='pmx-lst';ov.className='pmx-ov';document.body.appendChild(ov);ov.addEventListener('click',listClick);ov.addEventListener('change',listChange);}
+  ov.innerHTML='<div class="pmx-list"><div class="pmx-empty">Henter projekter…</div></div>';
+  try{await load();renderList();}catch(e){ov.innerHTML='<div class="pmx-list"><div class="pmx-lh"><h2>Projektledere</h2><button class="pmx-x" data-close aria-label="Luk">✕</button></div><div class="pmx-empty">'+esc(e.message)+'</div></div>';}}
+function closeList(){var ov=document.getElementById('pmx-lst');if(ov)ov.remove();S.list=false;badge();}
+function renderList(){
+  var ov=document.getElementById('pmx-lst');if(!ov)return;var D=S.data,all=D.projects,miss=all.filter(function(p){return !p.pm_user_id;}).length;
+  var keep=ov.querySelector('.pmx-lb'),sc=keep?keep.scrollTop:0;
+  var rows=all.filter(function(p){return S.f==='all'||(S.f==='none'?!p.pm_user_id:String(p.pm_user_id)===S.f);});
+  var chips=[['all','Alle',all.length],['none','Mangler projektleder',miss]].concat(D.managers.map(function(m){return [String(m.id),m.first,m.count];}));
+  var ppl=D.managers.concat(D.tech?[D.tech]:[]).map(function(m){var tech=m.kind==='tech';
+    return '<div class="pmx-pc"><div class="top">'+av(m,52)+'<div><b>'+esc(m.name)+'</b><small>'+(tech?'Altid med på alle projekter':'Kan vælges som projektleder')+'</small></div>'+(tech?'':'<div class="n"><b>'+m.count+'</b><small>projekter</small></div>')+'</div>'+
+      '<label for="pmx-t'+m.id+'">Titel</label><input id="pmx-t'+m.id+'" data-pf="title" data-uid="'+m.id+'" value="'+esc(m.title)+'" placeholder="fx Projektleder">'+
+      '<label for="pmx-p'+m.id+'">Telefon</label><input id="pmx-p'+m.id+'" data-pf="phone" data-uid="'+m.id+'" value="'+esc(m.phone)+'" placeholder="Vises for medarbejdere og kunder" inputmode="tel">'+
+      (tech?'':'<label for="pmx-h'+m.id+'">Arbejdstider</label><input id="pmx-h'+m.id+'" data-pf="hours" data-uid="'+m.id+'" value="'+esc(m.hours)+'" placeholder="fx man.–fre. kl. 8–16">')+'</div>';}).join('');
+  var body=GROUPS.map(function(g){var rs=rows.filter(function(p){return grp(p)===g[0];});if(!rs.length)return '';
+    return '<div class="pmx-row hd"><span>'+g[1]+' ('+rs.length+')</span><span>Status</span><span>Start</span><span>Projektleder</span></div>'+rs.map(function(p){var m=D.managers.find(function(x){return x.id===p.pm_user_id;});
+      return '<div class="pmx-row"><div><b>'+esc(p.name)+'</b><small>'+esc([p.job_number,p.project_type,p.customer_address].filter(Boolean).join(' · '))+'</small></div><div><span class="pmx-st">'+esc(stLabel(p.status))+'</span></div><div>'+(dk(p.start_date)||'<span style="color:#9AA79E">Ikke sat</span>')+'</div>'+
+        '<div class="pmx-who">'+(m?av(m,30):'<span class="pmx-none" aria-hidden="true">?</span>')+'<select class="pmx-sel'+(m?'':' none')+'" data-pm="'+p.id+'" aria-label="Projektleder for '+esc(p.name)+'"><option value="">Vælg projektleder</option>'+D.managers.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.pm_user_id?' selected':'')+'>'+esc(x.first)+'</option>';}).join('')+'</select></div></div>';}).join('');}).join('');
+  ov.innerHTML='<div class="pmx-list" role="dialog" aria-modal="true" aria-labelledby="pmx-lh"><div class="pmx-lh"><div><h2 id="pmx-lh">Projektledere</h2><p>Alle kørende og kommende projekter. '+(miss?miss+(miss===1?' projekt mangler':' projekter mangler')+' en projektleder.':'Alle projekter har en projektleder.')+'</p></div><button type="button" class="pmx-x" data-close aria-label="Luk">✕</button></div>'+
+    '<div class="pmx-lb"><div class="pmx-ppl">'+ppl+'</div><div class="pmx-bar">'+chips.map(function(c){return '<button type="button" class="pmx-chip'+(S.f===c[0]?' on':'')+'" data-f="'+c[0]+'">'+esc(c[1])+'<span>'+c[2]+'</span></button>';}).join('')+'</div>'+
+    '<div class="pmx-tb">'+(body||'<div class="pmx-empty">Ingen projekter her.</div>')+'</div></div></div>';
+  var nb=ov.querySelector('.pmx-lb');if(nb)nb.scrollTop=sc;
+}
+function listClick(e){if(e.target.id==='pmx-lst'||e.target.closest('[data-close]')){closeList();return;}var c=e.target.closest('[data-f]');if(c){S.f=c.dataset.f;renderList();}}
+async function listChange(e){var t=e.target;
+  if(t.dataset.pm){var id=+t.dataset.pm,v=t.value?+t.value:null;try{await api('/api/pm/projects/'+id,{method:'PUT',body:{pm_user_id:v}});await load();renderList();toast(v?'Projektleder gemt':'Projektleder fjernet');}catch(er){toast(er.message,true);}return;}
+  if(t.dataset.pf){var uid=+t.dataset.uid,card=t.closest('.pmx-pc'),g=function(k){var el=card.querySelector('[data-pf="'+k+'"]');return el?el.value:undefined;};var b={title:g('title'),hours:g('hours')||'',phone:g('phone')};
+    try{await api('/api/pm/people/'+uid,{method:'PUT',body:b});var m=S.data.managers.concat(S.data.tech?[S.data.tech]:[]).find(function(x){return x.id===uid;});if(m){m.title=b.title;m.hours=b.hours;m.phone=b.phone;}toast('Gemt');}catch(er){toast(er.message,true);}}}
+
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(S.list)closeList();else if(S.open){snooze(S.queue[0]);nextPopup();}});
+
+// Knap på Projekter-siden + tjek efter oprettelse af et projekt.
+function mountBtn(){var nb=document.getElementById('proj-new-btn');if(!nb||document.getElementById('pmx-open-btn'))return;css();
+  var b=document.createElement('button');b.type='button';b.id='pmx-open-btn';b.className='bly-btn pmx-open';b.style.cssText='background:#fff;color:#17231B;border:1px solid #D5D3CA';b.innerHTML='👤 Projektledere';b.addEventListener('click',openList);nb.parentNode.insertBefore(b,nb);badge();}
+var of=window.fetch;
+window.fetch=function(input,init){var p=of.apply(this,arguments);try{var url=typeof input==='string'?input:(input&&input.url)||'',m=((init&&init.method)||'GET').toUpperCase();
+  if(m==='POST'&&/\/api\/projects\/?$/.test(url.split('?')[0]))p.then(function(r){if(r&&r.ok)setTimeout(check,400);}).catch(function(){});}catch(e){}return p;};
+function start(){mountBtn();check();setInterval(function(){if(!document.hidden)check();},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+window.PM={openList:openList,check:check};
+})();
