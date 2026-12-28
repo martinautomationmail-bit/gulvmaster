@@ -301,6 +301,19 @@ module.exports = function (app, d) {
     rows.forEach(o => ['spend', 'impressions', 'clicks', 'visits', 'leads', 'quotes', 'won', 'revenue'].forEach(f => { if (o[f] === undefined) o[f] = null; else o[f] = Math.round(o[f] * 100) / 100; }));
     return { rows, prorated };
   }
+  // v3.46.3 — efterregistrering af klik-id/UTM på et eksisterende lead (kun admin).
+  // Bruges når klik-id'et kendes fra fx notifikationsmailen, men leadet kom ind
+  // før formularerne sendte det med. Overskriver kun de felter, der sendes.
+  app.put('/api/mkt/leads/:id/tracking', auth, asyncRoute(async (req, res) => {
+    if (!req.user || req.user.role !== 'admin') return res.status(403).json({ error: 'Kun for administratorer' });
+    const id = Number(req.params.id);
+    const lead = id ? await pgOne('SELECT id FROM crm_leads WHERE id=$1', [id]) : null;
+    if (!lead) return res.status(404).json({ error: 'Lead ikke fundet' });
+    await saveLeadTracking(id, req.body || {});
+    const row = await pgOne('SELECT id, gclid, gbraid, wbraid, fbclid, utm_source, utm_medium, utm_campaign, landing_page FROM crm_leads WHERE id=$1', [id]);
+    res.json({ ok: true, lead: row });
+  }));
+
   app.get('/api/mkt/data', auth, access, asyncRoute(async (req, res) => {
     const month = MONTH_RE.test(String(req.query.month || '')) ? String(req.query.month) : curMonth();
     const months = monthsBack(month, 6);
