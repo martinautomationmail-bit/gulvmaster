@@ -15610,21 +15610,33 @@ async function gadsExportSecret() {
 }
 app.get('/api/integrations/google-ads/offline-conversions.csv', asyncRoute(async (req, res) => {
   const secret = await gadsExportSecret();
-  const given = Buffer.from(String(req.query.token || req.get('X-Export-Token') || ''));
+  // v3.46.1 — Googles Data Manager (kilde HTTPS) logger ind med brugernavn + adgangskode (HTTP Basic):
+  // brugernavn "googleads", adgangskode = eksportnøglen. ?token= og X-Export-Token virker fortsat.
+  let givenStr = String(req.query.token || req.get('X-Export-Token') || '');
+  const basic = /^Basic\s+(.+)$/i.exec(req.get('Authorization') || '');
+  if (!givenStr && basic) {
+    const dec = Buffer.from(basic[1], 'base64').toString('utf8'), i = dec.indexOf(':');
+    if (i >= 0 && dec.slice(0, i) === 'googleads') givenStr = dec.slice(i + 1);
+  }
+  const given = Buffer.from(givenStr);
   const want = Buffer.from(secret);
   if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
     console.warn('google-ads offline-conversions AFVIST (401, forkert eller manglende nøgle)');
+    res.set('WWW-Authenticate', 'Basic realm="Gulv Master Google Ads export", charset="UTF-8"');
     return res.status(401).type('text/plain').send('Unauthorized');
   }
+  const dm = String(req.query.format || '') === 'datamanager';
   // crm_leads.created_at er tekst i UTC; Google skal have lokal tid i den tidszone, første linje angiver.
   const rows = (await pool.query(`
-    SELECT gclid, to_char((created_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD HH24:MI:SS') AS t
+    SELECT gclid, to_char((created_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD HH24:MI:SS') AS t,
+           to_char(((created_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen') - created_at::timestamp, 'HH24:MI') AS off
       FROM crm_leads
      WHERE COALESCE(trim(gclid),'') <> '' AND created_at::timestamp >= (now() AT TIME ZONE 'UTC') - interval '90 days'
      ORDER BY created_at`)).rows;
   const cell = (v) => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const lines = ['Parameters:TimeZone=Europe/Copenhagen', 'Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency'];
-  rows.forEach((r) => lines.push([cell(String(r.gclid).trim()), 'Lead fra CRM', r.t, '0', 'DKK'].join(',')));
+  // format=datamanager: ingen Parameters-linje (første linje er kolonneoverskrifter), og tiden har tidszone med (+01:00 / +02:00).
+  const lines = (dm ? [] : ['Parameters:TimeZone=Europe/Copenhagen']).concat(['Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency']);
+  rows.forEach((r) => lines.push([cell(String(r.gclid).trim()), 'Lead fra CRM', dm ? r.t + '+' + r.off : r.t, '0', 'DKK'].join(',')));
   res.set('Cache-Control', 'no-store');
   res.type('text/csv; charset=utf-8').send(lines.join('\n') + '\n');
   console.log('google-ads offline-conversions OK (' + rows.length + ' rækker)');
@@ -15644,7 +15656,7 @@ app.get('/api/crm/lead-webhook-info', auth, panelAccessAny(['customers','crmp_le
     url_elementor: base + 'elementor',
     url_facebook: base + 'facebook-ads',
     url_prisberegner: base + 'prisberegner',
-    gads_export_url: req.user && req.user.role === 'admin' ? req.protocol + '://' + req.get('host') + '/api/integrations/google-ads/offline-conversions.csv?token=' + (await gadsExportSecret()) : null,
+    gads_export: req.user && req.user.role === 'admin' ? { url: req.protocol + '://' + req.get('host') + '/api/integrations/google-ads/offline-conversions.csv?format=datamanager', user: 'googleads', pass: await gadsExportSecret() } : null,
     portal_base: req.protocol + '://' + req.get('host'),
     external_api_key: extKeyRow && extKeyRow.value,
     external_api_base: req.protocol + '://' + req.get('host') + '/api/external/',
