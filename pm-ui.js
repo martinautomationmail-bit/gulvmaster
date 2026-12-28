@@ -59,6 +59,7 @@ var CSS=''+
 '.pmb-pr>span:first-child{min-width:0;flex:1}.pmb-pr b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pmb-pr small{display:block;color:#6B786F;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
 '.pmb-st{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600}.pmb-st.run{background:#E3ECDF;color:#1F6B33}.pmb-st.next{background:#FFF1D6;color:#8A5A00}.pmb-st.hold{background:#ECEAE4;color:#5D625E}'+
 '.pmb-e{color:#8A9A8E;font-size:13px;padding:14px 2px}'+
+'.pmb-pr{cursor:grab;-webkit-user-select:none;user-select:none;touch-action:pan-y}.pmb-pr.drag{opacity:.35}.pmb-dragging,.pmb-dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}.pmb-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;margin:0;box-shadow:0 14px 34px rgba(13,31,16,.22);background:#fff;border-radius:10px}.pmb-col.drop{border-color:#003509;box-shadow:0 0 0 3px rgba(0,53,9,.12);background:#F6FAF6}'+
 '.pmh{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-family:"DM Sans",system-ui,sans-serif}'+
 '.pmh-c{display:inline-flex;align-items:center;gap:10px;border:1px solid #E6E2D8;background:#FCFBF8;border-radius:12px;padding:7px 14px 7px 8px;color:#17231B}.pmh-c b{display:block;font-size:14px;line-height:1.2}.pmh-c small{display:block;font-size:12px;color:#6B786F}'+
 '.pmh-c.none{border-color:#E0B66A;background:#FFF8EA}.pmh-sk{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:#003509;margin-left:6px}.pmh-sk:hover{text-decoration:underline}.pmh-sk:focus-visible{outline:2px solid #257de0;outline-offset:2px}.pmh-c .pmx-sel{flex:none;width:150px}'+
@@ -152,23 +153,38 @@ async function listChange(e){var t=e.target;
 var BR=null;
 function goProject(id){location.hash='#project-detail/'+id;}
 function prRow(p){var g=grp(p),sub=[p.job_number,p.start_date&&g!=='run'?'start '+dk(p.start_date):p.customer_address].filter(Boolean).join(' · ');
-  return '<button type="button" class="pmb-pr" data-go="'+p.id+'" title="Åbn projektet"><span><b>'+esc(p.name)+'</b><small>'+esc(sub)+'</small></span><span class="pmb-st '+g+'" title="'+esc(stLabel(p.status))+'">'+esc(stLabel(p.status))+'</span></button>';}
-function colHtml(head,rows,cls){
+  return '<div role="button" tabindex="0" class="pmb-pr" data-go="'+p.id+'" title="Klik for at åbne. Træk til en anden projektleder for at flytte."><span><b>'+esc(p.name)+'</b><small>'+esc(sub)+'</small></span><span class="pmb-st '+g+'" title="'+esc(stLabel(p.status))+'">'+esc(stLabel(p.status))+'</span></div>';}
+function colHtml(head,rows,cls,uid){
   var body=GROUPS.map(function(g){var rs=rows.filter(function(p){return grp(p)===g[0];});if(!rs.length)return '';
     return '<div class="pmb-g">'+g[1]+' · '+rs.length+'</div>'+rs.map(prRow).join('');}).join('');
-  return '<section class="pmb-col'+(cls?' '+cls:'')+'">'+head+(body||'<div class="pmb-e">Ingen projekter lige nu.</div>')+'</section>';}
+  return '<section class="pmb-col'+(cls?' '+cls:'')+'" data-col="'+(uid||'')+'">'+head+(body||'<div class="pmb-e">Ingen projekter lige nu.</div>')+'</section>';}
 function drawBoard(){
   if(!BR||!document.body.contains(BR)||!S.data)return;var D=S.data,all=D.projects;
   var none=all.filter(function(p){return !p.pm_user_id||!D.managers.some(function(m){return m.id===p.pm_user_id;});});
   var cols=D.managers.map(function(m){var rows=all.filter(function(p){return p.pm_user_id===m.id;});
-    return colHtml('<div class="pmb-ch">'+av(m,48)+'<div><b>'+esc(m.first)+'</b><small>'+esc(m.title||'Projektleder')+(m.phone?' · <a href="tel:'+esc(String(m.phone).replace(/[^+\d]/g,''))+'">'+esc(m.phone)+'</a>':'')+'</small></div><div class="n" aria-label="'+rows.length+' projekter">'+rows.length+'</div></div>',rows);}).join('');
+    return colHtml('<div class="pmb-ch">'+av(m,48)+'<div><b>'+esc(m.first)+'</b><small>'+esc(m.title||'Projektleder')+(m.phone?' · <a href="tel:'+esc(String(m.phone).replace(/[^+\d]/g,''))+'">'+esc(m.phone)+'</a>':'')+'</small></div><div class="n" aria-label="'+rows.length+' projekter">'+rows.length+'</div></div>',rows,'',m.id);}).join('');
   if(none.length)cols+=colHtml('<div class="pmb-ch"><span class="pmx-none" style="width:48px;height:48px;font-size:20px" aria-hidden="true">?</span><div><b>Uden projektleder</b><small>Vælg under "Ret fordeling"</small></div><div class="n">'+none.length+'</div></div>',none,'none');
   var sc=window.scrollY;
-  BR.innerHTML='<div class="pmb"><div class="pmb-h"><div><h1>Projektledere</h1><p>Hvem har hvilke projekter. '+all.length+' kørende og kommende projekter'+(D.tech?', og '+esc(D.tech.first)+' er teknisk ansvarlig på dem alle':'')+'.</p></div><button type="button" class="pmx-btn" data-edit>Ret fordeling</button></div><div class="pmb-cols">'+cols+'</div></div>';
+  BR.innerHTML='<div class="pmb"><div class="pmb-h"><div><h1>Projektledere</h1><p>Hvem har hvilke projekter. Træk et projekt over til en anden projektleder for at flytte det. '+all.length+' kørende og kommende projekter'+(D.tech?', og '+esc(D.tech.first)+' er teknisk ansvarlig på dem alle':'')+'.</p></div><button type="button" class="pmx-btn" data-edit>Ret fordeling</button></div><div class="pmb-cols">'+cols+'</div></div>';
   window.scrollTo(0,sc);
 }
 async function board(root){css();BR=root;
-  if(!root.dataset.pmb){root.dataset.pmb='1';root.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){goProject(g.dataset.go);return;}if(e.target.closest('[data-edit]'))openList();});}
+  if(!root.dataset.pmb){root.dataset.pmb='1';root.addEventListener('click',function(e){if(Date.now()-(+root.dataset.pmbDragged||0)<400)return;var g=e.target.closest('[data-go]');if(g){goProject(g.dataset.go);return;}if(e.target.closest('[data-edit]'))openList();});
+    root.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var g=e.target.closest('.pmb-pr');if(g){e.preventDefault();goProject(g.dataset.go);}});
+    var DG=null,clr=function(){root.querySelectorAll('.pmb-col.drop').forEach(function(c){c.classList.remove('drop');});};
+    var colAt=function(x,y){var el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.pmb-col'):null;};
+    var endDrag=function(){if(DG&&DG.ghost)DG.ghost.remove();if(DG&&DG.row)DG.row.classList.remove('drag');document.body.classList.remove('pmb-dragging');DG=null;clr();};
+    var moveTo=async function(id,uid){var p=project(id);if(!p||(p.pm_user_id||null)===uid)return;var old=p.pm_user_id;p.pm_user_id=uid;drawBoard();
+      try{await api('/api/pm/projects/'+id,{method:'PUT',body:{pm_user_id:uid}});var m=S.data.managers.find(function(x){return x.id===uid;});toast(m?m.first+' er nu projektleder på '+p.name:p.name+' har ingen projektleder nu');await load();drawBoard();badge();}
+      catch(er){p.pm_user_id=old;drawBoard();toast(er.message,true);}};
+    root.addEventListener('dragstart',function(e){e.preventDefault();});
+    root.addEventListener('pointerdown',function(e){if(e.button)return;var r=e.target.closest('.pmb-pr');if(!r)return;DG={id:+r.dataset.go,row:r,x:e.clientX,y:e.clientY,on:false,pid:e.pointerId};});
+    document.addEventListener('pointermove',function(e){if(!DG||e.pointerId!==DG.pid)return;
+      if(!DG.on){if(Math.abs(e.clientX-DG.x)+Math.abs(e.clientY-DG.y)<8)return;DG.on=true;var bx=DG.row.getBoundingClientRect();DG.dx=DG.x-bx.left;DG.dy=DG.y-bx.top;var g=DG.row.cloneNode(true);g.classList.add('pmb-ghost');g.style.width=bx.width+'px';document.body.appendChild(g);DG.ghost=g;DG.row.classList.add('drag');document.body.classList.add('pmb-dragging');}
+      e.preventDefault();DG.ghost.style.transform='translate('+(e.clientX-DG.dx)+'px,'+(e.clientY-DG.dy)+'px) rotate(1.5deg)';var c=colAt(e.clientX,e.clientY);if(!c||!c.classList.contains('drop')){clr();if(c)c.classList.add('drop');}});
+    document.addEventListener('pointerup',function(e){if(!DG||e.pointerId!==DG.pid)return;if(!DG.on){DG=null;return;}var id=DG.id,c=colAt(e.clientX,e.clientY);endDrag();root.dataset.pmbDragged=String(Date.now());if(c&&root.contains(c))moveTo(id,c.dataset.col?+c.dataset.col:null);});
+    document.addEventListener('pointercancel',function(){if(DG)endDrag();});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&DG&&DG.on)endDrag();});}
   if(!S.data)root.innerHTML='<div class="pmb"><div class="pmb-e">Henter projekter…</div></div>';else drawBoard();
   try{await load();drawBoard();}catch(e){root.innerHTML='<div class="pmb"><div class="pmb-h"><div><h1>Projektledere</h1></div></div><div class="pmb-e">'+esc(e.status===403?'Du har ikke adgang til denne side.':e.message)+'</div></div>';}}
 
