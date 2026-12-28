@@ -7034,7 +7034,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="/marketing-ui.js?v=16" defer></script>
 <script src="/home-ui.js?v=3" defer></script>
 <script src="/rework-ui.js?v=1" defer></script>
-<script src="/pm-ui.js?v=3" defer></script>
+<script src="/pm-ui.js?v=4" defer></script>
 </head>
 <body>
 <div id="app" style="display:none">
@@ -7117,6 +7117,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
       <div class="navdrop-menu">
         <a class="navdrop-item" href="#capacity" data-page="capacity">📊 Kapacitet</a>
         <a class="navdrop-item" href="#testplan" data-page="testplan">🧪 Testplan</a>
+        <a class="navdrop-item" href="#pmboard" data-page="pmboard">👤 Projektledere</a>
         <!-- RUNDE BP (Martin: "Ryk kundebesøg ned i Dagligplanlægning") — flyttet
              hertil fra CRM-dropdown'en (lå der fra den oprindelige "hvem er ude
              hvornår"-tilføjelse). data-page/href uændret, kun placeringen i
@@ -7273,7 +7274,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.46.4 · 2026-12-28</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.47.0 · 2026-12-28</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -12334,6 +12335,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
 <section class="page" id="page-mkt-setup"></section>
 <!-- v3.7.0 — Planlægning › Besøg › Fejl & mangler (rework-ui.js) -->
 <section class="page" id="page-rework"></section>
+<section class="page" id="page-pmboard"></section>
 
 <!-- VIDENSCENTER — DOKUMENTER (træningsmateriale). Kategori-chips foroven
      (samme "chip"-filter-mønster som mail-log-filters), dokument-kort i et
@@ -29670,7 +29672,7 @@ if(window.ResizeObserver){
 // ('qz-invoices','qz-pending-invoicing','qz-products','qz-templates',
 // 'qz-timetrack') er nu ÆGTE selvstændige sider i stedet for interne faner
 // under 'quotes' — se HEADER_COMMENT-noten ved #page-quotes i HTML'en.
-var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail','mkt','mkt-tragt','mkt-kamp','mkt-rapport','mkt-setup'];
+var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail','mkt','mkt-tragt','mkt-kamp','mkt-rapport','mkt-setup','pmboard'];
 // RUNDE P — de 6 sider Tilbud & Faktura-gruppen nu består af, brugt af
 // switchPage() nedenfor til at dispatche til initQuotesModule() m.fl. for alle
 // seks uden en lang if-kæde.
@@ -29889,6 +29891,7 @@ function switchPage(page,skipHash){
   if(page==='plan'){try{renderPlan();}catch(e){console.error('Plan fejl',e);}}
   if(page==='people'){try{renderPeople();}catch(e){console.error('People fejl',e);}}
   if(page==='testplan'){if(guardPage('plan','Testplan'))return;tpInit();}
+  if(page==='pmboard'){var pmRoot=document.getElementById('page-pmboard'),pmGo=function(){if(window.PM&&window.PM.board)window.PM.board(pmRoot);else setTimeout(pmGo,150);};pmGo();} // v3.47.0
   if(page==='capacity'){try{renderCapacity();}catch(e){console.error('Cap fejl',e);}setTimeout(function(){scrollToWeek(weekKey(new Date()));},100);}
   if(page==='dashboard'){loadDashboard();var hmGo=function(){if(window.HOME)window.HOME.open();else setTimeout(hmGo,120);};hmGo();}
   // Skabeloner åbnes for BEGGE nøgler ('templates' og 'email-templates'), så
@@ -39837,12 +39840,13 @@ function renderPdSide(){
         +(phone?'<a href="'+telHref+'">'+esc(phone)+'</a>':'<button type="button" data-pdx="editcontact">+ telefon</button>')
         +(mail?'<span>'+esc(mail)+'</span>':'')
         +'<button type="button" class="pdx2-edit" data-pdx="editcontact" title="Ret adresse, telefon og mail på sagen">✎ Ret</button>'
-        +(d.address_own&&addr?'<span class="pdx2-own" title="Sagen har sin egen adresse — handlens adresse overskriver den ikke">Egen adresse</span>':'')+'</div></div>'
+        +(d.address_own&&addr?'<span class="pdx2-own" title="Sagen har sin egen adresse — handlens adresse overskriver den ikke">Egen adresse</span>':'')+'</div><div id="pdx-pm-head"></div></div>'
       +'<div class="pdx2-acts">'+(phone?'<a class="pdx2-b" href="'+telHref+'">Ring</a>':'')
         +'<button type="button" class="pdx2-b" data-pdx="mail"'+(mail?'':' disabled')+'>Mail</button>'
         +'<button type="button" class="pdx2-b" data-pdx="portal">Kundelink</button>'
         +'<button type="button" class="pdx2-b pri" data-pdx="invoice"'+(d.quote_id?'':' disabled')+'>Fakturér</button>'
         +'<button type="button" class="pdx2-b ic" data-pdx-dd="all" aria-label="Mere" title="Mere">⋯</button></div></div>';
+    if(window.PM&&window.PM.head&&d.id)window.PM.head(document.getElementById('pdx-pm-head'),d.id); // v3.47.0 — projektleder + teknisk ansvarlig
   }
   var selBox=document.getElementById('pdx-selects');
   keepSel.forEach(function(x){if(x&&selBox)selBox.appendChild(x);});
