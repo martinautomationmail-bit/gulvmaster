@@ -782,6 +782,7 @@ function pmRenderDetail(){
     <button class="small-btn" onclick="pmRenderList()" style="margin-bottom:12px">← Alle projekter</button>
     ${p.customer_address?`<div class="detail-line" style="margin-bottom:6px">📍 <span>${esc(p.customer_address)}</span></div>`:''}
     ${p.customer_phone?`<div class="detail-line" style="margin-bottom:10px">📞 <a href="${esc(phoneHref(p.customer_phone))}">${esc(p.customer_phone)}</a></div>`:''}
+    <div data-pl-project="${esc(p.id)}"></div>
     <div class="actions" style="grid-template-columns:1fr 1fr;margin-bottom:14px">
       <button class="action time" type="button" onclick="pmOpenTimeForm()">⏱ Registrér tid</button>
       <button class="action files" type="button" onclick="pmOpenMaterialsForm()">🧾 Materialer</button>
@@ -2103,7 +2104,7 @@ function render(){
       const timeButton=isCaseTask
         ?`<button class="action time" type="button" onclick="openTimeFormForTask(${a.task_project_id},'${esc(String(a.task_id||'')).replace(/'/g,'')}')" style="grid-column:1/-1">⏱ Registrér tid</button>`
         :`<button class="action time" type="button" onclick="openProjectsModal()" style="grid-column:1/-1">⏱ Registrér tid</button>`;
-      out+=`<article class="task ${hasTime?'':'untimed'} ${isDone?'done':''}"><div class="task-head"><div><div class="task-title">${esc(a.job_name||'Task')}</div><div class="task-sub">${esc(a.task_name||'')}${a.job_number?' · Job #'+esc(a.job_number):''}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${timeChip}${caseIcon}${quoteIcon}</div></div>${taskTimelineHtml(a,date)}<div class="job-details"><div class="detail-line">📍 <span>${addressMarkup}</span></div><div class="detail-line">📞 ${phoneMarkup}</div><div class="detail-line weather-line loading" data-weather-id="${weatherId}">🌦️ Loading weather…</div><div class="detail-line planned">⏱ Antal timer: ${hoursLabel}</div></div>${descBlock}<div class="task-checklist" data-checklist-task-id="${esc(a.task_id)}"></div><div class="actions">${mapButton}<button class="action note" type="button" onclick="openBookingNote(${noteId})">📝 Task note</button>${caseActions}${timeButton}${doneBtn}</div></article>`;
+      out+=`<article class="task ${hasTime?'':'untimed'} ${isDone?'done':''}"><div class="task-head"><div><div class="task-title">${esc(a.job_name||'Task')}</div><div class="task-sub">${esc(a.task_name||'')}${a.job_number?' · Job #'+esc(a.job_number):''}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${timeChip}${caseIcon}${quoteIcon}</div></div>${taskTimelineHtml(a,date)}<div class="job-details"><div class="detail-line">📍 <span>${addressMarkup}</span></div><div class="detail-line">📞 ${phoneMarkup}</div><div class="detail-line weather-line loading" data-weather-id="${weatherId}">🌦️ Loading weather…</div><div class="detail-line planned">⏱ Antal timer: ${hoursLabel}</div></div>${a.task_project_id?`<div data-pl-project="${esc(a.task_project_id)}"></div>`:''}${descBlock}<div class="task-checklist" data-checklist-task-id="${esc(a.task_id)}"></div><div class="actions">${mapButton}<button class="action note" type="button" onclick="openBookingNote(${noteId})">📝 Task note</button>${caseActions}${timeButton}${doneBtn}</div></article>`;
     });}
     out+='</section>';});
   document.getElementById('tasks-container').innerHTML=total?out:'<div class="empty"><div class="empty-icon">📅</div><h3>No tasks in this view</h3><p>Choose another day or show the whole week.</p></div>';
@@ -2359,5 +2360,6 @@ window.addEventListener('resize',syncTopbarHeight);
 loadAll();
 syncTopbarHeight();
 </script>
+<script src="/pm-emp.js?v=1" defer></script>
 </body>
 </html>
