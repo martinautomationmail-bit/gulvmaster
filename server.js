@@ -15636,8 +15636,11 @@ app.get(['/api/integrations/google-ads/offline-conversions.csv', '/api/integrati
      ORDER BY created_at`)).rows;
   const cell = (v) => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   // format=datamanager: ingen Parameters-linje (første linje er kolonneoverskrifter), og tiden har tidszone med (+01:00 / +02:00).
-  const lines = (dm ? [] : ['Parameters:TimeZone=Europe/Copenhagen']).concat(['Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency']);
-  rows.forEach((r) => lines.push([cell(String(r.gclid).trim()), 'Lead fra CRM', dm ? r.t + '+' + r.off : r.t, '0', 'DKK'].join(',')));
+  const lines = (dm ? [] : ['Parameters:TimeZone=Europe/Copenhagen']).concat(['Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency' + (dm ? ',Ad_User_Data_Consent,Ad_Personalization_Consent' : '')]);
+  // Samtykke (kun datamanager-varianten): klik-id gemmes kun, når den besøgende har sagt ja til marketing-cookies
+  // (hjemmesidens gm_attr-script tjekker bt_consent), så hver række mærkes GRANTED. Kommer der en kilde, der gemmer
+  // klik-id uden samtykke, skal den IKKE med her.
+  rows.forEach((r) => lines.push([cell(String(r.gclid).trim()), 'Lead fra CRM', dm ? r.t + '+' + r.off : r.t, '0', 'DKK'].concat(dm ? ['GRANTED', 'GRANTED'] : []).join(',')));
   res.set('Cache-Control', 'no-store');
   res.type('text/csv; charset=utf-8').send(lines.join('\n') + '\n');
   console.log('google-ads offline-conversions OK (' + rows.length + ' rækker)');
