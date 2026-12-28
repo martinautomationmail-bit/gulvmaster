@@ -48,6 +48,14 @@ module.exports = function (app, d) {
       }
       await pool.query(`INSERT INTO app_settings (key,value) VALUES ('pm_avatars_seeded','1') ON CONFLICT (key) DO NOTHING`);
     }
+    // v3.46.4 — resten af figur-billederne fra hjemmesiden (Om os) på de medarbejdere, der har et.
+    const seeded2 = await pgOne(`SELECT value FROM app_settings WHERE key='pm_avatars_seeded2'`);
+    if (!seeded2) {
+      for (const [id, like, file] of [[7, 'sarah%', 'sarah'], [3, 'adrian%', 'adrian'], [21, 'mihalo%', 'milo'], [6, 'martin rinik%', 'rinik'], [228, 'kelvin%', 'kelvin'], [1381, 'joris%', 'joris'], [11, 'mohammed%', 'mohammed'], [5, 'rafal%', 'rafal'], [1383, 'martin b%', 'martin']]) {
+        await pool.query(`UPDATE users SET avatar_url=$1 WHERE avatar_url IS NULL AND id=$2 AND lower(name) LIKE $3`, ['/team/' + file + '.jpg', id, like]);
+      }
+      await pool.query(`INSERT INTO app_settings (key,value) VALUES ('pm_avatars_seeded2','1') ON CONFLICT (key) DO NOTHING`);
+    }
   })().catch((e) => console.error('pm: opsætning fejlede:', e.message));
   async function emergency() {
     const r = await pgOne(`SELECT value FROM app_settings WHERE key='pm_emergency_phone'`).catch(() => null);
