@@ -32017,6 +32017,9 @@ app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); r
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
 // v3.45.0 — projektleder på hvert projekt (pm.js / pm-ui.js / pm-emp.js)
 const pm = require('./pm')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages });
+// v3.49.0 — prisforespørgsel til underleverandører fra et tilbud (subreq.js / subreq-ui.js)
+const subreq = require('./subreq')(app, { pool, pgOne, auth, panelAccess, asyncRoute, sendMailUniversal, mailIsConfigured, getCompanyInfo, escPublic, publicUrl: PUBLIC_APP_URL, notFoundPage: portalNotFoundPage, customerFilesList, crypto });
+app.get('/subreq-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'subreq-ui.js')); });
 app.get('/pm-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'pm-ui.js')); });
 app.get('/team/:f', (req, res) => { const f = String(req.params.f); if (!/^[a-z]+\.jpg$/.test(f)) return res.status(404).end(); res.set('Cache-Control', 'public, max-age=86400'); res.sendFile(path.join(__dirname, 'team', f), (e) => { if (e && !res.headersSent) res.status(404).end(); }); });
 app.get('/pm-emp.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'pm-emp.js')); });

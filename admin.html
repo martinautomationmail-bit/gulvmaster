@@ -7038,6 +7038,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="/home-ui.js?v=3" defer></script>
 <script src="/rework-ui.js?v=1" defer></script>
 <script src="/pm-ui.js?v=5" defer></script>
+<script src="/subreq-ui.js?v=1" defer></script>
 </head>
 <body>
 <div id="app" style="display:none">
@@ -7277,7 +7278,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.48.0 · 2026-12-29</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.49.0 · 2026-12-29</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -9301,6 +9302,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
                  Betalingsplan (RUNDE CC) er flyttet herned fra Fakturering
                  af samme grund. Begge kun vist på et GEMT tilbud. -->
             <button type="button" class="filter-dropdown-item" id="qe-materials-list-btn" style="display:none" title="Lad AI udregne en materialeliste ud fra tilbuddet, ret den og send den som PDF til en leverandør">📨 Prisforespørgsel</button>
+            <button type="button" class="filter-dropdown-item" id="qe-subreq-btn" style="display:none" title="Send udvalgte linjer uden priser til underleverandører, og få deres pris tilbage">🤝 Send til underleverandør</button>
             <button type="button" class="filter-dropdown-item" id="qe-payment-plan-btn" style="display:none" title="Lad AI forslå en betalingsplan (faser) for store tilbud, og generér en PDF">💳 Betalingsplan</button>
           </div>
         </div>
@@ -44024,6 +44026,7 @@ async function openQuoteEditor(id,prefillCustomer){
   document.getElementById('qe-send-btn').style.display='none';
   document.getElementById('qe-payment-plan-btn').style.display='none';
   document.getElementById('qe-materials-list-btn').style.display='none';
+  document.getElementById('qe-subreq-btn').style.display='none';
   qeToolbarSyncGroupVisibility();
   document.getElementById('qe-activity-wrap').style.display=id?'':'none';
   document.getElementById('qe-versions-wrap').style.display='none';
@@ -44100,6 +44103,7 @@ async function openQuoteEditor(id,prefillCustomer){
     document.getElementById('qe-send-btn').style.display='inline-flex';
     document.getElementById('qe-payment-plan-btn').style.display='inline-flex';
     document.getElementById('qe-materials-list-btn').style.display='inline-flex';
+    document.getElementById('qe-subreq-btn').style.display='inline-flex';
     // RUNDE J (sep. 2026, Martins ønske) — DELBETALINGER: konverter-knappen og
     // linjelåsen styres nu af om der findes fakturaer/resterende ufakturerede
     // linjer, ikke længere kun af tilbuddets status (som forbliver 'converted'
@@ -44331,7 +44335,7 @@ function qeToolbarSyncGroupVisibility(){
      og qe-convert-btn er nu selvstændige 1-klik-knapper i selve
      værktøjslinjen, se markup), så de to grupper er fjernet herfra.
      qe-share-btn ("Kundeportal") er flyttet ind i qe-docs-group. */
-  [['qe-docs-group',['qe-pdf-link','qe-design-btn','qe-duplicate-btn','qe-project-link-btn','qe-share-btn','qe-materials-list-btn','qe-payment-plan-btn']]
+  [['qe-docs-group',['qe-pdf-link','qe-design-btn','qe-duplicate-btn','qe-project-link-btn','qe-share-btn','qe-materials-list-btn','qe-subreq-btn','qe-payment-plan-btn']]
   ].forEach(function(g){
     var anyVisible=g[1].some(function(id){var el=document.getElementById(id);return el&&el.style.display!=='none';});
     var wrap=document.getElementById(g[0]);
@@ -47762,6 +47766,7 @@ function bindQuotesModuleEvents(){
   document.getElementById('qp-save-btn').addEventListener('click',qpSave);
   // RUNDE CM — se mlOpenModal() m.fl.
   document.getElementById('qe-materials-list-btn').addEventListener('click',mlOpenModal);
+  document.getElementById('qe-subreq-btn').addEventListener('click',function(){if(!qeState.id){toast('Gem tilbuddet først','⚠️');return;}if(window.SUBREQ)SUBREQ.open(qeState.id);});
   document.getElementById('ml-close-btn').addEventListener('click',function(){closeModal('materials-list-modal');});
   document.getElementById('ml-add-row-btn').addEventListener('click',function(){mlAddRow({});});
   document.getElementById('ml-ai-btn').addEventListener('click',mlGenerateAi);
