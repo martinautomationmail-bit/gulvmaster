@@ -2511,6 +2511,10 @@ async function initSchema() {
     ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS due_date TEXT;
     ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS due_time TEXT;
     ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS priority INTEGER NOT NULL DEFAULT 0;
+    -- v3.48.0 (Martin: "rykke dem til Afvent position hvis man er i gang med sagen, så folk ikke tror man er bagud"):
+    -- state = open | working (i gang) | waiting (afventer kunde). Kun 'open' kan stå som forfalden. wait_note = hvad der ventes på.
+    ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT 'open';
+    ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS wait_note TEXT;
 
     -- ── E-SIGNATUR på tilbud: fast link pr. tilbud kunden kan acceptere og
     -- underskrive (tegnet signatur + navn + IP/tidspunkt som bevis). ────
@@ -17807,6 +17811,8 @@ app.put('/api/crm/tasks/:id', auth, panelAccess('crmp_tasks'), asyncRoute(async 
   if (b.due_date !== undefined) { fields.push(`due_date=$${fields.length + 1}`); values.push(b.due_date || null); }
   if (b.due_time !== undefined) { fields.push(`due_time=$${fields.length + 1}`); values.push(b.due_time || null); }
   if (b.priority !== undefined) { fields.push(`priority=$${fields.length + 1}`); values.push(b.priority ? 1 : 0); }
+  if (b.state !== undefined) { fields.push(`state=$${fields.length + 1}`); values.push(['working', 'waiting'].includes(b.state) ? b.state : 'open'); }
+  if (b.wait_note !== undefined) { fields.push(`wait_note=$${fields.length + 1}`); values.push(String(b.wait_note || '').trim().slice(0, 300) || null); }
   if (!fields.length) return res.json({ ok: true });
   values.push(req.params.id);
   await pool.query(`UPDATE crm_tasks SET ${fields.join(',')} WHERE id=$${values.length}`, values);

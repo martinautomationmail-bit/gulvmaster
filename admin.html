@@ -50,7 +50,10 @@
 .cpf-chip{border:1px solid #E5E1D8;background:#fff;border-radius:999px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;color:#13211A;cursor:pointer;display:inline-flex;gap:6px}
 .cpf-chip span{color:#8A9A8E;font-weight:500}.cpf-chip.on{background:#003509;border-color:#003509;color:#fff}.cpf-chip.on span{color:#CFE3D4}
 .cpf-list{background:#fff;border:1px solid #ECE8DF;border-radius:16px;padding:6px 16px 10px}
-.cpf-gh{font-size:12px;font-weight:700;color:#5F6B62;margin:12px 0 2px;display:flex;gap:6px;align-items:center}.cpf-gh span{font-weight:500;color:#8A9A8E}.cpf-gh.over{color:#A32D2D}
+.cpf-gh{font-size:12px;font-weight:700;color:#5F6B62;margin:12px 0 2px;display:flex;gap:6px;align-items:center}.cpf-gh span{font-weight:500;color:#8A9A8E}.cpf-gh.over{color:#A32D2D}.cpf-gh.wait{color:#2A5BB0}
+.cpf-st{flex-shrink:0;font:600 12px inherit;font-family:inherit;border:1px solid #DDD9CF;border-radius:8px;padding:5px 8px;background:#fff;color:#33423A;cursor:pointer;max-width:150px}.cpf-st.working{background:#EEF4FE;border-color:#BCD0F3;color:#2A5BB0}.cpf-st.waiting{background:#FFF6E0;border-color:#EBD59A;color:#8A6400}
+.cpf-wn{font:500 12px inherit;font-family:inherit;color:#2A5BB0;border:0;border-bottom:1px dashed transparent;background:transparent;padding:1px 0;width:100%;max-width:520px;outline:none}.cpf-wn::placeholder{color:#8FA6CC}.cpf-wn:hover,.cpf-wn:focus{border-bottom-color:#BCD0F3}
+.cptb-due.wait{background:#EEF4FE;color:#2A5BB0}.cpf-ps i{font-style:normal;color:#2A5BB0;font-weight:600}.cpf-chip.wait{border-color:#C9D9F2;color:#2A5BB0;background:#F3F7FE}.cpf-chip.wait.on{background:#2A5BB0;border-color:#2A5BB0;color:#fff}
 .cpf-row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid #F0EDE6;cursor:grab}
 .cpf-row:hover{background:#FBFAF7}.cpf-row.done .cpf-m b{text-decoration:line-through;color:#8A9A8E}
 .cpf-row input[type=checkbox]{width:17px;height:17px;accent-color:#003509;flex-shrink:0}
@@ -7274,7 +7277,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.47.2 · 2026-12-28</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.48.0 · 2026-12-29</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -37240,8 +37243,9 @@ async function crmpxAddNote(){
 }
 function crmpxTaskDueLabel(t){
   if(!t.due_date)return '';
-  var overdue=!t.done&&t.due_date<iso(new Date());
-  var label=fmtDaDate(t.due_date)+(t.due_time?' · '+t.due_time:'');
+  var hold=!t.done&&(t.state==='working'||t.state==='waiting');
+  var overdue=!t.done&&!hold&&t.due_date<iso(new Date());
+  var label=(hold?(t.state==='waiting'?'Afventer kunde · ':'I gang · '):'')+fmtDaDate(t.due_date)+(t.due_time?' · '+t.due_time:'');
   return '<span class="crmpx-task-due'+(overdue?' overdue':'')+'">'+(overdue?'⚠️ ':'')+esc(label)+'</span>';
 }
 // RUNDE BB (Martin: "Ved opgaver gør så jeg kan trykke ret, fx hvis samme
@@ -37955,11 +37959,13 @@ async function cptLoad(){
   cptTasks=await api('/api/crm/tasks/overview?include_done=1')||[];
   cptRender();
 }
+function cptHold(t){return !t.done&&(t.state==='working'||t.state==='waiting');}
 function cptBucketMatch(t,bucket){
   var today=iso(new Date());
   if(bucket==='done')return !!t.done;
   if(t.done)return false;
   if(bucket==='open')return true;
+  if(bucket==='hold')return cptHold(t);
   if(!t.due_date)return false;
   if(bucket==='today')return t.due_date===today;
   if(bucket==='week'){
@@ -37971,31 +37977,31 @@ function cptBucketMatch(t,bucket){
 function cptRenderFilterRow(assigneeRows){
   // v3.11.0 — design F: personkort øverst + små status-chips
   var box=document.getElementById('cpt-filter-row');
-  var buckets=[{key:'open',label:'Åbne'},{key:'today',label:'I dag'},{key:'week',label:'Næste 7 dage'},{key:'done',label:'Færdige'}];
+  var buckets=[{key:'open',label:'Åbne'},{key:'hold',label:'I gang / afventer'},{key:'today',label:'I dag'},{key:'week',label:'Næste 7 dage'},{key:'done',label:'Færdige'}];
   box.innerHTML=buckets.map(function(b){
     var n=assigneeRows.filter(function(t){return cptBucketMatch(t,b.key);}).length;
-    return '<button class="cpf-chip'+(cptFilter===b.key?' on':'')+'" data-cpt-filter="'+b.key+'" type="button">'+esc(b.label)+'<span>'+n+'</span></button>';
+    return '<button class="cpf-chip'+(b.key==='hold'?' wait':'')+(cptFilter===b.key?' on':'')+'" data-cpt-filter="'+b.key+'" type="button">'+esc(b.label)+'<span>'+n+'</span></button>';
   }).join('');
   cptRenderPeople();
 }
 function cptPeopleList(){
   var today=iso(new Date()),map={};
-  cptTasks.forEach(function(t){var k=t.assigned_to?String(t.assigned_to):'';if(!map[k])map[k]={k:k,open:0,over:0};if(!t.done){map[k].open++;if(t.due_date&&t.due_date<today)map[k].over++;}});
+  cptTasks.forEach(function(t){var k=t.assigned_to?String(t.assigned_to):'';if(!map[k])map[k]={k:k,open:0,over:0,hold:0};if(!t.done){map[k].open++;if(cptHold(t))map[k].hold++;else if(t.due_date&&t.due_date<today)map[k].over++;}});
   return Object.keys(map).map(function(k){var c=map[k];var u=k?(users||[]).find(function(x){return String(x.id)===k;}):null;c.u=u||{name:k?'Ukendt':'Ingen ansvarlig',color:'#94A3B8',initials:k?'?':'–'};return c;})
     .sort(function(a,b){return (!a.k)-(!b.k)||b.open-a.open||String(a.u.name).localeCompare(String(b.u.name),'da');});
 }
 function cptRenderPeople(){
   var box=document.getElementById('cpt-people');if(!box)return;
   var sel=document.getElementById('cpt-assignee-filter').value;
-  var ppl=cptPeopleList(),tot=ppl.reduce(function(a,c){return a+c.open;},0),tover=ppl.reduce(function(a,c){return a+c.over;},0);
-  function card(k,av,name,open,over){
+  var ppl=cptPeopleList(),tot=ppl.reduce(function(a,c){return a+c.open;},0),tover=ppl.reduce(function(a,c){return a+c.over;},0),thold=ppl.reduce(function(a,c){return a+c.hold;},0);
+  function card(k,av,name,open,over,hold){
     var on=sel===k;
     return '<button type="button" class="cpf-p'+(on?' on':'')+'" data-cpt-person="'+esc(k)+'" data-cpt-col="'+esc(k)+'">'+av
       +'<span class="cpf-pn">'+esc(name)+'</span><span class="cpf-pv">'+open+'</span>'
-      +'<span class="cpf-ps'+(over?' over':'')+'">'+(over?over+' forfalden'+(over===1?'':'e'):(open?'alt i tide':'intet åbent'))+'</span></button>';
+      +'<span class="cpf-ps'+(over?' over':'')+'">'+(over?over+' forfalden'+(over===1?'':'e'):(open?'alt i tide':'intet åbent'))+(hold?' <i>· '+hold+' i gang</i>':'')+'</span></button>';
   }
-  box.innerHTML=card('','<span class="cpf-all">Alle</span>','Hele holdet',tot,tover)
-    +ppl.filter(function(c){return c.k!=='';}).map(function(c){return card(c.k,planAltAvatar(c.u,34),String(c.u.name).split(' ')[0],c.open,c.over);}).join('');
+  box.innerHTML=card('','<span class="cpf-all">Alle</span>','Hele holdet',tot,tover,thold)
+    +ppl.filter(function(c){return c.k!=='';}).map(function(c){return card(c.k,planAltAvatar(c.u,34),String(c.u.name).split(' ')[0],c.open,c.over,c.hold);}).join('');
 }
 function cptRender(){
   var filterId=document.getElementById('cpt-assignee-filter').value;
@@ -38012,7 +38018,7 @@ function cptDueChip(t){
   if(!t.due_date)return '<span class="cptb-due none">Ingen dato</span>';
   var today=iso(new Date()),tm=iso(new Date(Date.now()+86400000)),ye=iso(new Date(Date.now()-86400000));
   var d=date(t.due_date),lbl=t.due_date===today?'I dag':t.due_date===tm?'I morgen':t.due_date===ye?'I går':(DAYS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1));
-  var cls=t.done?'done':t.due_date<today?'over':t.due_date===today?'today':'later';
+  var cls=t.done?'done':cptHold(t)?'wait':t.due_date<today?'over':t.due_date===today?'today':'later';
   return '<label class="cptb-due '+cls+'" title="Skift dato">'+lbl+(t.due_time?' · '+esc(t.due_time):'')+'<input type="date" data-task-id="'+t.id+'" data-action="cpt-due-date" value="'+esc(t.due_date||'')+'"></label>';
 }
 function cptRenderBoard(rows,assigneeRows){
@@ -38023,17 +38029,20 @@ function cptRenderBoard(rows,assigneeRows){
   if(!rows.length){box.innerHTML='<div class="cpf-empty"><b>Ingen opfølgninger her</b>'+(filterId?'Træk en opgave over på et personkort for at give den videre.':'')+'</div>';return;}
   rows=rows.slice().sort(function(a,b){return (a.done-b.done)||String(a.due_date||'9999').localeCompare(String(b.due_date||'9999'))||String(a.due_time||'').localeCompare(String(b.due_time||''))||((b.priority?1:0)-(a.priority?1:0));});
   var groups=cptFilter==='done'?[['Færdige',rows]]:[
-    ['Forfaldne',rows.filter(function(t){return t.due_date&&t.due_date<today;}),'over'],
-    ['I dag',rows.filter(function(t){return t.due_date===today;})],
-    ['Næste 7 dage',rows.filter(function(t){return t.due_date>today&&t.due_date<=in7;})],
-    ['Senere',rows.filter(function(t){return t.due_date>in7;})],
-    ['Uden dato',rows.filter(function(t){return !t.due_date;})]];
+    ['Forfaldne',rows.filter(function(t){return !cptHold(t)&&t.due_date&&t.due_date<today;}),'over'],
+    ['I gang / afventer',rows.filter(cptHold),'wait'],
+    ['I dag',rows.filter(function(t){return !cptHold(t)&&t.due_date===today;})],
+    ['Næste 7 dage',rows.filter(function(t){return !cptHold(t)&&t.due_date>today&&t.due_date<=in7;})],
+    ['Senere',rows.filter(function(t){return !cptHold(t)&&t.due_date>in7;})],
+    ['Uden dato',rows.filter(function(t){return !cptHold(t)&&!t.due_date;})]];
   box.innerHTML='<div class="cpf-list">'+groups.filter(function(g){return g[1].length;}).map(function(g){
     return '<div class="cpf-gh'+(g[2]?' '+g[2]:'')+'">'+g[0]+'<span>'+g[1].length+'</span></div>'+g[1].map(function(t){
       var u=t.assigned_to?(users||[]).find(function(x){return String(x.id)===String(t.assigned_to);}):null;
       return '<div class="cpf-row'+(t.done?' done':'')+'" draggable="true" data-cpt-card="'+t.id+'">'
         +'<input type="checkbox" data-task-id="'+t.id+'" data-action="cpt-toggle"'+(t.done?' checked':'')+'>'
-        +'<div class="cpf-m"><b>'+(t.priority?'<i title="Høj prioritet">⚡</i> ':'')+esc(t.title)+'</b><a href="#crmp-detail/'+t.entity_type+'/'+t.entity_id+'" onclick="openCrmpDetail(\''+t.entity_type+'\','+t.entity_id+');return false;">'+esc(t.entity_name||'(slettet)')+'</a></div>'
+        +'<div class="cpf-m"><b>'+(t.priority?'<i title="Høj prioritet">⚡</i> ':'')+esc(t.title)+'</b><a href="#crmp-detail/'+t.entity_type+'/'+t.entity_id+'" onclick="openCrmpDetail(\''+t.entity_type+'\','+t.entity_id+');return false;">'+esc(t.entity_name||'(slettet)')+'</a>'
+        +(cptHold(t)?'<input class="cpf-wn" type="text" maxlength="300" data-task-id="'+t.id+'" data-action="cpt-wait-note" value="'+esc(t.wait_note||'')+'" placeholder="Skriv hvad der ventes på">':'')+'</div>'
+        +(t.done?'':'<select class="cpf-st '+esc(t.state||'open')+'" data-task-id="'+t.id+'" data-action="cpt-state" title="Status"><option value="open"'+((t.state||'open')==='open'?' selected':'')+'>Åben</option><option value="working"'+(t.state==='working'?' selected':'')+'>I gang</option><option value="waiting"'+(t.state==='waiting'?' selected':'')+'>Afventer kunde</option></select>')
         +(!filterId?'<span class="cpf-who" title="'+esc(u?u.name:'Ingen ansvarlig')+'">'+(u?planAltAvatar(u,24):'<span class="cpf-noav">–</span>')+'</span>':'')
         +cptDueChip(t)
         +'<button type="button" class="cptb-del" data-task-id="'+t.id+'" data-action="cpt-delete" title="Slet">✕</button></div>';
@@ -38046,6 +38055,8 @@ function cptRenderBoard(rows,assigneeRows){
     box.addEventListener('change',async function(e){
       var el=e.target;
       if(el.dataset.action==='cpt-toggle'){await api('/api/crm/tasks/'+el.dataset.taskId,{method:'PUT',body:JSON.stringify({done:el.checked})});cptLoad();}
+      else if(el.dataset.action==='cpt-state'){await api('/api/crm/tasks/'+el.dataset.taskId,{method:'PUT',body:JSON.stringify({state:el.value})});await cptLoad();if(el.value!=='open'){var wn=box.querySelector('.cpf-wn[data-task-id="'+el.dataset.taskId+'"]');if(wn&&!wn.value)wn.focus();}}
+      else if(el.dataset.action==='cpt-wait-note'){var tk=cptTasks.find(function(x){return String(x.id)===String(el.dataset.taskId);});if(tk)tk.wait_note=el.value;await api('/api/crm/tasks/'+el.dataset.taskId,{method:'PUT',body:JSON.stringify({wait_note:el.value})});}
       else if(el.dataset.action==='cpt-due-date'){await api('/api/crm/tasks/'+el.dataset.taskId,{method:'PUT',body:JSON.stringify({due_date:el.value||null})});cptLoad();}
     });
     box.addEventListener('click',async function(e){
