@@ -87,6 +87,9 @@ module.exports = function (app, d) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_subreq_rec_req ON subreq_recipients(subreq_id)`);
+    // v3.50.0: emne og indledning gemmes, så den sendte mail kan vises igen.
+    await pool.query(`ALTER TABLE subreq ADD COLUMN IF NOT EXISTS mail_subject TEXT`);
+    await pool.query(`ALTER TABLE subreq ADD COLUMN IF NOT EXISTS mail_intro TEXT`);
   })().catch(e => console.error('subreq init fejlede:', e.message));
 
   async function templates() {
@@ -243,8 +246,9 @@ ${reqs.length ? `<p style="margin-bottom:4px"><b>Krav til opgaven</b></p><ul sty
       await pool.query('INSERT INTO subreq_lines (subreq_id,quote_line_id,description,unit,quantity,position) VALUES ($1,$2,$3,$4,$5,$6)',
         [r.id, qlid, plain(l.description).slice(0, 4000), String(l.unit || '').slice(0, 20) || null, num(l.quantity), pos++]);
     }
-    r._subject = String(b.subject != null ? b.subject : t.subject);
-    r._intro = String(b.intro != null ? b.intro : t.intro);
+    r._subject = String(b.subject != null ? b.subject : t.subject).slice(0, 300);
+    r._intro = String(b.intro != null ? b.intro : t.intro).slice(0, 4000);
+    await pool.query('UPDATE subreq SET mail_subject=$1, mail_intro=$2 WHERE id=$3', [r._subject, r._intro, r.id]);
     const company = await getCompanyInfo();
     const me = await pgOne('SELECT name FROM users WHERE id=$1', [req.user.id]);
     const sent = [], failed = [];
@@ -290,9 +294,30 @@ ${reqs.length ? `<p style="margin-bottom:4px"><b>Krav til opgaven</b></p><ul sty
     res.set('Cache-Control', 'no-store'); res.set('X-Robots-Tag', 'noindex, nofollow');
     const x = await byToken(req.params.token);
     if (!x) return res.status(404).send(notFoundPage());
-    const { rec, r, lines } = x;
-    if (rec.status === 'sent' || rec.status === 'failed') await pool.query(`UPDATE subreq_recipients SET status='opened', opened_at=now() WHERE id=$1 AND status IN ('sent','failed')`, [rec.id]);
+    if (x.rec.status === 'sent' || x.rec.status === 'failed') await pool.query(`UPDATE subreq_recipients SET status='opened', opened_at=now() WHERE id=$1 AND status IN ('sent','failed')`, [x.rec.id]);
+    res.send(pageHtml(x, await getCompanyInfo(), req.params.token, false));
+  }));
+
+  // Forhåndsvisning til os selv: den sendte mail og siden, som modtageren ser.
+  // Linket (token) er taget ud, så visningen ikke kan bruges til at svare for dem,
+  // og den tæller ikke som "åbnet".
+  app.get('/api/subreq/recipients/:id/preview', auth, panelAccess('quotes'), asyncRoute(async (req, res) => {
+    await ready;
+    const rec = await pgOne('SELECT * FROM subreq_recipients WHERE id=$1', [req.params.id]);
+    if (!rec) return res.status(404).json({ error: 'Modtageren blev ikke fundet' });
+    const r = await pgOne('SELECT * FROM subreq WHERE id=$1', [rec.subreq_id]);
+    if (!r) return res.status(404).json({ error: 'Forespørgslen blev ikke fundet' });
+    const lines = (await pool.query('SELECT id,description,unit,quantity FROM subreq_lines WHERE subreq_id=$1 ORDER BY position,id', [r.id])).rows;
+    const t = await templates();
+    r._subject = r.mail_subject || t.subject; r._intro = r.mail_intro || t.intro;
     const company = await getCompanyInfo();
+    const me = r.created_by ? await pgOne('SELECT name FROM users WHERE id=$1', [r.created_by]) : null;
+    const m = mailFor(r, rec, company, me && me.name, '#');
+    res.json({ to: rec.email, name: rec.name, subject: m.subject, sent_at: rec.created_at, mail_html: m.html, page_html: pageHtml({ rec, r, lines }, company, null, true) });
+  }));
+
+  function pageHtml(x, company, token, preview) {
+    const { rec, r, lines } = x;
     const photos = (Array.isArray(r.photos) ? r.photos : []).filter(p => p && okUrl(p.url));
     const reqs = String(r.requirements || '').split('\n').map(s => s.trim()).filter(Boolean);
     const done = rec.status === 'responded';
@@ -316,8 +341,8 @@ ${done ? `<div class="g2"><div><h2>Kan starte</h2><p>${esc(dkDate(resp.start_dat
 ${reqs.length ? `<h2>Krav til opgaven</h2><ul class="rq">${reqs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 <details class="tm"><summary>Vilkår for underentreprenører</summary><div class="tb">${termsHtml(r.terms)}</div></details>
 ${done ? '' : `<div class="acc">Når du trykker på "Send min pris", accepterer du vilkårene for underentreprenører ovenfor. Du skal ikke skrive under.</div>
-<div id="er" class="er" role="alert" hidden></div><button type="button" id="sb" class="btn">Send min pris</button>`}`;
-    res.send(`<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<div id="er" class="er" role="alert" hidden></div><button type="button" id="sb" class="btn"${preview ? ' disabled' : ''}>Send min pris</button>`}`;
+    return (`<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Prisforespørgsel · ${esc(company.name)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -340,14 +365,14 @@ input:focus-visible,textarea:focus-visible,.btn:focus-visible,summary:focus-visi
 .btn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;background:#003509;color:#fff;font-weight:700;border-radius:8px;padding:13px 16px;margin-top:14px}.btn:hover{background:#0B4A17}.btn[disabled]{opacity:.55;cursor:default}
 .by{color:#6B7A6F;font-size:13px;margin:14px 0 0}.ft{color:#6B7A6F;font-size:12.5px;text-align:center;margin-top:16px}
 @media(max-width:520px){.ln{flex-wrap:wrap}.lt{flex-basis:100%}.q{margin-left:0}.pi,.pv{margin-left:auto}.g2{grid-template-columns:1fr}}
-</style></head><body><div class="w"><div class="card">
+</style></head><body><div class="w">${preview ? '<div class="acc" style="margin:0 0 12px">Forhåndsvisning. Sådan ser siden ud for modtageren. Der kan ikke sendes herfra.</div>' : ''}<div class="card">
 <div class="co">${company.logoUrl ? `<img src="${esc(company.logoUrl)}" alt="">` : ''}<div>${esc(company.name)}<small>${[company.phone, company.email].filter(Boolean).map(esc).join(' · ')}</small></div></div>
 <h1>Prisforespørgsel · ${esc(r.title)}${r.place ? ', ' + esc(r.place) : ''}</h1>
 <p class="sub">${rec.name ? 'Til ' + esc(rec.name) + ' · ' : ''}${r.deadline ? 'Svar senest ' + esc(dkDate(r.deadline)) : 'Svar gerne hurtigst muligt'}</p>
 ${body}
 </div><p class="ft">Spørgsmål? Ring ${esc(company.phone || '')} eller skriv til ${esc(company.email || '')}.</p></div>
-${done ? '' : `<script>
-(function(){var T=${JSON.stringify(req.params.token)};var sb=document.getElementById('sb'),er=document.getElementById('er');
+${done || preview || !token ? '' : `<script>
+(function(){var T=${JSON.stringify(token)};var sb=document.getElementById('sb'),er=document.getElementById('er');
 function n(v){v=String(v||'').replace(/\\s|kr\\.?/gi,'');if(!v)return null;if(/^\\d{1,3}(\\.\\d{3})+(,\\d+)?$/.test(v))v=v.replace(/\\./g,'');v=v.replace(',','.');var x=Number(v);return isFinite(x)&&x>=0?x:NaN;}
 function fail(m){er.textContent=m;er.hidden=false;sb.disabled=false;sb.textContent='Send min pris';}
 sb.addEventListener('click',async function(){er.hidden=true;var lines=[],bad=false,any=false;
@@ -362,7 +387,7 @@ var d=await r.json().catch(function(){return{};});if(r.ok&&d.ok){location.reload
 catch(e){fail('Ingen forbindelse. Prøv igen.');}});})();
 </script>`}
 </body></html>`);
-  }));
+  }
 
   app.post('/api/public/subreq/:token/respond', asyncRoute(async (req, res) => {
     await ready;
