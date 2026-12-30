@@ -15617,7 +15617,9 @@ async function gadsExportSecret() {
 // v3.51.0 — klik på telefon/mail fra annoncer (adclick.js): offentlig modtager + ekstra rækker i listen herunder.
 const adclick = require('./adclick')(app, { pool, pgOne, auth, asyncRoute, express });
 // v3.46.2 — Data Manager kræver en adresse, der ender på .csv uden ?…, derfor en egen sti til det format.
-app.get(['/api/integrations/google-ads/offline-conversions.csv', '/api/integrations/google-ads/offline-conversions-datamanager.csv'], asyncRoute(async (req, res) => {
+// v3.51.1 — telefonklik og mailklik har hver sin fil: en forbindelse i Googles Data Manager er bundet til ÉN
+// konvertering og læser ikke konverteringsnavnet, så klik i lead-filen ville blive talt som leads.
+app.get(['/api/integrations/google-ads/offline-conversions.csv', '/api/integrations/google-ads/offline-conversions-datamanager.csv', '/api/integrations/google-ads/offline-conversions-telefonklik.csv', '/api/integrations/google-ads/offline-conversions-mailklik.csv'], asyncRoute(async (req, res) => {
   const secret = await gadsExportSecret();
   // v3.46.1 — Googles Data Manager (kilde HTTPS) logger ind med brugernavn + adgangskode (HTTP Basic):
   // brugernavn "googleads", adgangskode = eksportnøglen. ?token= og X-Export-Token virker fortsat.
@@ -15634,9 +15636,10 @@ app.get(['/api/integrations/google-ads/offline-conversions.csv', '/api/integrati
     res.set('WWW-Authenticate', 'Basic realm="Gulv Master Google Ads export", charset="UTF-8"');
     return res.status(401).type('text/plain').send('Unauthorized');
   }
-  const dm = String(req.query.format || '') === 'datamanager' || /-datamanager\.csv$/.test(req.path);
+  const clickType = /-telefonklik\.csv$/.test(req.path) ? 'phone' : /-mailklik\.csv$/.test(req.path) ? 'email' : '';
+  const dm = !!clickType || String(req.query.format || '') === 'datamanager' || /-datamanager\.csv$/.test(req.path);
   // crm_leads.created_at er tekst i UTC; Google skal have lokal tid i den tidszone, første linje angiver.
-  const rows = (await pool.query(`
+  const rows = clickType ? [] : (await pool.query(`
     SELECT gclid, to_char((created_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD HH24:MI:SS') AS t,
            to_char(((created_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Copenhagen') - created_at::timestamp, 'HH24:MI') AS off
       FROM crm_leads
@@ -15649,10 +15652,9 @@ app.get(['/api/integrations/google-ads/offline-conversions.csv', '/api/integrati
   // (hjemmesidens gm_attr-script tjekker bt_consent), så hver række mærkes GRANTED. Kommer der en kilde, der gemmer
   // klik-id uden samtykke, skal den IKKE med her.
   rows.forEach((r) => lines.push([cell(String(r.gclid).trim()), 'Lead fra CRM', dm ? r.t + '+' + r.off : r.t, '0', 'DKK'].concat(dm ? ['GRANTED', 'GRANTED'] : []).join(',')));
-  // v3.51.0 — telefon- og mailklik fra annoncer. Kun i datamanager-varianten (den Google henter), og kun når
-  // en admin har slået dem til (konverteringerne skal findes i Google Ads først). Sendes kun fra hjemmesiden
-  // efter samtykke til marketing, derfor GRANTED.
-  const clicks = dm ? await adclick.exportRows() : [];
+  // v3.51.0/v3.51.1 — telefon- og mailklik fra annoncer, kun i deres egne filer (aldrig i lead-filen). Sendes kun fra
+  // hjemmesiden efter samtykke til marketing, derfor GRANTED.
+  const clicks = clickType ? await adclick.exportRows(clickType) : [];
   clicks.forEach((r) => lines.push([cell(r.gclid), r.name, r.t + '+' + r.off, '0', 'DKK', 'GRANTED', 'GRANTED'].join(',')));
   res.set('Cache-Control', 'no-store');
   res.type('text/csv; charset=utf-8').send(lines.join('\n') + '\n');
@@ -15673,7 +15675,7 @@ app.get('/api/crm/lead-webhook-info', auth, panelAccessAny(['customers','crmp_le
     url_elementor: base + 'elementor',
     url_facebook: base + 'facebook-ads',
     url_prisberegner: base + 'prisberegner',
-    gads_export: req.user && req.user.role === 'admin' ? { url: req.protocol + '://' + req.get('host') + '/api/integrations/google-ads/offline-conversions-datamanager.csv', user: 'googleads', pass: await gadsExportSecret() } : null,
+    gads_export: req.user && req.user.role === 'admin' ? { url: req.protocol + '://' + req.get('host') + '/api/integrations/google-ads/offline-conversions-datamanager.csv', url_phone: req.protocol + '://' + req.get('host') + '/api/integrations/google-ads/offline-conversions-telefonklik.csv', url_email: req.protocol + '://' + req.get('host') + '/api/integrations/google-ads/offline-conversions-mailklik.csv', user: 'googleads', pass: await gadsExportSecret() } : null,
     portal_base: req.protocol + '://' + req.get('host'),
     external_api_key: extKeyRow && extKeyRow.value,
     external_api_base: req.protocol + '://' + req.get('host') + '/api/external/',
