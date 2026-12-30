@@ -358,6 +358,27 @@ module.exports = function (app, d) {
     res.json({ month, months, period, caps, linked, filters, channels: CHANNELS, companies, stats, crm: { company_id: crmCo ? crmCo.id : null, channels: crm.channels, campaigns: crm.campaigns, tracking_since: first && first.t ? String(first.t).slice(0, 10) : null }, notes });
   }));
 
+  // v3.52.0 — klik på telefonnummer og mailadresse fra annoncer (tabellen ad_clicks, se adclick.js) i perioden og
+  // sammenligningsperioden. Ingen persondata: kun type, tidspunkt og side. Testklik (klik-ID begynder med TEST) mærkes.
+  app.get('/api/mkt/adclicks', auth, access, asyncRoute(async (req, res) => {
+    const q = req.query, ok = (v) => DAY_RE.test(String(v || ''));
+    if (!ok(q.from) || !ok(q.to) || q.from > q.to) return res.status(400).json({ error: 'Ugyldig periode' });
+    const pf = ok(q.pfrom) && ok(q.pto) && q.pfrom <= q.pto ? [q.pfrom, q.pto] : [q.from, q.to];
+    let rows = [];
+    try {
+      rows = (await pool.query(`
+        SELECT type, to_char(created_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD') AS day,
+               to_char(created_at AT TIME ZONE 'Europe/Copenhagen', 'HH24.MI') AS time,
+               COALESCE(page, '') AS page, COALESCE(landing_page, '') AS landing,
+               (click_key ~* '^test') AS test
+          FROM ad_clicks
+         WHERE ((created_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN $1::date AND $2::date)
+            OR ((created_at AT TIME ZONE 'Europe/Copenhagen')::date BETWEEN $3::date AND $4::date)
+         ORDER BY created_at DESC LIMIT 5000`, [q.from, q.to, pf[0], pf[1]])).rows;
+    } catch (e) { if (!/ad_clicks/.test(e.message)) throw e; }
+    res.json({ rows });
+  }));
+
   // v3.37.0 — posterne bag et tal: leads, sendte tilbud og vundne sager i et datointerval (Gulv Master, fra CRM'et).
   // Kundenavne vises kun for administratorer og brugere med adgang til omsætning; et bureau ser tallene, ikke navnene.
   app.get('/api/mkt/drill', auth, access, asyncRoute(async (req, res) => {
