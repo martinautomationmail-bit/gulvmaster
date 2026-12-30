@@ -11312,7 +11312,9 @@ async function normalizeBooking(body, isNew) {
     // Dagligplan-bookinger (POST/PUT /api/assignments) — brug addBookableDays
     // (lørdag normal, kun søndag springes over), IKKE addWorkingDays
     // (mandag-fredag, som Kapacitetsboardet stadig bruger).
-    end_date: validDate(booking.end_date) ? booking.end_date : addBookableDays(start, days)
+    // v3.50.1 — en slutdato før startdatoen er altid en fejl (set når en booking blev flyttet,
+    // og den gamle slutdato blev hængende): medarbejderens kalender viser kun dage mellem start og slut.
+    end_date: (validDate(booking.end_date) && String(booking.end_date).slice(0, 10) >= String(start).slice(0, 10)) ? booking.end_date : addBookableDays(start, days)
   };
 }
 
@@ -32017,6 +32019,14 @@ app.get('/supinv-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); r
 const refimages = require('./refimages')(app, { pool, pgOne, auth, panelAccess, authOrQueryToken, asyncRoute, storedFileUrl });
 // v3.45.0 — projektleder på hvert projekt (pm.js / pm-ui.js / pm-emp.js)
 const pm = require('./pm')(app, { pool, pgOne, auth, asyncRoute, computeUserPanelPages });
+// v3.50.1 — ret bookinger, hvor slutdatoen ligger før startdatoen (de vises i Daglig plan, men ikke hos medarbejderen).
+(async () => {
+  try {
+    const bad = (await pool.query(`SELECT id,start_date,days FROM planning_bookings WHERE end_date IS NOT NULL AND left(end_date::text,10) < left(start_date::text,10)`)).rows;
+    for (const b of bad) await pool.query('UPDATE planning_bookings SET end_date=$1 WHERE id=$2', [addBookableDays(String(b.start_date).slice(0, 10), Math.max(0.25, Number(b.days) || 1)), b.id]);
+    if (bad.length) console.log('Rettede ' + bad.length + ' booking(er) med slutdato før startdato');
+  } catch (e) { console.error('Booking-slutdato-rettelse fejlede:', e.message); }
+})();
 // v3.49.0 — prisforespørgsel til underleverandører fra et tilbud (subreq.js / subreq-ui.js)
 const subreq = require('./subreq')(app, { pool, pgOne, auth, panelAccess, asyncRoute, sendMailUniversal, mailIsConfigured, getCompanyInfo, escPublic, publicUrl: PUBLIC_APP_URL, notFoundPage: portalNotFoundPage, customerFilesList, crypto });
 app.get('/subreq-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'subreq-ui.js')); });
