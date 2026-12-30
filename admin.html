@@ -7278,7 +7278,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.51.0 · 2026-12-30</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.51.1 · 2026-12-30</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -22898,8 +22898,8 @@ async function loadAutomationSettings(){
       +'<div style="display:flex;gap:6px"><input class="input" readonly value="'+esc(info.url_elementor+'?token='+(info.secret||''))+'" style="flex:1;font-family:monospace;font-size:11.5px"><button class="qz-icon-btn" data-copy="'+esc(info.url_elementor+'?token='+(info.secret||''))+'" title="Kopiér hele adressen med nøgle">📋</button></div>'
       +'<div style="font-size:11px;color:var(--bly-sub,#6B7280);margin-top:3px">Kopiér HELE denne adresse og indsæt den i Elementor → formularen → Actions After Submit → Webhook. Adressen ovenfor uden nøgle bliver afvist.</div></div>'
       // v3.46.0 — Google Ads henter selv listen over leads med klik-ID herfra (kun admin ser adressen).
-      +(info.gads_export?'<div style="margin-bottom:8px;padding:10px 12px;border:1px solid #BFD8C4;background:#F1F8F2;border-radius:10px"><div class="sub" style="margin-bottom:6px;color:#17612D;font-weight:600">Google Ads — daglig liste over leads (Data Manager, kilde HTTPS)</div>'
-      +[['Adresse (URL)',info.gads_export.url],['Brugernavn',info.gads_export.user],['Adgangskode',info.gads_export.pass]].map(function(f){return '<div class="sub" style="margin:4px 0 2px">'+f[0]+'</div><div style="display:flex;gap:6px"><input class="input" readonly value="'+esc(f[1])+'" style="flex:1;font-family:monospace;font-size:11.5px"><button class="qz-icon-btn" data-copy="'+esc(f[1])+'" title="Kopiér '+f[0].toLowerCase()+'">📋</button></div>';}).join('')
+      +(info.gads_export?'<div style="margin-bottom:8px;padding:10px 12px;border:1px solid #BFD8C4;background:#F1F8F2;border-radius:10px"><div class="sub" style="margin-bottom:6px;color:#17612D;font-weight:600">Google Ads — daglige lister over leads, telefonklik og mailklik (Data Manager, kilde HTTPS, én forbindelse pr. adresse)</div>'
+      +[['Adresse (URL): leads',info.gads_export.url]].concat(info.gads_export.url_phone?[['Adresse (URL): telefonklik',info.gads_export.url_phone],['Adresse (URL): mailklik',info.gads_export.url_email]]:[]).concat([['Brugernavn (samme til alle tre)',info.gads_export.user],['Adgangskode (samme til alle tre)',info.gads_export.pass]]).map(function(f){return '<div class="sub" style="margin:4px 0 2px">'+f[0]+'</div><div style="display:flex;gap:6px"><input class="input" readonly value="'+esc(f[1])+'" style="flex:1;font-family:monospace;font-size:11.5px"><button class="qz-icon-btn" data-copy="'+esc(f[1])+'" title="Kopiér '+f[0].toLowerCase()+'">📋</button></div>';}).join('')
       +'<div style="font-size:11px;color:var(--bly-sub,#6B7280);margin-top:5px">Indsæt de tre felter hver for sig i Google Ads → Data Manager → kilde HTTPS. Listen indeholder kun klik-ID og tidspunkt, ingen kundeoplysninger.</div></div>':'')
       +'<div style="margin-bottom:8px"><div class="sub" style="margin-bottom:2px">Facebook Ads</div>'
       +'<div style="display:flex;gap:6px"><input class="input" readonly value="'+esc(info.url_facebook)+'" style="flex:1;font-family:monospace;font-size:11.5px"><button class="qz-icon-btn" data-copy="'+esc(info.url_facebook)+'" title="Kopiér">📋</button></div></div>'

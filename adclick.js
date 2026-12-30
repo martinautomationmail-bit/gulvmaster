@@ -70,33 +70,23 @@ module.exports = function (app, deps) {
     res.json({ ok: true, saved: r.rowCount === 1 });
   }));
 
-  // Rækkerne kommer først med i listen til Google Ads, når konverteringerne findes dér
-  // (ukendte konverteringsnavne giver fejl i importen). Slås til af en admin.
-  async function exportOn() { const r = await pgOne("SELECT value FROM app_settings WHERE key='gads_adclick_export'"); return !!(r && r.value === '1'); }
   app.get('/api/integrations/ad-click/status', auth, asyncRoute(async (req, res) => {
     if (!req.user || req.user.role !== 'admin') return res.status(403).json({ error: 'Kun admin' });
     await ready;
     const rows = (await pool.query(`SELECT type, count(*)::int n, count(gclid)::int with_gclid, max(created_at) last FROM ad_clicks GROUP BY type ORDER BY type`)).rows;
-    res.json({ export_on: await exportOn(), types: rows });
+    res.json({ types: rows });
   }));
-  app.put('/api/integrations/ad-click/export', auth, asyncRoute(async (req, res) => {
-    if (!req.user || req.user.role !== 'admin') return res.status(403).json({ error: 'Kun admin' });
-    const on = req.body && req.body.on ? '1' : '0';
-    await pool.query("INSERT INTO app_settings (key,value) VALUES ('gads_adclick_export',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [on]);
-    res.json({ ok: true, export_on: on === '1' });
-  }));
-
   // Rækker til Google Ads-listen: kun klik med gclid (listen har kun kolonnen "Google Click ID").
-  async function exportRows() {
-    if (!(await exportOn())) return [];
+  // Hver type har sin egen fil (én forbindelse pr. konvertering i Googles Data Manager).
+  async function exportRows(type) {
     await ready;
     return (await pool.query(`
       SELECT gclid, type,
              to_char(created_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD HH24:MI:SS') AS t,
              to_char((created_at AT TIME ZONE 'Europe/Copenhagen') - (created_at AT TIME ZONE 'UTC'), 'HH24:MI') AS off
         FROM ad_clicks
-       WHERE gclid IS NOT NULL AND created_at >= now() - interval '90 days'
-       ORDER BY created_at`)).rows.map((r) => ({ gclid: r.gclid, name: r.type === 'phone' ? 'Telefonklik fra CRM' : 'Mailklik fra CRM', t: r.t, off: r.off }));
+       WHERE type=$1 AND gclid IS NOT NULL AND created_at >= now() - interval '90 days'
+       ORDER BY created_at`, [type === 'email' ? 'email' : 'phone'])).rows.map((r) => ({ gclid: r.gclid, name: r.type === 'phone' ? 'Telefonklik fra CRM' : 'Mailklik fra CRM', t: r.t, off: r.off }));
   }
   return { exportRows, ready };
 };
