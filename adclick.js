@@ -77,6 +77,7 @@ module.exports = function (app, deps) {
     res.json({ types: rows });
   }));
   // Rækker til Google Ads-listen: kun klik med gclid (listen har kun kolonnen "Google Click ID").
+  // v3.51.2 — klik-ID'er, der begynder med TEST, gemmes (så en test kan ses), men sendes aldrig til Google.
   // Hver type har sin egen fil (én forbindelse pr. konvertering i Googles Data Manager).
   async function exportRows(type) {
     await ready;
@@ -85,7 +86,7 @@ module.exports = function (app, deps) {
              to_char(created_at AT TIME ZONE 'Europe/Copenhagen', 'YYYY-MM-DD HH24:MI:SS') AS t,
              to_char((created_at AT TIME ZONE 'Europe/Copenhagen') - (created_at AT TIME ZONE 'UTC'), 'HH24:MI') AS off
         FROM ad_clicks
-       WHERE type=$1 AND gclid IS NOT NULL AND created_at >= now() - interval '90 days'
+       WHERE type=$1 AND gclid IS NOT NULL AND gclid !~* '^test' AND created_at >= now() - interval '90 days'
        ORDER BY created_at`, [type === 'email' ? 'email' : 'phone'])).rows.map((r) => ({ gclid: r.gclid, name: r.type === 'phone' ? 'Telefonklik fra CRM' : 'Mailklik fra CRM', t: r.t, off: r.off }));
   }
   return { exportRows, ready };
