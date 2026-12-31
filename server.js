@@ -24824,6 +24824,30 @@ app.put('/api/finance/expenses-reorder', auth, panelAccess('finance'), asyncRout
 }));
 // v3.55.0: sum pr. boks for én måned UDEN at klone måneden (bruges til "mod sidste
 // måned" på Udgifter-siden). Returnerer { month, byCategory: {catId: sum}, total }.
+// v3.57.0 — Tidslinjen viser månedens udgifter under den forventede omsætning.
+// En måned, der endnu ikke er åbnet på Udgifter-siden, har ingen linjer; den får
+// tallet fra den seneste tidligere måned (estimated:true). Kloner intet.
+app.get('/api/finance/expenses-by-month', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const re = /^\d{4}-\d{2}$/;
+  const from = String(req.query.from || ''), to = String(req.query.to || '');
+  if (!re.test(from) || !re.test(to) || to < from) return res.status(400).json({ error: 'Ugyldig periode' });
+  const r = await pool.query("SELECT month_key, COALESCE(SUM(amount),0)::float AS total FROM finance_expenses WHERE month_key<=$1 AND COALESCE(kind,'')<>'overskrift' GROUP BY month_key ORDER BY month_key", [to]);
+  const have = r.rows;
+  const months = {};
+  let y = +from.slice(0, 4), m = +from.slice(5, 7);
+  for (let i = 0; i < 36; i++) {
+    const mk = y + '-' + String(m).padStart(2, '0');
+    if (mk > to) break;
+    const exact = have.find(x => x.month_key === mk);
+    if (exact) months[mk] = { total: exact.total, estimated: false };
+    else {
+      const prev = have.filter(x => x.month_key < mk).pop();
+      months[mk] = prev ? { total: prev.total, estimated: true, from: prev.month_key } : { total: 0, estimated: true, from: null };
+    }
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  res.json({ months });
+}));
 app.get('/api/finance/expenses-by-category', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   const mk = String(req.query.month || '');
   if (!/^\d{4}-\d{2}$/.test(mk)) return res.status(400).json({ error: 'Ugyldig måned' });
@@ -24848,6 +24872,13 @@ app.post('/api/finance/expenses/category', auth, panelAccess('finance'), asyncRo
   const maxOrder = await pgOne('SELECT COALESCE(MAX(sort_order),0)::int AS m FROM finance_expense_categories');
   const r = await pool.query('INSERT INTO finance_expense_categories (name, sort_order) VALUES ($1,$2) RETURNING id', [String(body.name).slice(0, 200), (maxOrder ? maxOrder.m : 0) + 1]);
   res.json({ ok: true, id: r.rows[0].id });
+}));
+// v3.57.0 — boksenes rækkefølge på Udgifter (gælder alle måneder).
+app.put('/api/finance/expense-categories-reorder', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const ids = Array.isArray((req.body || {}).ids) ? req.body.ids.map(Number).filter(Number.isInteger) : [];
+  if (!ids.length || ids.length > 200) return res.status(400).json({ error: 'Ingen bokse angivet' });
+  for (let i = 0; i < ids.length; i++) await pool.query('UPDATE finance_expense_categories SET sort_order=$1 WHERE id=$2', [i, ids[i]]);
+  res.json({ ok: true });
 }));
 app.put('/api/finance/expenses/category/:id', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   const body = req.body || {};
