@@ -7278,7 +7278,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.53.1 · 2026-12-31</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.53.2 · 2026-12-31</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -46567,6 +46567,11 @@ function qzInvIsOverdue(x){
   var rest=Number(x.remaining!=null?x.remaining:x.total)||0;
   return rest>0.5&&!!x.due_date&&String(x.due_date).slice(0,10)<iso(new Date());
 }
+// v3.53.2 (Martin: "når den er ved forfalden skal den vel ikke også være ved mangler
+// betaling ... Så fordelingen passer med hvor de faktisk er") — hver faktura hører til
+// i præcis ÉN boks: en forfalden faktura tæller kun under "Forfaldne", ikke også under
+// "Ikke betalt"/"Delvist betalt".
+function qzInvBucket(x){return qzInvIsOverdue(x)?'overdue':x.status;}
 function qzDaysOver(x){return Math.max(0,Math.round((date(iso(new Date()))-date(String(x.due_date).slice(0,10)))/864e5));}
 function renderQzInvoiceStatusFilter(){
   var box=document.getElementById('qz-invoices-status-filter');
@@ -46589,7 +46594,7 @@ function renderQzInvoiceStatusFilter(){
   }
   var html=card('all','var(--bly-dot-total)','Alle',qzInvoices);
   html+=order.map(function(s){
-    return card(s,QZ_INVOICE_STATUS[s].dot,QZ_INVOICE_STATUS[s].label,qzInvoices.filter(function(x){return x.status===s;}));
+    return card(s,QZ_INVOICE_STATUS[s].dot,QZ_INVOICE_STATUS[s].label,qzInvoices.filter(function(x){return qzInvBucket(x)===s;}));
   }).join('');
   // v2.95.11 — "Forfaldne": ikke (fuldt) betalt og forfaldsdatoen er passeret. Beløbet er det der mangler.
   html=html.replace('</button>','</button>'+card('overdue','#DC2626','Forfaldne',qzInvoices.filter(qzInvIsOverdue)).replace('bly-kpi-card','bly-kpi-card qz-od-card'));
@@ -46619,7 +46624,7 @@ function renderQzInvoices(){
       if(!hit)return false;
     }
     if(qzInvoiceStatusFilter==='overdue'){if(!qzInvIsOverdue(x))return false;}
-    else if(qzInvoiceStatusFilter!=='all'&&x.status!==qzInvoiceStatusFilter)return false;
+    else if(qzInvoiceStatusFilter!=='all'&&qzInvBucket(x)!==qzInvoiceStatusFilter)return false;
     if(qzInvoicePeriodFilter&&!qzInvoicePeriodFilter.matches(x.created_at))return false;
     return true;
   });
