@@ -191,9 +191,13 @@ module.exports = function (app, deps) {
   const smtpAuthFor = acc => isG(acc) ? { type: 'OAuth2', user: acc.email, accessToken: acc._tok } : { user: acc.username || acc.email, pass: dec(acc.password_enc) };
   function imapClient(acc) {
     const { ImapFlow } = require('imapflow');
-    return new ImapFlow({ host: acc.imap_host, port: acc.imap_port || 993, secure: (acc.imap_port || 993) === 993,
+    const client = new ImapFlow({ host: acc.imap_host, port: acc.imap_port || 993, secure: (acc.imap_port || 993) === 993,
       auth: authFor(acc), logger: false,
       tls: acc.allow_bad_cert ? { rejectUnauthorized: false } : undefined, socketTimeout: 60000, greetingTimeout: 20000 });
+    // v3.52.1 — uden en lytter vælter en 'error'-hændelse fra mail-forbindelsen (fx afvist login, mens forbindelsen
+    // lukkes) HELE programmet. Fejlen når stadig frem til den, der kalder connect(), og vises som postkassens fejl.
+    client.on('error', (e) => console.warn('IMAP-fejl (postkasse ' + (acc.email || acc.username || '') + '):', e && e.message));
+    return client;
   }
   async function findSent(client) {
     const list = await client.list();
