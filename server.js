@@ -5138,6 +5138,16 @@ async function initSchema() {
 
   await pool.query('INSERT INTO finance_dunning_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING');
 
+  // v3.53.2 — fakturaer, der stod som "Delvist betalt" med under 1 kr til rest
+  // (øreafrunding eller fuldt krediteret), sættes til betalt. Se refreshInvoiceStatus.
+  try {
+    const fx = await pool.query(`
+      UPDATE invoices i SET status='paid' WHERE i.status='partial'
+        AND i.total - COALESCE((SELECT SUM(amount) FROM invoice_payments p WHERE p.invoice_id=i.id),0)
+                    - COALESCE((SELECT SUM(amount) FROM credit_notes c WHERE c.invoice_id=i.id),0) < 1`);
+    if (fx.rowCount) console.log('v3.53.2: ' + fx.rowCount + ' fakturaer med under 1 kr til rest sat til betalt');
+  } catch (e) { console.warn('v3.53.2 faktura-status:', e.message); }
+
   // v3.53.1 (Martin: "Fjern disse 2 grafer altid, de kommer altid tilbage") — her blev
   // graferne 'trend' og 'year' lagt ind igen ved HVER opstart, når listen var tom, dvs.
   // efter hver udgivelse hvis Martin havde fjernet dem. Der lægges ikke længere
@@ -24112,13 +24122,22 @@ async function fetchFinanceInvoices() {
     // rabat/fejlfaktura) fik derfor aldrig sit rigtige restbeløb her og faldt tilbage til
     // det fulde beløb nedenfor i stedet — se remaining!=null-fald-tilbage i
     // renderFinInvoiceCard()/finInvBoxHtml.
-    const remaining = ov?.status === 'partial' && ov?.paid_amount != null ? Math.max(0, (Number(d.total) || 0) - ov.paid_amount) : ((Number(d.paid_total) > 0 || Number(d.credited_total) > 0) ? nativeRemaining : null);
+    // v3.53.2 (Martin: "delvist betalt og betalt passer da ikke i dette diagram") — en
+    // gammel manuel rettelse (override) må ikke stå over de betalinger og kreditnotaer,
+    // der siden er registreret på selve fakturaen: er fakturaen reelt udlignet (rest
+    // under 1 kr), er den betalt, og restbeløbet kan aldrig være større end det, der
+    // faktisk mangler. Så viser Oversigten det samme som siden Fakturaer.
+    const hasNative = Number(d.paid_total) > 0 || Number(d.credited_total) > 0;
+    const nativeSettled = hasNative && nativeRemaining < 1;
+    const ovRemaining = ov?.status === 'partial' && ov?.paid_amount != null ? Math.max(0, (Number(d.total) || 0) - ov.paid_amount) : null;
+    const remaining = ovRemaining != null ? (hasNative ? Math.min(ovRemaining, nativeRemaining) : ovRemaining) : (hasNative ? nativeRemaining : null);
+    const effStatus = nativeSettled ? 'paid' : ((ov?.status === 'unpaid' && hasNative) ? d.status : (ov?.status || d.status || 'unpaid'));
     return {
       id, fullName: d.job_name || d.invoice_number, customer: d.customer_name || d.job_name || 'Ukendt kunde',
       accountId: d.customer_id ? String(d.customer_id) : null, jobId: d.project_id || null, jobNumber: d.job_number || '',
       invoiceNumber: d.invoice_number, email: d.customer_email || d.customer_email_fallback || null,
       createdAt: d.created_at, price: Number(d.subtotal), priceWithTax: Number(d.total), balance: nativeRemaining, jtStatus: d.status,
-      overrideStatus: ov?.status || d.status || 'unpaid',
+      overrideStatus: effStatus,
       note: ov?.note || '', paidAmount: ov?.paid_amount ?? (Number(d.paid_total) > 0 ? Number(d.paid_total) : null), remaining,
       fag: d.fag || 'Ukendt'
     };
@@ -27171,7 +27190,9 @@ async function refreshInvoiceStatus(invoiceId) {
   const creditSum = await pgOne('SELECT COALESCE(SUM(amount),0) AS credited FROM credit_notes WHERE invoice_id=$1', [invoiceId]);
   const settled = Number(sum.paid) + Number(creditSum.credited);
   const total = Number(invoice.total);
-  const status = settled <= 0 ? 'unpaid' : (settled >= total ? 'paid' : 'partial');
+  // v3.53.2 — en rest under 1 kr er øreafrunding (betalinger tastes i hele kroner), så
+  // fakturaen er betalt. Før blev den hængende som "Delvist betalt" med 0 kr til rest.
+  const status = settled <= 0 ? 'unpaid' : (settled >= total - 1 ? 'paid' : 'partial');
   // RUNDE H #306 — 'draft' beskyttes nu på samme måde som 'void': en kladde skal
   // IKKE kunne skifte status stille og roligt til unpaid/partial/paid bare fordi
   // en betaling et sted bliver registreret på den — den skal aktivt "Aktiveres"
