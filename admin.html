@@ -7278,7 +7278,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.53.2 · 2026-12-31</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.54.0 · 2026-12-31</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8654,7 +8654,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     </div>
     <div class="ftl-kpis" id="ftl-kpis"></div>
     <div class="ftl-tools"><div class="ftl-filters" id="ftl-filters"></div>
-      <div class="ftl-opts"><label class="ftl-tog"><input type="checkbox" id="ftl-open-only"><span>Kun sager der ikke er færdigfaktureret</span></label>
+      <div class="ftl-opts"><button type="button" id="ftl-lock-all" class="bly-btn outline small" title="Gem alle sagers nuværende fordeling som manuel, så beløbene ikke flytter sig, når tidsplanen ændres">🔒 Lås alle beløb</button><button type="button" id="ftl-unlock-all" class="bly-btn outline small" style="display:none" title="Sæt de sager, knappen har låst, tilbage til automatisk fordeling efter tidsplan"></button>
+      <label class="ftl-tog"><input type="checkbox" id="ftl-open-only"><span>Kun sager der ikke er færdigfaktureret</span></label>
       <div class="ftl-seg" id="ftl-vat"><button type="button" data-ftl-vat="inc">Inkl. moms</button><button type="button" data-ftl-vat="ex">Ekskl. moms</button></div></div></div>
     <div class="ftl-card"><div id="ftl-grid" class="ftl-grid"></div></div>
     <div class="ftl-legend"><span><i class="ftl-lg auto"></i>Fordelt automatisk efter tidsplan</span><span><i class="ftl-lg manual"></i>Fordelt af dig</span><span><i class="ftl-lg single"></i>Ingen tidsplan — hele beløbet i én måned</span></div>
@@ -23764,6 +23765,9 @@ async function ftlLoad(){
   var r=await api('/api/finance/timeline?from='+from+'&to='+to);
   if(!r||r.error){document.getElementById('ftl-grid').innerHTML='<div class="ftl-empty">'+esc((r&&r.error)||'Kunne ikke hente')+'</div>';return;}
   ftlData=r;ftlRender();
+  // v3.54.0 — "Lås alle beløb" / "Automatisk igen".
+  var ub=document.getElementById('ftl-unlock-all');
+  if(ub){var nb=Number(r.bulkLocked)||0;ub.style.display=nb?'':'none';ub.textContent='↺ Automatisk igen ('+nb+')';}
 }
 function ftlRender(){
   var d=ftlData;if(!d)return;
@@ -23929,6 +23933,16 @@ function ftlBind(){
     var row=e.target.closest('[data-ftl-row]');if(!row||!ftlData)return;
     var j=ftlData.jobs.find(function(x){return x.key===row.dataset.ftlRow;});if(!j)return;
     e.preventDefault();ftlCtx(j,e.clientX,e.clientY);
+  });
+  document.getElementById('ftl-lock-all').addEventListener('click',async function(){
+    if(!await gmConfirm('Lås alle beløb på Tidslinjen? Alle sager, der i dag fordeles automatisk efter tidsplan, beholder de beløb pr. måned, de har lige nu. De flytter sig ikke længere, når tidsplanen ændres, og du kan stadig rette hvert beløb selv. Sager, du allerede selv har fordelt, røres ikke.','Lås alle beløb'))return;
+    var r=await api('/api/finance/timeline/lock-all',{method:'POST'});
+    if(r&&r.ok){toast(r.locked?(r.locked+' sag'+(r.locked===1?'':'er')+' låst til manuel'):'Alle sager var allerede manuelle','🔒');ftlLoad();}else toast((r&&r.error)||'Kunne ikke låse beløbene','❌');
+  });
+  document.getElementById('ftl-unlock-all').addEventListener('click',async function(){
+    if(!await gmConfirm('Sæt de sager, du låste med knappen, tilbage til automatisk fordeling efter tidsplan? Sager, du selv har fordelt eller rettet, røres ikke.','Automatisk igen'))return;
+    var r=await api('/api/finance/timeline/lock-all',{method:'DELETE'});
+    if(r&&r.ok){toast((r.unlocked||0)+' sag'+(r.unlocked===1?'':'er')+' fordeles automatisk igen','↺');ftlLoad();}else toast((r&&r.error)||'Kunne ikke ændre','❌');
   });
   document.getElementById('ftl-prev').addEventListener('click',function(){ftlOffset-=3;ftlLoad();});
   document.getElementById('ftl-next').addEventListener('click',function(){ftlOffset+=3;ftlLoad();});

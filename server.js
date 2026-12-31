@@ -800,6 +800,11 @@ async function initSchema() {
       UNIQUE (job_id, month_key)
     );
 
+    -- v3.54.0 (Martin: "en knap der kan override alle priserne og kun køre med manuel")
+    -- — source='bulk' mærker fordelinger låst med "Lås alle beløb" på Tidslinjen, så de
+    -- kan sættes tilbage til automatisk uden at røre det Martin selv har tastet.
+    ALTER TABLE finance_job_splits ADD COLUMN IF NOT EXISTS source TEXT;
+
     -- Husker hvilke bankposteringer der allerede er matchet og anvendt, så de ikke
     -- dukker op som "nye" igen næste gang samme (eller et overlappende) bankudtog
     -- uploades — svarer til Billys "Åbne / Afstemt"-faner. "kind" skelner mellem en
@@ -23983,13 +23988,47 @@ async function fetchFinanceTimeline(fromMk, toMk) {
   visible.sort((a, b) => String(a.start || Object.keys(a.months).sort()[0]).localeCompare(String(b.start || Object.keys(b.months).sort()[0])) || b.value - a.value);
   return { months: monthList, currentMonth: currentMk, jobs: visible, totals };
 }
+// v3.54.0 — "Lås alle beløb": alle sager, der i dag fordeles automatisk efter tidsplan
+// (eller ligger i én måned uden tidsplan), får deres nuværende fordeling gemt som en
+// manuel fordeling. Herefter flytter beløbene sig ikke, når tidsplanen ændres. Sager,
+// der allerede er fordelt af Martin, røres ikke. Kan fortrydes (DELETE), som kun
+// fjerner de fordelinger, knappen selv har lavet.
+function ftlWideWindow() {
+  const now = new Date();
+  const mk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  return [mk(new Date(now.getFullYear(), now.getMonth() - 1, 15)), mk(new Date(now.getFullYear(), now.getMonth() + 34, 15))];
+}
+app.post('/api/finance/timeline/lock-all', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const [from, to] = ftlWideWindow();
+  const tl = await fetchFinanceTimeline(from, to);
+  let locked = 0;
+  for (const j of tl.jobs) {
+    if (j.kind !== 'quote' || j.mode === 'manual') continue;
+    const rows = Object.entries(j.months).filter(([mk, v]) => /^\d{4}-\d{2}$/.test(mk) && Math.round(v) > 0);
+    if (!rows.length) continue;
+    await pool.query('DELETE FROM finance_job_splits WHERE job_id=$1', [j.key]);
+    for (const [mk, v] of rows) await pool.query("INSERT INTO finance_job_splits (job_id,month_key,amount,source) VALUES ($1,$2,$3,'bulk')", [j.key, mk, Math.round(v)]);
+    locked++;
+  }
+  res.json({ ok: true, locked });
+}));
+app.delete('/api/finance/timeline/lock-all', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const r = await pool.query("SELECT COUNT(DISTINCT job_id)::int AS n FROM finance_job_splits WHERE source='bulk'");
+  await pool.query("DELETE FROM finance_job_splits WHERE source='bulk'");
+  res.json({ ok: true, unlocked: r.rows[0].n });
+}));
 app.get('/api/finance/timeline', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   const re = /^\d{4}-\d{2}$/;
   const now = new Date();
   const mkOf = d => d.toISOString().slice(0, 7);
   const from = re.test(String(req.query.from || '')) ? String(req.query.from) : mkOf(new Date(now.getFullYear(), now.getMonth() - 2, 15));
   const to = re.test(String(req.query.to || '')) ? String(req.query.to) : mkOf(new Date(now.getFullYear(), now.getMonth() + 5, 15));
-  res.json(await fetchFinanceTimeline(from, to < from ? from : to));
+  const out = await fetchFinanceTimeline(from, to < from ? from : to);
+  // v3.54.0 — til knappen "Lås alle beløb": hvor mange sager er låst af knappen, og
+  // hvor mange af de viste sager fordeles stadig automatisk.
+  const bl = await pgOne("SELECT COUNT(DISTINCT job_id)::int AS n FROM finance_job_splits WHERE source='bulk'").catch(() => null);
+  out.bulkLocked = bl ? bl.n : 0;
+  res.json(out);
 }));
 
 app.get('/api/finance/revenue', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
