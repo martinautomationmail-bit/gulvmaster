@@ -343,6 +343,7 @@ async function initSchema() {
     ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS note TEXT;
     -- v3.56.0: rækkefølge i boksen (træk og slip) — kind='overskrift' er en overskrift-linje uden beløb.
     ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS sort_order INTEGER;
+    ALTER TABLE finance_expense_categories ADD COLUMN IF NOT EXISTS grp TEXT;
     -- Alt der blev oprettet før månedsopdeling fandtes, mærkes med indeværende måned,
     -- så det ikke bare forsvinder fra visningen.
     UPDATE finance_expenses SET month_key=TO_CHAR(CURRENT_DATE,'YYYY-MM') WHERE month_key IS NULL;
@@ -24878,6 +24879,15 @@ app.put('/api/finance/expense-categories-reorder', auth, panelAccess('finance'),
   const ids = Array.isArray((req.body || {}).ids) ? req.body.ids.map(Number).filter(Number.isInteger) : [];
   if (!ids.length || ids.length > 200) return res.status(400).json({ error: 'Ingen bokse angivet' });
   for (let i = 0; i < ids.length; i++) await pool.query('UPDATE finance_expense_categories SET sort_order=$1 WHERE id=$2', [i, ids[i]]);
+  // v3.58.0 — boksens gruppe (Faste / Variable). Sendes kun for de bokse, der skal ændres.
+  const groups = (req.body || {}).groups;
+  if (groups && typeof groups === 'object') {
+    for (const k of Object.keys(groups)) {
+      const id = Number(k), g = groups[k];
+      if (!Number.isInteger(id)) continue;
+      await pool.query('UPDATE finance_expense_categories SET grp=$1 WHERE id=$2', [g === 'faste' || g === 'variable' ? g : null, id]);
+    }
+  }
   res.json({ ok: true });
 }));
 app.put('/api/finance/expenses/category/:id', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
