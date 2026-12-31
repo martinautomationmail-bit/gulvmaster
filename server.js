@@ -686,6 +686,17 @@ async function initSchema() {
       paid_at TEXT NOT NULL,
       PRIMARY KEY (year, quarter)
     );
+    -- v3.53.0 (Martin: "overridde moms og skrive et manuelt antal", fordi estimatet
+    -- ikke trækker kvartalets købsmoms fra) — manuelt momsbeløb pr. år+kvartal.
+    -- Findes en række, vises og bruges det beløb i stedet for estimatet.
+    CREATE TABLE IF NOT EXISTS finance_moms_manual (
+      year INTEGER NOT NULL,
+      quarter INTEGER NOT NULL,
+      amount NUMERIC NOT NULL,
+      updated_by INTEGER,
+      updated_at TIMESTAMPTZ DEFAULT now(),
+      PRIMARY KEY (year, quarter)
+    );
     CREATE TABLE IF NOT EXISTS finance_dunning_settings (
       id INTEGER PRIMARY KEY DEFAULT 1,
       enabled INTEGER DEFAULT 0,
@@ -23609,6 +23620,30 @@ app.delete('/api/finance/moms-payments/:year/:quarter', auth, panelAccess('finan
   await pool.query('DELETE FROM finance_moms_payments WHERE year=$1 AND quarter=$2', [Number(req.params.year), Number(req.params.quarter)]);
   res.json({ ok: true });
 }));
+// v3.53.0 — manuelt momsbeløb pr. kvartal (erstatter estimatet på Moms-kortet og i
+// Profit-analysen). amount = null/'' fjerner det igen, så estimatet gælder.
+app.get('/api/finance/moms-manual', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const rows = await pool.query('SELECT year, quarter, amount FROM finance_moms_manual');
+  res.json(rows.rows.map(r => ({ year: r.year, quarter: r.quarter, amount: Number(r.amount) })));
+}));
+app.put('/api/finance/moms-manual', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const year = Number(req.body?.year), quarter = Number(req.body?.quarter);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(quarter) || quarter < 0 || quarter > 3) {
+    return res.status(400).json({ error: 'Ugyldigt år/kvartal' });
+  }
+  const raw = req.body?.amount;
+  if (raw === null || raw === undefined || raw === '') {
+    await pool.query('DELETE FROM finance_moms_manual WHERE year=$1 AND quarter=$2', [year, quarter]);
+    return res.json({ ok: true, amount: null });
+  }
+  const amount = Number(raw);
+  if (!Number.isFinite(amount) || Math.abs(amount) > 1e9) return res.status(400).json({ error: 'Ugyldigt beløb' });
+  await pool.query(`
+    INSERT INTO finance_moms_manual (year,quarter,amount,updated_by,updated_at) VALUES ($1,$2,$3,$4,now())
+    ON CONFLICT (year,quarter) DO UPDATE SET amount=$3, updated_by=$4, updated_at=now()
+  `, [year, quarter, Math.round(amount), req.user && req.user.id || null]);
+  res.json({ ok: true, amount: Math.round(amount) });
+}));
 app.get('/api/finance/dunning-settings', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   res.json(await pgOne('SELECT * FROM finance_dunning_settings WHERE id=1'));
 }));
@@ -25011,8 +25046,11 @@ async function computeMonthlyProfitSnapshot() {
     const paid = await pgOne('SELECT 1 FROM finance_moms_payments WHERE year=$1 AND quarter=$2', [vq.year, vq.q]).catch(() => null);
     const mks = [0, 1, 2].map(i => `${vq.year}-${String(vq.startMonth + i + 1).padStart(2, '0')}`);
     const qTotal = invoices.filter(i => i.createdAt && mks.includes(i.createdAt.slice(0, 7))).reduce((s, i) => s + (i.priceWithTax || 0), 0);
-    const amt = paid ? 0 : qTotal * 0.25; // samme formel som Moms-kortet
-    momsDetail.push({ year: vq.year, q: vq.q, amount: Math.round(qTotal * 0.25), paid: !!paid, running: vq.q === Math.floor(now.getMonth() / 3) && vq.year === now.getFullYear() });
+    // v3.53.0 — har Martin skrevet et manuelt beløb for kvartalet, bruges det.
+    const man = await pgOne('SELECT amount FROM finance_moms_manual WHERE year=$1 AND quarter=$2', [vq.year, vq.q]).catch(() => null);
+    const qMoms = man ? Number(man.amount) : qTotal * 0.25; // ellers samme formel som Moms-kortet
+    const amt = paid ? 0 : qMoms;
+    momsDetail.push({ year: vq.year, q: vq.q, amount: Math.round(qMoms), manual: !!man, paid: !!paid, running: vq.q === Math.floor(now.getMonth() / 3) && vq.year === now.getFullYear() });
     expectedMoms += amt;
   }
   const momsPaid = momsDetail.length > 0 && momsDetail.every(d => d.paid);
