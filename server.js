@@ -341,6 +341,8 @@ async function initSchema() {
     ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS kind TEXT;
     ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS due_day INTEGER;
     ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS note TEXT;
+    -- v3.56.0: rækkefølge i boksen (træk og slip) — kind='overskrift' er en overskrift-linje uden beløb.
+    ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS sort_order INTEGER;
     -- Alt der blev oprettet før månedsopdeling fandtes, mærkes med indeværende måned,
     -- så det ikke bare forsvinder fra visningen.
     UPDATE finance_expenses SET month_key=TO_CHAR(CURRENT_DATE,'YYYY-MM') WHERE month_key IS NULL;
@@ -24669,16 +24671,16 @@ async function ensureExpenseMonthSeeded(monthKey) {
   if (has) return;
   const prior = await pgOne("SELECT month_key FROM finance_expenses WHERE month_key < $1 ORDER BY month_key DESC LIMIT 1", [monthKey]);
   if (!prior) return;
-  const priorItems = await pool.query('SELECT * FROM finance_expenses WHERE month_key=$1 ORDER BY id ASC', [prior.month_key]);
+  const priorItems = await pool.query('SELECT * FROM finance_expenses WHERE month_key=$1 ORDER BY COALESCE(sort_order, id) ASC, id ASC', [prior.month_key]);
   for (const it of priorItems.rows) {
-    await pool.query('INSERT INTO finance_expenses (category_id,name,amount,paid,month_key,kind,due_day,note) VALUES ($1,$2,$3,0,$4,$5,$6,$7)', [it.category_id, it.name, it.amount, monthKey, it.kind || null, it.due_day || null, it.note || null]);
+    await pool.query('INSERT INTO finance_expenses (category_id,name,amount,paid,month_key,kind,due_day,note,sort_order) VALUES ($1,$2,$3,0,$4,$5,$6,$7,$8)', [it.category_id, it.name, it.amount, monthKey, it.kind || null, it.due_day || null, it.note || null, it.sort_order == null ? null : it.sort_order]);
   }
 }
 app.get('/api/finance/expenses', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   const monthKey = /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : new Date().toISOString().slice(0, 7);
   const cats = await pool.query('SELECT * FROM finance_expense_categories ORDER BY sort_order ASC');
   await ensureExpenseMonthSeeded(monthKey);
-  const items = await pool.query('SELECT * FROM finance_expenses WHERE month_key=$1 ORDER BY id ASC', [monthKey]);
+  const items = await pool.query('SELECT * FROM finance_expenses WHERE month_key=$1 ORDER BY COALESCE(sort_order, id) ASC, id ASC', [monthKey]);
   const byCategory = cats.rows.map(c => ({ ...c, items: items.rows.filter(i => i.category_id === c.id) }));
   res.json({ month: monthKey, categories: byCategory });
 }));
@@ -24756,7 +24758,8 @@ app.delete('/api/finance/expense-month-totals/:month', auth, panelAccess('financ
 app.post('/api/finance/expenses', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   const body = req.body || {};
   if (!body.category_id || !body.name || !body.month_key) return res.status(400).json({ error: 'Kategori, navn og måned skal udfyldes' });
-  const kind = body.kind === 'fast' || body.kind === 'variabel' ? body.kind : null;
+  const kind = body.kind === 'fast' || body.kind === 'variabel' || body.kind === 'overskrift' ? body.kind : null;
+  if (kind === 'overskrift') body.amount = 0;
   const due = parseInt(body.due_day, 10);
   const note = String(body.note == null ? '' : body.note).trim().slice(0, 500) || null;
   const r = await pool.query('INSERT INTO finance_expenses (category_id,name,amount,paid,month_key,kind,due_day,note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id', [body.category_id, String(body.name).slice(0, 200), Number(body.amount) || 0, body.paid ? 1 : 0, body.month_key, kind, due >= 1 && due <= 31 ? due : null, note]);
@@ -24794,6 +24797,21 @@ app.put('/api/finance/expenses/:id', auth, panelAccess('finance'), asyncRoute(as
     await pool.query(`UPDATE finance_expenses SET month_key=$1,paid=0,updated_at=${nowTextSQL()} WHERE id=$2`, [body.month_key, req.params.id]);
   }
   res.json({ ok: true });
+}));
+// v3.56.0: gem rækkefølgen i én boks for én måned. ids = alle boksens linjer i den nye
+// rækkefølge; en linje fra en anden boks i samme måned flyttes samtidig over i boksen.
+app.put('/api/finance/expenses-reorder', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const body = req.body || {};
+  const catId = parseInt(body.category_id, 10);
+  const mk = String(body.month_key || '');
+  const ids = Array.isArray(body.ids) ? body.ids.map(x => parseInt(x, 10)).filter(x => x > 0) : [];
+  if (!catId || !/^\d{4}-\d{2}$/.test(mk) || !ids.length || ids.length > 500) return res.status(400).json({ error: 'Boks, måned og linjer skal være med' });
+  const cat = await pgOne('SELECT id FROM finance_expense_categories WHERE id=$1', [catId]);
+  if (!cat) return res.status(404).json({ error: 'Boksen findes ikke' });
+  for (let i = 0; i < ids.length; i++) {
+    await pool.query('UPDATE finance_expenses SET sort_order=$1, category_id=$2 WHERE id=$3 AND month_key=$4', [i, catId, ids[i], mk]);
+  }
+  res.json({ ok: true, count: ids.length });
 }));
 // v3.55.0: sum pr. boks for én måned UDEN at klone måneden (bruges til "mod sidste
 // måned" på Udgifter-siden). Returnerer { month, byCategory: {catId: sum}, total }.
