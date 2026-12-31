@@ -1174,6 +1174,71 @@ input.bly-search-lg{padding:13px 16px 13px 40px;font-size:14px;background-size:1
 #page-finance #fintab-privatbudget .udg-cat-head .amt{font-weight:800;font-size:13px}
 #page-finance #fintab-udgifter .udg-cat-body,
 #page-finance #fintab-privatbudget .udg-cat-body{padding:6px 10px;flex:1}
+/* v3.55.0 — Udgifter som én liste, der foldes ud (forslag B) */
+#page-finance #fintab-udgifter .udx-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start;font-family:'DM Sans',system-ui,sans-serif;color:#13211A}
+#page-finance #fintab-udgifter .udx-card{background:#fff;border:1px solid #ECEAE2;border-radius:20px;box-shadow:0 1px 2px rgba(15,25,18,.04),0 12px 32px rgba(15,25,18,.06)}
+#page-finance #fintab-udgifter .udx-list{display:block!important;padding:6px 22px 12px}
+#page-finance #fintab-udgifter .udx-hrow,#page-finance #fintab-udgifter .udx-crow{display:grid;grid-template-columns:minmax(0,1fr) 190px 104px 70px 126px;gap:14px;align-items:center}
+#page-finance #fintab-udgifter .udx-hrow{padding:14px 0 10px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8A9A8E}
+#page-finance #fintab-udgifter .udx-hrow span:nth-child(n+3),#page-finance #fintab-udgifter .udx-crow>*:nth-child(n+3){text-align:right}
+#page-finance #fintab-udgifter .udx-cat{border-top:1px solid #F1EFE8}
+#page-finance #fintab-udgifter .udx-cat.udx-drop{background:#F3F8F4;box-shadow:inset 0 0 0 2px #1F7A3A;border-radius:12px}
+#page-finance #fintab-udgifter .udx-crow{padding:13px 0;font-size:14.5px;cursor:pointer;user-select:none}
+#page-finance #fintab-udgifter .udx-crow:hover .udx-cname{color:#003509}
+#page-finance #fintab-udgifter .udx-cname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-finance #fintab-udgifter .udx-cname i{font-style:normal;display:inline-block;width:20px;color:#8A9A8E;font-size:12px}
+#page-finance #fintab-udgifter .udx-cname small{font-weight:500;font-size:12.5px;color:#8A9A8E}
+#page-finance #fintab-udgifter .udx-bar{height:8px;border-radius:99px;background:#EFEDE6;overflow:hidden}
+#page-finance #fintab-udgifter .udx-bar b{display:block;height:100%;border-radius:99px;background:#1F7A3A}
+#page-finance #fintab-udgifter .udx-up{color:#B42318;font-weight:700;font-size:13px}
+#page-finance #fintab-udgifter .udx-dn{color:#0E7A3B;font-weight:700;font-size:13px}
+#page-finance #fintab-udgifter .udx-mut{color:#8A9A8E;font-size:13px}
+#page-finance #fintab-udgifter .udx-camt{font-weight:700;font-variant-numeric:tabular-nums}
+#page-finance #fintab-udgifter .udx-body{background:#FAF9F5;border-radius:14px;padding:6px 14px 12px 14px;margin:0 0 10px}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row{display:grid;grid-template-columns:16px 20px minmax(0,1fr) auto auto auto 104px 24px 74px 24px;gap:8px;align-items:center;padding:8px 4px;border-radius:8px;border-left:0;border-top:1px solid #F1EFE8}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row:first-child{border-top:0}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row:hover{background:#F4F2EA}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row.unpaid{border-left:0}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row.udg-sel{background:#E6F0E8!important;box-shadow:inset 0 0 0 1.5px #1F7A3A}
+#page-finance #fintab-udgifter #udx-zero-chip.active{border-color:#A9CDB3;color:#003509;background:#F3F8F4}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row.udx-dragging{opacity:.45}
+#page-finance #fintab-udgifter .udx-grip{cursor:grab;color:#C4BFB1;font-size:13px;line-height:1;text-align:center}
+#page-finance #fintab-udgifter .udx-body .udg-exp-name{font-size:14px;font-weight:600;color:#13211A;width:100%;min-width:0}
+#page-finance #fintab-udgifter .udx-body .udg-exp-amt{font-size:14px;font-weight:700;color:#13211A;width:100%;font-variant-numeric:tabular-nums}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row.paid .udg-exp-name,#page-finance #fintab-udgifter .udx-body .udg-exp-row.paid .udg-exp-amt{text-decoration:none!important;color:#5E6E62}
+#page-finance #fintab-udgifter .udx-body .udg-exp-row input[type=checkbox]{width:17px;height:17px;accent-color:#1F7A3A}
+#page-finance #fintab-udgifter .udx-pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:0;cursor:pointer;white-space:nowrap;font-family:inherit}
+#page-finance #fintab-udgifter .udx-pill.ok{background:#E3F4E8;color:#0E6B34;cursor:default}
+#page-finance #fintab-udgifter .udx-pill.no{background:#FDF0E1;color:#9A5B00;cursor:default}
+#page-finance #fintab-udgifter .udx-pill.g{background:#F1EFE8;color:#5E6E62}
+#page-finance #fintab-udgifter .udx-pill.e{background:transparent;color:#B5B0A2;box-shadow:inset 0 0 0 1px #E3E0D7;font-weight:600}
+#page-finance #fintab-udgifter .udx-pill.g:hover,#page-finance #fintab-udgifter .udx-pill.e:hover{color:#003509;box-shadow:inset 0 0 0 1px #A9CDB3}
+#page-finance #fintab-udgifter .udx-nbtn{border:0;background:transparent;color:#B5B0A2;cursor:pointer;font-size:13px;border-radius:6px;width:24px;height:24px;padding:0}
+#page-finance #fintab-udgifter .udx-nbtn:hover{background:#E6F0E8;color:#003509}
+#page-finance #fintab-udgifter .udx-note{grid-column:3/-1;font-size:12.5px;color:#5E6E62;margin:-4px 0 2px;cursor:pointer}
+#page-finance #fintab-udgifter .udx-body .udg-exp-move{max-width:74px;font-size:11px;border:1px solid #E3E0D7;border-radius:8px;padding:3px 2px;color:#5E6E62;background:#fff}
+#page-finance #fintab-udgifter .udx-body .udg-quickadd-row{padding:10px 0 0}
+#page-finance #fintab-udgifter .udx-body .udg-quickadd-row input{border:1px dashed #D8D4C8;border-radius:10px;padding:9px 12px;font-size:13px;background:#fff}
+#page-finance #fintab-udgifter .udx-body .udg-quickadd-row button{border:0;border-radius:10px;padding:0 14px;font-size:13px;font-weight:700;background:#E6F0E8;color:#003509;cursor:pointer}
+#page-finance #fintab-udgifter .udx-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:#8A9A8E}
+#page-finance #fintab-udgifter .udx-foot .udg-cat-name{border:1px solid #E3E0D7!important;border-radius:8px;padding:5px 8px!important;font-size:12.5px!important;font-weight:600!important;width:190px!important;background:#fff!important;color:#13211A}
+#page-finance #fintab-udgifter .udx-link{border:0;background:transparent;color:#5E6E62;font-size:12.5px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;font-family:inherit}
+#page-finance #fintab-udgifter .udx-link.danger{color:#B42318}
+#page-finance #fintab-udgifter .udx-side{display:grid;gap:16px}
+#page-finance #fintab-udgifter .udx-side .udx-card{padding:20px 22px}
+#page-finance #fintab-udgifter .udx-lab{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8A9A8E}
+#page-finance #fintab-udgifter .udx-big{font-size:32px;font-weight:700;letter-spacing:-.8px;margin-top:4px;font-variant-numeric:tabular-nums}
+#page-finance #fintab-udgifter .udx-sub{font-size:13px;color:#5E6E62;margin-top:4px}
+#page-finance #fintab-udgifter .udx-ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;flex:none}
+#page-finance #fintab-udgifter .udx-ring div{width:82px;height:82px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;font-weight:700;font-size:19px;line-height:1.05}
+#page-finance #fintab-udgifter .udx-ring small{display:block;font-size:11px;color:#8A9A8E;font-weight:600}
+#page-finance #fintab-udgifter .udx-srow{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-top:1px solid #F1EFE8;font-size:14px}
+#page-finance #fintab-udgifter .udx-srow:first-of-type{border-top:0}
+#page-finance #fintab-udgifter .udx-srow span:first-child{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-finance #fintab-udgifter .udx-srow small{color:#8A9A8E;font-size:12px;font-weight:500}
+#page-finance #fintab-udgifter .udx-srow b{font-variant-numeric:tabular-nums}
+#page-finance #fintab-udgifter .udx-empty{font-size:13px;color:#8A9A8E;padding:6px 0}
+@media(max-width:1180px){#page-finance #fintab-udgifter .udx-wrap{grid-template-columns:1fr}#page-finance #fintab-udgifter .udx-hrow,#page-finance #fintab-udgifter .udx-crow{grid-template-columns:minmax(0,1fr) 90px 110px}#page-finance #fintab-udgifter .udx-hrow span:nth-child(2),#page-finance #fintab-udgifter .udx-crow>*:nth-child(2),#page-finance #fintab-udgifter .udx-hrow span:nth-child(4),#page-finance #fintab-udgifter .udx-crow>*:nth-child(4){display:none}}
 #page-finance #fintab-udgifter .udg-exp-row.udg-sel{background:#EEF2FF!important;box-shadow:inset 0 0 0 1.5px var(--bly-accent)}
 #page-finance #fintab-udgifter .udg-exp-row,
 #page-finance #fintab-privatbudget .udg-exp-row{display:grid;grid-template-columns:20px 1fr 80px 84px 26px;align-items:center;gap:6px;padding:7px 6px;border-radius:8px;border-left:3px solid transparent}
@@ -7278,7 +7343,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.54.0 · 2026-12-31</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.55.0 · 2026-12-31</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8743,7 +8808,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
     <div class="udg-head">
       <div>
         <h2 class="udg-title">Udgifter</h2>
-        <div class="udg-sub">Se, rediger og tilføj udgifter hurtigt — sammenlign måned for måned</div>
+        <div class="udg-sub">Fold en boks ud for at rette dens poster. Træk en post over på en anden boks for at flytte den.</div>
       </div>
       <div class="udg-month-nav">
         <button type="button" id="udg-month-prev" title="Forrige måned">‹</button>
@@ -8756,10 +8821,11 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         <input type="text" class="udg-search" id="udg-search" placeholder="Søg efter navn eller beløb...">
         <select class="udg-select" id="udg-cat-filter"><option value="">Alle kategorier</option></select>
         <div class="udg-chip" id="udg-unpaid-chip">⏳ Kun ubetalte</div>
+        <div class="udg-chip active" id="udx-zero-chip" title="Linjer på 0 kr. skjules, til du folder dem ud i boksen">Skjul 0 kr.</div>
       </div>
       <div class="udg-toolbar-right">
         <button type="button" class="udg-btn outline dashed" id="udg-copy-last">⤺ Kopiér fra sidste måned</button>
-        <div class="udg-view-toggle">
+        <div class="udg-view-toggle" style="display:none">
           <button type="button" id="udg-view-cards" class="active">Kort</button>
           <button type="button" id="udg-view-list">Liste</button>
         </div>
@@ -8767,12 +8833,10 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
         <button type="button" class="udg-btn" id="udg-add-expense">+ Ny udgift</button>
       </div>
     </div>
-    <div class="udg-kpi-row" id="fin-expense-kpis"></div>
-    <div class="udg-breakdown">
-      <div class="udg-breakdown-head"><h3>Fordeling pr. kategori</h3><span>Størst forbrug øverst</span></div>
-      <div id="udg-bd-rows"></div>
+    <div class="udx-wrap">
+      <div class="udx-main"><div class="udx-list udx-card" id="fin-expense-categories"></div></div>
+      <aside class="udx-side" id="udx-side"></aside>
     </div>
-    <div class="udg-cat-grid" id="fin-expense-categories"></div>
     <div class="udg-list-view" id="udg-list-view">
       <table class="udg-table">
         <thead>
@@ -25894,7 +25958,7 @@ document.getElementById('udg-view-cards').addEventListener('click',function(){
   finExpenseView='cards';
   document.getElementById('udg-view-cards').classList.add('active');
   document.getElementById('udg-view-list').classList.remove('active');
-  document.getElementById('fin-expense-categories').style.display='grid';
+  document.getElementById('fin-expense-categories').style.display='block';
   document.getElementById('udg-list-view').classList.remove('active');
 });
 document.getElementById('udg-view-list').addEventListener('click',function(){
@@ -25905,8 +25969,17 @@ document.getElementById('udg-view-list').addEventListener('click',function(){
   document.getElementById('udg-list-view').classList.add('active');
 });
 document.getElementById('udg-add-expense').addEventListener('click',function(){
-  document.getElementById('udg-view-list').click();
-  document.getElementById('udg-la-name').focus();
+  // v3.55.0: åbn den første åbne boks (eller den første boks) og sæt markøren i "+ Ny post".
+  var open=udxOpenSet(),cat=finExpenses.find(function(c){return open[c.id];})||finExpenses[0];
+  if(!cat){toast('Opret først en boks med "+ Ny boks"','⚠');return;}
+  if(!open[cat.id]){open[cat.id]=1;udxSaveOpen();renderFinExpenseCardGrid();}
+  var inp=document.querySelector('#fin-expense-categories [data-qa-name="'+cat.id+'"]');
+  if(inp){inp.scrollIntoView({block:'center',behavior:'smooth'});inp.focus();}
+});
+document.getElementById('udx-zero-chip').addEventListener('click',function(){
+  udxHideZero=!udxHideZero;udxShowZero={};
+  this.classList.toggle('active',udxHideZero);
+  renderFinExpenseCardGrid();
 });
 // RUNDE AE — samme "+ Ny kategori"-mønster som Privat budget (fin-add-private-cat-btn
 // nedenfor), nu også i den almindelige Udgifter-fane.
@@ -25927,7 +26000,7 @@ document.getElementById('udg-copy-last').addEventListener('click',async function
   var prevCats=(prevResult&&prevResult.categories)||[];
   var jobs=[];
   prevCats.forEach(function(c){c.items.forEach(function(it){
-    jobs.push(api('/api/finance/expenses',{method:'POST',body:JSON.stringify({category_id:c.id,name:it.name,amount:it.amount,month_key:finExpenseMonth})}));
+    jobs.push(api('/api/finance/expenses',{method:'POST',body:JSON.stringify({category_id:c.id,name:it.name,amount:it.amount,month_key:finExpenseMonth,kind:it.kind||null,due_day:it.due_day||null,note:it.note||null})}));
   });});
   if(!jobs.length){toast('Ingen poster at kopiere fra sidste måned','⚠');return;}
   await Promise.all(jobs);
@@ -26995,31 +27068,102 @@ function udgOpenMenu(x,y){
   showCtxMenu(x,y,items);
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&udgSel.size)udgClearSel();});
+// v3.55.0 (Martin valgte forslag B): Udgifter som én liste, der foldes ud. Hver boks
+// er en række med andel af måneden, ændring mod sidste måned, betalt-% og beløb.
+// Posterne beholder de gamle klasser (.udg-exp-row/.udg-exp-paid/-name/-amt/-move/-del),
+// så markering, højreklik-menu og masse-handlinger virker som før.
+var udxPrev={},udxHideZero=true,udxShowZero={},udxOpen=null;
+function udxOpenSet(){
+  if(udxOpen)return udxOpen;
+  udxOpen={};
+  try{var raw=localStorage.getItem('gm_udx_open');if(raw!=null){JSON.parse(raw).forEach(function(id){udxOpen[id]=1;});return udxOpen;}}catch(e){}
+  var top=null;finExpenses.forEach(function(c){var v=udxCatSum(c);if(!top||v>top.v)top={id:c.id,v:v};});
+  if(top)udxOpen[top.id]=1;
+  return udxOpen;
+}
+function udxSaveOpen(){try{localStorage.setItem('gm_udx_open',JSON.stringify(Object.keys(udxOpen||{})));}catch(e){}}
+function udxCatSum(c){return c.items.reduce(function(s,i){return s+(+i.amount||0);},0);}
+function udxNum(n){return Math.round(n).toLocaleString('da-DK');}
+function udxPrevFor(mk){
+  var pmk=finExpensePrevMonthKey(mk);
+  if(udxPrev[pmk]!==undefined)return udxPrev[pmk];
+  udxPrev[pmk]=null;
+  api('/api/finance/expenses-by-category?month='+pmk).then(function(r){
+    udxPrev[pmk]=(r&&r.byCategory)?r:{byCategory:{},total:0,count:0};
+    if(finExpenseMonth===mk)renderFinExpenseCardGrid();
+  });
+  return null;
+}
+function udxDelta(now,prev,has){
+  if(!has)return '<span class="udx-mut">–</span>';
+  var d=Math.round(now-prev);
+  if(d===0)return '<span class="udx-mut">0</span>';
+  return '<span class="'+(d>0?'udx-up':'udx-dn')+'">'+(d>0?'+':'−')+udxNum(Math.abs(d))+'</span>';
+}
+function udxFiltering(){return !!(finExpenseSearch&&finExpenseSearch.trim())||finExpenseUnpaidOnly;}
 function renderFinExpenseCardGrid(){
   var el=document.getElementById('fin-expense-categories');
   if(!el)return;
-  el.innerHTML=finExpenses.map(function(cat){
-    var catTotal=cat.items.reduce(function(s,i){return s+(+i.amount||0);},0);
-    var items=cat.items.filter(function(it){return finExpensePassesFilter({catId:cat.id,name:it.name,amount:+it.amount||0,paid:!!it.paid});});
-    var moveOptionsHtml='<option value="">Flyt til…</option><optgroup label="Anden måned">'+[-1,1,2,3,4,5,6].map(function(d){var mk=finExpenseAdjMonthKey(finExpenseMonth,d);return '<option value="m:'+mk+'">📅 '+esc(finExpenseMonthLabel(mk))+'</option>';}).join('')+'</optgroup><optgroup label="Anden boks">'+finExpenses.filter(function(c){return c.id!==cat.id;}).map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('')+'</optgroup>';
+  var open=udxOpenSet(),filtering=udxFiltering();
+  var prev=udxPrevFor(finExpenseMonth),hasPrev=!!(prev&&prev.count>0);
+  var pmName=MAANEDE_KORT[+finExpensePrevMonthKey(finExpenseMonth).slice(5,7)-1];
+  var total=finExpenseTotal(),max=0;
+  finExpenses.forEach(function(c){max=Math.max(max,udxCatSum(c));});
+  var cats=finExpenses.filter(function(c){return !finExpenseCatFilter||String(c.id)===String(finExpenseCatFilter);});
+  var html='<div class="udx-hrow"><span>Boks</span><span>Andel af måneden</span><span>Mod '+pmName+'.</span><span>Betalt</span><span>Beløb</span></div>';
+  html+=cats.map(function(cat){
+    var sum=udxCatSum(cat);
+    var paid=cat.items.reduce(function(s,i){return s+(i.paid?(+i.amount||0):0);},0);
+    var match=cat.items.filter(function(it){return finExpensePassesFilter({catId:cat.id,name:it.name,amount:+it.amount||0,paid:!!it.paid});});
+    if(filtering&&!match.length)return '';
+    var zero=match.filter(function(it){return !(+it.amount);});
+    var hideZ=udxHideZero&&!udxShowZero[cat.id]&&!filtering;
+    var items=hideZ?match.filter(function(it){return !!(+it.amount);}):match;
+    var isOpen=filtering||!!open[cat.id];
+    var prevV=hasPrev?(+prev.byCategory[cat.id]||0):0;
+    var deltaHtml=hasPrev&&prev.byCategory[cat.id]===undefined&&sum>0?'<span class="udx-mut">ny</span>':udxDelta(sum,prevV,hasPrev);
+    var head='<div class="udx-crow" data-toggle="'+cat.id+'">'+
+      '<span class="udx-cname"><i>'+(isOpen?'▾':'▸')+'</i>'+esc(cat.name)+' <small>· '+cat.items.length+(cat.items.length===1?' post':' poster')+'</small></span>'+
+      '<div class="udx-bar"><b style="width:'+(max?Math.max(sum>0?2:0,Math.round(sum/max*100)):0)+'%"></b></div>'+
+      deltaHtml+
+      '<span class="udx-mut">'+(sum>0?Math.round(paid/sum*100):0)+' %</span>'+
+      '<span class="udx-camt">'+krFmt(sum)+'</span></div>';
+    if(!isOpen)return '<div class="udx-cat" data-catid="'+cat.id+'">'+head+'</div>';
+    var moveOptionsHtml='<option value="">Flyt…</option><optgroup label="Anden måned">'+[-1,1,2,3,4,5,6].map(function(d){var mk=finExpenseAdjMonthKey(finExpenseMonth,d);return '<option value="m:'+mk+'">📅 '+esc(finExpenseMonthLabel(mk))+'</option>';}).join('')+'</optgroup><optgroup label="Anden boks">'+finExpenses.filter(function(c){return c.id!==cat.id;}).map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('')+'</optgroup>';
     var rowsHtml=items.length?items.map(function(it){
+      var kind=it.kind==='fast'?'Fast':(it.kind==='variabel'?'Variabel':'');
       return '<div class="udg-exp-row '+(it.paid?'paid':'unpaid')+'" data-id="'+it.id+'">'+
+        '<span class="udx-grip" draggable="true" title="Træk posten over på en anden boks">⠿</span>'+
         '<input type="checkbox" class="udg-exp-paid" '+(it.paid?'checked':'')+'>'+
         '<input type="text" class="udg-exp-name" value="'+esc(it.name)+'">'+
+        '<button type="button" class="udx-pill '+(kind?'g':'e')+'" data-udx="kind" title="Skift mellem fast, variabel og ingen">'+(kind||'Fast/variabel')+'</button>'+
+        '<button type="button" class="udx-pill '+(it.due_day?'g':'e')+'" data-udx="due" title="Hvilken dag i måneden skal den betales?">'+(it.due_day?'forfald d. '+it.due_day+'.':'Forfald')+'</button>'+
+        '<span class="udx-pill '+(it.paid?'ok':'no')+'">'+(it.paid?'Betalt':'Mangler')+'</span>'+
         '<input type="number" class="udg-exp-amt" value="'+it.amount+'">'+
-        '<select class="udg-exp-move" title="Flyt denne post til en anden boks">'+moveOptionsHtml+'</select>'+
-        '<button class="udg-exp-del">×</button></div>';
-    }).join(''):'<div class="udg-empty-hint">Ingen poster matcher.</div>';
-    return '<div class="udg-cat-card" data-catid="'+cat.id+'">'+
-      '<div class="udg-cat-head">'+
-        '<input type="text" class="udg-cat-name" data-catid="'+cat.id+'" value="'+esc(cat.name)+'" style="background:transparent;border:0;color:inherit;font-weight:800;font-size:13px;width:120px;padding:0">'+
-        '<span style="display:flex;align-items:center;gap:2px"><span class="amt">'+krFmt(catTotal)+'</span><button class="fin-del-btn" data-action="udg-del-cat" data-catid="'+cat.id+'" title="Slet hele boksen og alle dens poster">×</button></span>'+
-      '</div>'+
-      '<div class="udg-cat-body">'+rowsHtml+'</div>'+
-      '<div class="udg-quickadd-row"><input type="text" placeholder="+ Ny post..." data-qa-name="'+cat.id+'"><input type="number" class="amt" placeholder="kr" data-qa-amt="'+cat.id+'"><button data-qa-btn="'+cat.id+'">Tilføj</button></div>'+
-      '</div>';
-  }).join('')||'<div class="udg-empty-hint">Ingen udgiftskategorier endnu — tryk "+ Ny boks" for at starte.</div>';
-  el.querySelectorAll('[data-id]').forEach(function(row){
+        '<button type="button" class="udx-nbtn" data-udx="note" title="'+(it.note?'Ret noten':'Tilføj en note')+'">✎</button>'+
+        '<select class="udg-exp-move" title="Flyt denne post til en anden boks eller måned">'+moveOptionsHtml+'</select>'+
+        '<button class="udg-exp-del" title="Slet posten">×</button>'+
+        (it.note?'<div class="udx-note" data-udx="note" title="Ret noten">📝 '+esc(it.note)+'</div>':'')+
+        '</div>';
+    }).join(''):'<div class="udx-empty">'+(filtering?'Ingen poster matcher.':'Ingen poster med beløb endnu.')+'</div>';
+    var zeroLink=(udxHideZero&&zero.length&&!filtering)?'<button type="button" class="udx-link" data-udx-zero="'+cat.id+'">'+(udxShowZero[cat.id]?'Skjul ':'Vis ')+zero.length+(zero.length===1?' linje':' linjer')+' på 0 kr.</button>':'';
+    return '<div class="udx-cat" data-catid="'+cat.id+'">'+head+
+      '<div class="udx-body">'+rowsHtml+
+      '<div class="udg-quickadd-row"><input type="text" placeholder="+ Ny post i '+esc(cat.name)+'…" data-qa-name="'+cat.id+'"><input type="number" class="amt" placeholder="kr" data-qa-amt="'+cat.id+'"><button data-qa-btn="'+cat.id+'">Tilføj</button></div>'+
+      '<div class="udx-foot">'+zeroLink+'<span style="flex:1"></span><span>Boksens navn</span><input type="text" class="udg-cat-name" data-catid="'+cat.id+'" value="'+esc(cat.name)+'"><button type="button" class="udx-link danger" data-action="udg-del-cat" data-catid="'+cat.id+'">Slet boks</button></div>'+
+      '</div></div>';
+  }).join('');
+  if(!finExpenses.length)html+='<div class="udx-empty" style="padding:18px 0">Ingen bokse endnu. Tryk "+ Ny boks" for at starte.</div>';
+  el.innerHTML=html;
+  el.querySelectorAll('[data-toggle]').forEach(function(h){
+    h.addEventListener('click',function(){
+      if(udxFiltering())return;
+      var id=h.dataset.toggle;if(open[id])delete open[id];else open[id]=1;
+      udxSaveOpen();renderFinExpenseCardGrid();
+    });
+  });
+  el.querySelectorAll('[data-udx-zero]').forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.udxZero;udxShowZero[id]=!udxShowZero[id];renderFinExpenseCardGrid();});});
+  el.querySelectorAll('.udg-exp-row[data-id]').forEach(function(row){
     var id=row.dataset.id;
     row.querySelector('.udg-exp-paid').addEventListener('change',function(e){finExpenseUpdateItem(id,{paid:e.target.checked});});
     row.querySelector('.udg-exp-name').addEventListener('change',function(e){finExpenseUpdateItem(id,{name:e.target.value});});
@@ -27031,16 +27175,55 @@ function renderFinExpenseCardGrid(){
       if(newCatId.indexOf('m:')===0){finExpenseUpdateItem(id,{month_key:newCatId.slice(2)});return;}
       finExpenseUpdateItem(id,{category_id:newCatId});
     });
+    row.querySelector('[data-udx="kind"]').addEventListener('click',async function(){
+      var f=await finExpenseFindItem(id);if(!f)return;
+      var k=f.item.kind==='fast'?'variabel':(f.item.kind==='variabel'?null:'fast');
+      finExpenseUpdateItem(id,{kind:k});
+    });
+    row.querySelector('[data-udx="due"]').addEventListener('click',async function(){
+      var f=await finExpenseFindItem(id);if(!f)return;
+      var v=await gmPrompt('Hvilken dag i måneden forfalder "'+f.item.name+'"? Skriv et tal fra 1 til 31. Lad feltet stå tomt for at fjerne forfaldsdagen.',f.item.due_day?String(f.item.due_day):'','Forfaldsdag');
+      if(v===null||v===undefined||v===false)return;
+      var t=String(v).trim();
+      if(t===''){finExpenseUpdateItem(id,{due_day:null});return;}
+      var d=parseInt(t,10);
+      if(!(d>=1&&d<=31)){toast('Skriv et tal fra 1 til 31','⚠');return;}
+      finExpenseUpdateItem(id,{due_day:d});
+    });
+    row.querySelectorAll('[data-udx="note"]').forEach(function(nb){nb.addEventListener('click',async function(){
+      var f=await finExpenseFindItem(id);if(!f)return;
+      var v=await gmPrompt('Note til "'+f.item.name+'". Lad feltet stå tomt for at fjerne noten.',f.item.note||'','Note');
+      if(v===null||v===undefined||v===false)return;
+      finExpenseUpdateItem(id,{note:String(v).trim()});
+    });});
+    var grip=row.querySelector('.udx-grip');
+    grip.addEventListener('dragstart',function(e){
+      try{e.dataTransfer.setData('text/plain','udx:'+id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setDragImage(row,10,10);}catch(_){}
+      row.classList.add('udx-dragging');el.dataset.dragId=id;
+    });
+    grip.addEventListener('dragend',function(){row.classList.remove('udx-dragging');delete el.dataset.dragId;el.querySelectorAll('.udx-drop').forEach(function(x){x.classList.remove('udx-drop');});});
+  });
+  el.querySelectorAll('.udx-cat').forEach(function(box){
+    box.addEventListener('dragover',function(e){if(!el.dataset.dragId)return;e.preventDefault();box.classList.add('udx-drop');});
+    box.addEventListener('dragleave',function(e){if(!box.contains(e.relatedTarget))box.classList.remove('udx-drop');});
+    box.addEventListener('drop',async function(e){
+      var id=el.dataset.dragId;if(!id)return;e.preventDefault();box.classList.remove('udx-drop');
+      var f=await finExpenseFindItem(id);
+      if(!f||String(f.cat.id)===String(box.dataset.catid))return;
+      finExpenseUpdateItem(id,{category_id:box.dataset.catid});
+    });
   });
   udgBindRowMenu(el);
   el.querySelectorAll('[data-qa-btn]').forEach(function(btn){
     var catId=btn.dataset.qaBtn;
-    btn.addEventListener('click',function(){
+    function add(){
       var nameEl=el.querySelector('[data-qa-name="'+catId+'"]'),amtEl=el.querySelector('[data-qa-amt="'+catId+'"]');
       var name=nameEl.value.trim();
       if(!name)return;
       finExpenseAddItem(catId,name,amtEl.value);
-    });
+    }
+    btn.addEventListener('click',add);
+    [el.querySelector('[data-qa-name="'+catId+'"]'),el.querySelector('[data-qa-amt="'+catId+'"]')].forEach(function(inp){inp.addEventListener('keydown',function(e){if(e.key==='Enter')add();});});
   });
   el.querySelectorAll('.udg-cat-name').forEach(function(inp){
     inp.addEventListener('change',function(e){
@@ -27059,6 +27242,54 @@ function renderFinExpenseCardGrid(){
         });
     });
   });
+  renderUdxSide(prev,hasPrev);
+}
+function renderUdxSide(prev,hasPrev){
+  var el=document.getElementById('udx-side');
+  if(!el)return;
+  var flat=[];
+  finExpenses.forEach(function(c){c.items.forEach(function(it){flat.push({cat:c.name,name:it.name,amount:+it.amount||0,paid:!!it.paid,due:it.due_day||null});});});
+  var total=flat.reduce(function(s,i){return s+i.amount;},0);
+  var paid=flat.reduce(function(s,i){return s+(i.paid?i.amount:0);},0);
+  var pct=total>0?Math.round(paid/total*100):0;
+  var pmLabel=finExpenseMonthLabel(finExpensePrevMonthKey(finExpenseMonth)).split(' ')[0].toLowerCase();
+  var sub='<span class="udx-mut">Ingen tidligere måned at sammenligne med</span>';
+  if(hasPrev){
+    var d=Math.round(total-prev.total);
+    sub=d===0?'Uændret mod '+pmLabel:'<span class="'+(d>0?'udx-up':'udx-dn')+'">'+(d>0?'▲ ':'▼ ')+udxNum(Math.abs(d))+' kr</span> mod '+pmLabel;
+  }
+  var h='<div class="udx-card"><div class="udx-lab">Udgifter i '+esc(finExpenseMonthLabel(finExpenseMonth).split(' ')[0].toLowerCase())+'</div><div class="udx-big">'+krFmt(total)+'</div><div class="udx-sub">'+sub+'</div>'+
+    '<div style="display:flex;gap:18px;align-items:center;margin-top:18px"><div class="udx-ring" style="background:conic-gradient(#1F7A3A 0 '+pct+'%,#EFEDE6 '+pct+'% 100%)"><div><span>'+pct+' %<small>betalt</small></span></div></div>'+
+    '<div><div class="udx-lab">Betalt</div><b style="font-size:16px">'+krFmt(paid)+'</b><div class="udx-lab" style="margin-top:10px">Mangler</div><b style="font-size:16px;color:#9A5B00">'+krFmt(total-paid)+'</b></div></div></div>';
+  var unpaid=flat.filter(function(i){return !i.paid&&i.amount>0;});
+  var withDue=unpaid.filter(function(i){return i.due;});
+  var today=new Date(),isCur=finExpenseMonth===today.toISOString().slice(0,7),dd=today.getDate();
+  var list,title;
+  if(withDue.length){
+    title='Forfalder snart';
+    list=withDue.slice().sort(function(a,b){
+      var ka=isCur&&a.due<dd?a.due-100:a.due,kb=isCur&&b.due<dd?b.due-100:b.due;
+      return ka-kb||b.amount-a.amount;
+    }).slice(0,5).map(function(i){
+      var late=isCur&&i.due<dd;
+      return '<div class="udx-srow"><span>'+esc(i.name)+' <small'+(late?' style="color:#B42318;font-weight:700"':'')+'>'+(late?'forfalden ':'')+'d. '+i.due+'.</small></span><b>'+udxNum(i.amount)+'</b></div>';
+    }).join('');
+  }else{
+    title='Største ubetalte';
+    list=unpaid.slice().sort(function(a,b){return b.amount-a.amount;}).slice(0,5).map(function(i){
+      return '<div class="udx-srow"><span>'+esc(i.name)+' <small>'+esc(i.cat)+'</small></span><b>'+udxNum(i.amount)+'</b></div>';
+    }).join('')||'<div class="udx-empty">Alt er betalt i denne måned.</div>';
+    if(unpaid.length)list+='<div class="udx-empty" style="padding-top:10px">Sæt "Forfald" på en post, så viser listen, hvad der skal betales først.</div>';
+  }
+  h+='<div class="udx-card"><div class="udx-lab" style="margin-bottom:6px">'+title+'</div>'+list+'</div>';
+  var ch='';
+  if(hasPrev){
+    var rows=finExpenses.map(function(c){return {name:c.name,d:Math.round(udxCatSum(c)-(+prev.byCategory[c.id]||0))};}).filter(function(r){return r.d!==0;});
+    rows.sort(function(a,b){return Math.abs(b.d)-Math.abs(a.d);});
+    ch=rows.slice(0,4).map(function(r){return '<div class="udx-srow"><span>'+esc(r.name)+'</span><b class="'+(r.d>0?'udx-up':'udx-dn')+'" style="font-size:14px">'+(r.d>0?'+':'−')+udxNum(Math.abs(r.d))+'</b></div>';}).join('')||'<div class="udx-empty">Ingen ændringer mod '+pmLabel+'.</div>';
+  }else ch='<div class="udx-empty">'+(prev?'Der er ingen udgifter i '+pmLabel+' at sammenligne med.':'Henter…')+'</div>';
+  h+='<div class="udx-card"><div class="udx-lab" style="margin-bottom:6px">Største ændringer mod '+pmLabel+'</div>'+ch+'</div>';
+  el.innerHTML=h;
 }
 function finExpenseFindCatName(catId){
   var cat=finExpenses.find(function(c){return String(c.id)===String(catId);});
@@ -27093,6 +27324,7 @@ function renderFinExpenseBody(){
   renderFinExpenseListBody();
 }
 function renderFinExpenses(){
+  udxPrev={};
   document.getElementById('udg-month-label').textContent=finExpenseMonthLabel(finExpenseMonth);
   var catFilterEl=document.getElementById('udg-cat-filter');
   catFilterEl.innerHTML='<option value="">Alle kategorier</option>'+finExpenses.map(function(c){return '<option value="'+c.id+'"'+(String(finExpenseCatFilter)===String(c.id)?' selected':'')+'>'+esc(c.name)+'</option>';}).join('');
@@ -27116,6 +27348,7 @@ async function finExpenseUpdateItem(id,patch){
     // hopper den lokale kopi ud af den forkerte kategoris items-array. Nemmest og
     // mest robust er en fuld genindlæsning (samme mønster som slet/tilføj-post
     // allerede bruger), fremfor at flytte posten manuelt mellem arrays her.
+    if(patch.month_key)udxPrev={};
     if(patch.month_key){toast('Post flyttet til '+finExpenseMonthLabel(patch.month_key)+' ✓','✓');loadFinance();return;}
     if(patch.category_id&&String(patch.category_id)!==String(found.cat.id)){
       toast('Post flyttet ✓','✓');loadFinance();return;
@@ -27123,6 +27356,7 @@ async function finExpenseUpdateItem(id,patch){
     // Opdater den lokale kopi FØR gentegning — ellers gentegner vi med gammel data,
     // og ændringen (fx afkrydsningen) ser ud til at "hoppe tilbage" med det samme.
     found.item.name=body.name;found.item.amount=+body.amount||0;found.item.paid=!!body.paid;
+    if('kind' in patch)found.item.kind=patch.kind||null;if('due_day' in patch)found.item.due_day=patch.due_day||null;if('note' in patch)found.item.note=patch.note||null;
     toast('Gemt','✓');renderFinExpenseBody();renderFinOverview(await api('/api/finance/bank-snapshots')||[]);
   }else if(r)toast(r.error||'Fejl','❌');
 }

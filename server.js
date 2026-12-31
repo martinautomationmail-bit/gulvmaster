@@ -337,6 +337,10 @@ async function initSchema() {
     -- Fandtes allerede uden month_key — tilføj eksplicit (samme fejl som paid_amount
     -- ovenfor: CREATE TABLE IF NOT EXISTS rører ikke en allerede-eksisterende tabel).
     ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS month_key TEXT;
+    -- v3.55.0: fast/variabel, forfaldsdag (1-31) og note pr. post (ny Udgifter-side).
+    ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS kind TEXT;
+    ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS due_day INTEGER;
+    ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS note TEXT;
     -- Alt der blev oprettet før månedsopdeling fandtes, mærkes med indeværende måned,
     -- så det ikke bare forsvinder fra visningen.
     UPDATE finance_expenses SET month_key=TO_CHAR(CURRENT_DATE,'YYYY-MM') WHERE month_key IS NULL;
@@ -24667,7 +24671,7 @@ async function ensureExpenseMonthSeeded(monthKey) {
   if (!prior) return;
   const priorItems = await pool.query('SELECT * FROM finance_expenses WHERE month_key=$1 ORDER BY id ASC', [prior.month_key]);
   for (const it of priorItems.rows) {
-    await pool.query('INSERT INTO finance_expenses (category_id,name,amount,paid,month_key) VALUES ($1,$2,$3,0,$4)', [it.category_id, it.name, it.amount, monthKey]);
+    await pool.query('INSERT INTO finance_expenses (category_id,name,amount,paid,month_key,kind,due_day,note) VALUES ($1,$2,$3,0,$4,$5,$6,$7)', [it.category_id, it.name, it.amount, monthKey, it.kind || null, it.due_day || null, it.note || null]);
   }
 }
 app.get('/api/finance/expenses', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
@@ -24752,7 +24756,10 @@ app.delete('/api/finance/expense-month-totals/:month', auth, panelAccess('financ
 app.post('/api/finance/expenses', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   const body = req.body || {};
   if (!body.category_id || !body.name || !body.month_key) return res.status(400).json({ error: 'Kategori, navn og måned skal udfyldes' });
-  const r = await pool.query('INSERT INTO finance_expenses (category_id,name,amount,paid,month_key) VALUES ($1,$2,$3,$4,$5) RETURNING id', [body.category_id, String(body.name).slice(0, 200), Number(body.amount) || 0, body.paid ? 1 : 0, body.month_key]);
+  const kind = body.kind === 'fast' || body.kind === 'variabel' ? body.kind : null;
+  const due = parseInt(body.due_day, 10);
+  const note = String(body.note == null ? '' : body.note).trim().slice(0, 500) || null;
+  const r = await pool.query('INSERT INTO finance_expenses (category_id,name,amount,paid,month_key,kind,due_day,note) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id', [body.category_id, String(body.name).slice(0, 200), Number(body.amount) || 0, body.paid ? 1 : 0, body.month_key, kind, due >= 1 && due <= 31 ? due : null, note]);
   res.json({ ok: true, id: r.rows[0].id });
 }));
 app.put('/api/finance/expenses/:id', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
@@ -24767,6 +24774,19 @@ app.put('/api/finance/expenses/:id', auth, panelAccess('finance'), asyncRoute(as
   } else {
     await pool.query(`UPDATE finance_expenses SET name=$1,amount=$2,paid=$3,updated_at=${nowTextSQL()} WHERE id=$4`, [String(body.name || '').slice(0, 200), Number(body.amount) || 0, body.paid ? 1 : 0, req.params.id]);
   }
+  // v3.55.0: valgfrie felter. Kun de felter, der er sendt med, ændres.
+  if (Object.prototype.hasOwnProperty.call(body, 'kind')) {
+    const k = body.kind === 'fast' || body.kind === 'variabel' ? body.kind : null;
+    await pool.query('UPDATE finance_expenses SET kind=$1 WHERE id=$2', [k, req.params.id]);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'due_day')) {
+    const d = parseInt(body.due_day, 10);
+    await pool.query('UPDATE finance_expenses SET due_day=$1 WHERE id=$2', [d >= 1 && d <= 31 ? d : null, req.params.id]);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'note')) {
+    const n = String(body.note == null ? '' : body.note).trim().slice(0, 500);
+    await pool.query('UPDATE finance_expenses SET note=$1 WHERE id=$2', [n || null, req.params.id]);
+  }
   // v2.88.6 (Martin: "lav så jeg kan flytte måned også") — month_key flytter posten
   // til en anden måned. Målmåneden klones først, så den beholder sine faste poster.
   if (body.month_key && /^\d{4}-\d{2}$/.test(body.month_key)) {
@@ -24774,6 +24794,16 @@ app.put('/api/finance/expenses/:id', auth, panelAccess('finance'), asyncRoute(as
     await pool.query(`UPDATE finance_expenses SET month_key=$1,paid=0,updated_at=${nowTextSQL()} WHERE id=$2`, [body.month_key, req.params.id]);
   }
   res.json({ ok: true });
+}));
+// v3.55.0: sum pr. boks for én måned UDEN at klone måneden (bruges til "mod sidste
+// måned" på Udgifter-siden). Returnerer { month, byCategory: {catId: sum}, total }.
+app.get('/api/finance/expenses-by-category', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const mk = String(req.query.month || '');
+  if (!/^\d{4}-\d{2}$/.test(mk)) return res.status(400).json({ error: 'Ugyldig måned' });
+  const r = await pool.query('SELECT category_id, COALESCE(SUM(amount),0)::float AS total, COUNT(*)::int AS n FROM finance_expenses WHERE month_key=$1 GROUP BY category_id', [mk]);
+  const byCategory = {}; let total = 0, n = 0;
+  r.rows.forEach(x => { byCategory[x.category_id] = x.total; total += x.total; n += x.n; });
+  res.json({ month: mk, byCategory, total, count: n });
 }));
 app.delete('/api/finance/expenses/:id', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
   await pool.query('DELETE FROM finance_expenses WHERE id=$1', [req.params.id]);
