@@ -5138,10 +5138,10 @@ async function initSchema() {
 
   await pool.query('INSERT INTO finance_dunning_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING');
 
-  const widgetCount = await pgOne('SELECT COUNT(*)::int AS n FROM finance_dashboard_widgets');
-  if (widgetCount && widgetCount.n === 0) {
-    await pool.query("INSERT INTO finance_dashboard_widgets (widget_type, sort_order) VALUES ('trend', 0), ('year', 1)");
-  }
+  // v3.53.1 (Martin: "Fjern disse 2 grafer altid, de kommer altid tilbage") — her blev
+  // graferne 'trend' og 'year' lagt ind igen ved HVER opstart, når listen var tom, dvs.
+  // efter hver udgivelse hvis Martin havde fjernet dem. Der lægges ikke længere
+  // standard-grafer ind; en tom liste er Martins eget valg og bliver stående.
 
   // ── CRM: seed de to standard-pipelines ("Leads" + "Sales") + deres stages,
   // kun hvis der IKKE allerede findes nogen — rører aldrig ved data Martin
