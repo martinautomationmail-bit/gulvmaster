@@ -7278,7 +7278,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.52.1 · 2026-12-31</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.53.0 · 2026-12-31</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -25093,6 +25093,21 @@ async function finMomsIsPaid(year,q){
   if(!finMomsPaidCache)finMomsPaidCache=(await api('/api/finance/moms-payments'))||[];
   return finMomsPaidCache.some(function(p){return +p.year===+year&&+p.quarter===+q;});
 }
+// v3.53.0 — manuelt momsbeløb pr. kvartal (Martin: estimatet glemmer kvartalets udgifter).
+var finMomsManualCache=null;
+async function finMomsManual(year,q){
+  if(!finMomsManualCache)finMomsManualCache=(await api('/api/finance/moms-manual'))||[];
+  var r=finMomsManualCache.filter(function(p){return +p.year===+year&&+p.quarter===+q;})[0];
+  return r?Number(r.amount):null;
+}
+function finParseKr(t){
+  t=String(t==null?'':t).replace(/kr\.?/ig,'').replace(/\s/g,'');
+  if(!t)return null;
+  if(/,\d{1,2}$/.test(t))t=t.replace(/\./g,'').replace(',','.');
+  else t=t.replace(/[.,](?=\d{3}(\D|$))/g,'');
+  var n=Number(t);
+  return isFinite(n)?n:NaN;
+}
 async function renderFinMomsCard(){
   var el=document.getElementById('fin-card-moms');
   if(!el)return;
@@ -25103,11 +25118,14 @@ async function renderFinMomsCard(){
   var KVT=['1. kvartal','2. kvartal','3. kvartal','4. kvartal'];
   var fristHtml=daysLeft>=0?(daysLeft+' dage · '+info.deadline.getDate()+'/'+(info.deadline.getMonth()+1)+'-'+info.deadline.getFullYear()):('Frist overskredet · '+info.deadline.getDate()+'/'+(info.deadline.getMonth()+1)+'-'+info.deadline.getFullYear());
   var isPaid=await finMomsIsPaid(info.year,info.q);
-  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><div style="font-size:15px;font-weight:800;color:var(--bly-ink)">Moms <span class="fin-muted" style="font-weight:600;font-size:11px">(estimat)</span></div>'+
+  var manual=await finMomsManual(info.year,info.q);
+  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><div style="font-size:15px;font-weight:800;color:var(--bly-ink)">Moms <span class="fin-muted" style="font-weight:600;font-size:11px">('+(manual!=null?'manuelt beløb':'estimat')+')</span></div>'+
     '<div class="udg-month-nav" style="padding:3px"><button type="button" id="fin-moms-prev" title="Forrige kvartal" style="width:24px;height:24px;border-radius:50%;border:0;background:transparent;cursor:pointer">‹</button><span style="padding:0 6px;font-weight:700;font-size:11px">'+KVT[info.q]+' '+info.year+'</span><button type="button" id="fin-moms-next" title="Næste kvartal" style="width:24px;height:24px;border-radius:50%;border:0;background:transparent;cursor:pointer">›</button></div>'+
     '</div>'+
     '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px"><div id="fin-moms-amount" style="font-size:26px;font-weight:800;color:'+(isPaid?'var(--bly-dot-paid)':'#DC2626')+'">Udregner…</div>'+
-    (isPaid?'<span class="tag" style="background:#DCFCE7;color:#166534;border-color:#BBF7D0">✓ Betalt</span>':'')+'</div>'+
+    (isPaid?'<span class="tag" style="background:#DCFCE7;color:#166534;border-color:#BBF7D0">✓ Betalt</span>':'')+
+    '<button type="button" id="fin-moms-edit" class="bly-btn outline small" style="margin-left:auto" title="Skriv selv momsbeløbet for kvartalet">✏️ Ret beløb</button></div>'+
+    '<div id="fin-moms-manual-note" class="fin-muted" style="font-size:11.5px;display:none;margin-bottom:6px"></div>'+
     '<div id="fin-moms-empty-note" class="fin-muted" style="font-size:10.5px;display:none;margin-bottom:10px">Ingen fakturaer registreret i programmet for denne periode — tjek om det stemmer, eller om der mangler data.</div>'+
     '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--bly-border-soft);margin-top:10px"><span class="fin-muted" style="font-size:12px">Frist</span><b style="font-size:14px">'+fristHtml+'</b></div>'+
     '<button class="bly-btn'+(isPaid?' outline':'')+' small" id="fin-moms-paid-toggle" type="button" style="width:100%;justify-content:center;margin-top:10px'+(isPaid?'':';background:var(--bly-dot-paid);border-color:var(--bly-dot-paid);color:#fff')+'">'+(isPaid?'↺ Fortryd — ikke betalt alligevel':'✓ Marker '+KVT[info.q]+' '+info.year+' som betalt')+'</button>';
@@ -25118,6 +25136,19 @@ async function renderFinMomsCard(){
   document.getElementById('fin-moms-next').addEventListener('click',function(){
     finMomsQ++;if(finMomsQ>3){finMomsQ=0;finMomsYear++;}
     renderFinMomsCard();
+  });
+  document.getElementById('fin-moms-edit').addEventListener('click',async function(){
+    var v=await gmPrompt('Skriv momsbeløbet for '+KVT[info.q]+' '+info.year+' i kr. Lad feltet stå tomt for at bruge programmets estimat igen.',manual!=null?String(Math.round(manual)):'','Ret momsbeløb');
+    if(v===null||v===undefined||v===false)return;
+    var n=finParseKr(v);
+    if(n!==null&&isNaN(n)){toast('Skriv beløbet som et tal, fx 235000','⚠️');return;}
+    var r=await api('/api/finance/moms-manual',{method:'PUT',body:JSON.stringify({year:info.year,quarter:info.q,amount:n})});
+    if(!r||!r.ok){toast((r&&r.error)||'Kunne ikke gemme beløbet','❌');return;}
+    finMomsManualCache=null;
+    toast(n===null?'Estimatet bruges igen':'Momsbeløb gemt ✓',n===null?'↩️':'✓');
+    renderFinMomsCard();
+    try{var cm2=new Date().toISOString().slice(0,7);var sn2=await api('/api/finance/profit-snapshots')||[];
+      if(sn2.some(function(x){return x.month_key===cm2;})){await api('/api/finance/profit-snapshots/save-now',{method:'POST'});loadProfitSnapshots();}}catch(e){}
   });
   document.getElementById('fin-moms-paid-toggle').addEventListener('click',async function(){
     var btn=this;btn.disabled=true;
@@ -25154,12 +25185,14 @@ async function renderFinMomsCard(){
     if(qMonthKeys.indexOf(inv.createdAt.slice(0,7))===-1)return s;
     return s+(inv.priceWithTax||0);
   },0);
-  amtEl.textContent=krFmt(quarterTotal*0.25);
+  amtEl.textContent=krFmt(manual!=null?manual:quarterTotal*0.25);
+  var manEl=document.getElementById('fin-moms-manual-note');
+  if(manEl&&manual!=null){manEl.style.display='block';manEl.textContent='Dit eget beløb. Programmets estimat uden fradrag for udgifter: '+krFmt(quarterTotal*0.25)+'.';}
   // 0 kr kan sagtens være korrekt (fx hvis der reelt ingen fakturaer er i JobTread for
   // perioden endnu) — men det ser ud som en fejl uden forklaring, så vis en tydelig
   // note i stedet for at lade det stå som et bart "0 kr".
   var noteEl=document.getElementById('fin-moms-empty-note');
-  if(noteEl)noteEl.style.display=quarterTotal===0?'block':'none';
+  if(noteEl)noteEl.style.display=(quarterTotal===0&&manual==null)?'block':'none';
 }
 // RUNDE AL (Martins ønske: "lav en boks der viser udgifterne denne måned ... Så har jeg
 // nemlig alt dette data på forsiden: 1. Oversigt fra måned til måned 2. Bankkonto pt
