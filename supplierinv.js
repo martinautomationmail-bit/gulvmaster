@@ -142,9 +142,13 @@ module.exports = function (app, d) {
   // ── IMAP-synk ──
   function imapClient(acc) {
     const { ImapFlow } = require('imapflow');
-    return new ImapFlow({ host: acc.imap_host, port: acc.imap_port || 993, secure: (acc.imap_port || 993) === 993,
+    const client = new ImapFlow({ host: acc.imap_host, port: acc.imap_port || 993, secure: (acc.imap_port || 993) === 993,
       auth: { user: acc.username || acc.email, pass: dec(acc.password_enc) }, logger: false,
       tls: acc.allow_bad_cert ? { rejectUnauthorized: false } : undefined, socketTimeout: 60000, greetingTimeout: 20000 });
+    // v3.52.1 — uden en lytter vælter en 'error'-hændelse fra mail-forbindelsen (fx afvist login, mens forbindelsen
+    // lukkes) HELE programmet. Fejlen når stadig frem til den, der kalder connect(), og vises som postkassens fejl.
+    client.on('error', (e) => console.warn('IMAP-fejl (leverandørfaktura-postkasse ' + (acc.email || acc.username || '') + '):', e && e.message));
+    return client;
   }
   let syncing = false;
   async function processPdf(meta, idx, buf, fileName, mailText) {
