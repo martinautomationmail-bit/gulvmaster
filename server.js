@@ -25220,6 +25220,14 @@ async function saveMonthlyProfitSnapshot() {
   return snap;
 }
 app.get('/api/finance/profit-snapshots', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  // v3.57.1 (Martin: "hvorfor siger den udestående faktura er +388.895 og udgifter ikke
+  // betalt er 400?") — rækken for den igangværende måned var et gammelt øjebliksbillede
+  // og fulgte ikke med, når fakturaer og udgifter blev betalt. Nu regnes den om, hver
+  // gang listen hentes. Tidligere måneder står fast.
+  try {
+    const curMk = new Date().toISOString().slice(0, 7);
+    if (await pgOne('SELECT 1 FROM profit_snapshots WHERE month_key=$1', [curMk])) await saveMonthlyProfitSnapshot();
+  } catch (e) { console.error('Profit-snapshot kunne ikke opdateres:', e.message); }
   const rows = await pool.query('SELECT * FROM profit_snapshots ORDER BY month_key ASC');
   res.json(rows.rows);
 }));
