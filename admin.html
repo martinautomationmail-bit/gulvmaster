@@ -7352,7 +7352,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.56.0 · 2026-12-31</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.56.1 · 2026-12-31</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -24062,6 +24062,19 @@ async function ftlSaveMonths(j,months,msg){
   }else{
     var splits=Object.keys(months).sort().filter(function(k){return Math.round(months[k])>0;}).map(function(k){return {month_key:k,amount:Math.round(months[k])};});
     if(!splits.length){toast('Sagen skal have et beløb i mindst én måned','⚠');return;}
+    // v3.56.1 (Martin skrev 350.000 på en sag til 104.464, og "intet skete"): fordelingen
+    // kan højst vise det, sagen mangler at fakturere, så et andet samlet beløb blev stille
+    // skåret ned igen. Nu retter det samlede beløb sagens forventede beløb.
+    if(j.kind==='quote'){
+      var newTot=splits.reduce(function(s,x){return s+x.amount;},0);
+      var oldTot=Object.keys(j.months||{}).reduce(function(s,k){return s+(Number(j.months[k])||0);},0);
+      if(Math.abs(newTot-oldTot)>=1){
+        var newVal=Math.round((Number(j.invoiced)||0)+newTot);
+        var ro=await api('/api/finance/job-override/'+encodeURIComponent(j.key),{method:'PUT',body:JSON.stringify({amount:newVal,amountOnly:true})});
+        if(!(ro&&ro.ok)){toast((ro&&ro.error)||'Kunne ikke rette sagens beløb','❌');return;}
+        msg='Sagens beløb er rettet til '+krFmt(newVal*ftlF(j))+(Number(j.quoteTotal)>0?' (tilbuddet lyder på '+krFmt(j.quoteTotal*ftlF(j))+')':'');
+      }
+    }
     r=await api('/api/finance/job-month-split/'+encodeURIComponent(j.key),{method:'PUT',body:JSON.stringify({splits:splits})});
   }
   if(r&&r.ok){toast(msg||'Gemt','✓');ftlLoad();}else toast((r&&r.error)||'Kunne ikke gemme','❌');

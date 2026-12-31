@@ -24114,6 +24114,15 @@ app.put('/api/finance/job-override/:jobId', auth, panelAccess('finance'), asyncR
   const amount = body.amount === '' || body.amount === null || body.amount === undefined ? null : Number(body.amount);
   const excluded = !!body.excluded;
   const note = body.note ? String(body.note).slice(0, 500) : null;
+  // v3.56.1: amountOnly retter kun beløbet og lader "fjernet" og note stå.
+  if (body.amountOnly) {
+    if (amount !== null && !(Number.isFinite(amount) && amount >= 0)) return res.status(400).json({ error: 'Ugyldigt beløb' });
+    await pool.query(`
+      INSERT INTO finance_job_overrides (job_id,amount,excluded,updated_at) VALUES ($1,$2,0,${nowTextSQL()})
+      ON CONFLICT (job_id) DO UPDATE SET amount=$2,updated_at=${nowTextSQL()}
+    `, [req.params.jobId, amount]);
+    return res.json({ ok: true });
+  }
   await pool.query(`
     INSERT INTO finance_job_overrides (job_id,amount,excluded,note,updated_at) VALUES ($1,$2,$3,$4,${nowTextSQL()})
     ON CONFLICT (job_id) DO UPDATE SET amount=$2,excluded=$3,note=$4,updated_at=${nowTextSQL()}
