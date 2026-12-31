@@ -1253,6 +1253,12 @@ input.bly-search-lg{padding:13px 16px 13px 40px;font-size:14px;background-size:1
 #page-finance #fintab-udgifter .udx-mv button{border:1px solid #E3E0D7;background:#fff;border-radius:7px;width:24px;height:22px;font-size:12px;line-height:1;color:#3D4A41;cursor:pointer;padding:0}
 #page-finance #fintab-udgifter .udx-mv button:hover{border-color:#1F7A3A;color:#003509}
 #page-finance #fintab-udgifter .udx-mv button:disabled{opacity:.3;cursor:default}
+#page-finance #fintab-udgifter .udx-mv button.udx-gbtn{width:auto;padding:0 8px;font:600 11.5px 'DM Sans',Inter,sans-serif;margin-left:4px}
+#page-finance #fintab-udgifter .udx-ghd{display:flex;align-items:baseline;justify-content:space-between;margin:0 -22px;padding:16px 22px 8px;background:#FAF9F5;border-top:1px solid #ECEAE2;border-bottom:1px solid #F1EFE8}
+#page-finance #fintab-udgifter .udx-ghd span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#003509}
+#page-finance #fintab-udgifter .udx-ghd small{font-weight:500;letter-spacing:0;text-transform:none;color:#8A9A8E;margin-left:6px;font-size:12px}
+#page-finance #fintab-udgifter .udx-ghd b{font-size:15px;font-variant-numeric:tabular-nums}
+#page-finance #fintab-udgifter .udx-gempty{padding:12px 0;font-size:12.5px;color:#8A9A8E}
 @media(hover:none){#page-finance #fintab-udgifter .udx-mv{opacity:1}}
 #page-finance #fintab-udgifter .udg-exp-row.udg-sel{background:#EEF2FF!important;box-shadow:inset 0 0 0 1.5px var(--bly-accent)}
 #page-finance #fintab-udgifter .udg-exp-row,
@@ -7428,7 +7434,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.57.1 · 2026-12-31</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.58.0 · 2026-12-31</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -27269,9 +27275,31 @@ function renderFinExpenseCardGrid(){
   var pmName=MAANEDE_KORT[+finExpensePrevMonthKey(finExpenseMonth).slice(5,7)-1];
   var total=finExpenseTotal(),max=0;
   finExpenses.forEach(function(c){max=Math.max(max,udxCatSum(c));});
+  // v3.58.0 (Martin: "inddel Containerne ind i Variable og Faste ... som en slags headline")
+  // — boksene står samlet pr. gruppe; rækkefølgen inden for gruppen er den gemte.
+  finExpenses.forEach(function(c,i){c._i=i;});
+  finExpenses.sort(function(a,b){return udxGrpRank(a)-udxGrpRank(b)||a._i-b._i;});
   var cats=finExpenses.filter(function(c){return !finExpenseCatFilter||String(c.id)===String(finExpenseCatFilter);});
+  var showGrp=!finExpenseCatFilter&&!filtering,lastGrp=null,hasNone=finExpenses.some(function(c){return udxGrpRank(c)===2;});
+  function grpHead(g){
+    var L=finExpenses.filter(function(c){return udxGrpRank(c)===g;}),s=L.reduce(function(x,c){return x+udxCatSum(c);},0);
+    return '<div class="udx-ghd"><span>'+UDX_GRP_NAMES[g]+' <small>'+L.length+(L.length===1?' boks':' bokse')+'</small></span><b>'+krFmt(s)+'</b></div>'
+      +(L.length?'':'<div class="udx-gempty">Ingen bokse her endnu. Hold musen over en boks, og tryk på '+(g===0?'"→ Faste"':'"→ Variable"')+'.</div>');
+  }
   var html='<div class="udx-hrow"><span>Boks</span><span>Andel af måneden</span><span>Betalt</span><span>Beløb</span></div>';
-  html+=cats.map(function(cat){
+  if(showGrp&&!finExpenses.length)html+=grpHead(0)+grpHead(1);
+  html+=cats.map(function(cat,ci){
+    var gHtml='';
+    if(showGrp){var g=udxGrpRank(cat);
+      if(g!==lastGrp){for(var gg=(lastGrp==null?0:lastGrp+1);gg<=g;gg++){if(gg===2&&!hasNone)continue;gHtml+=grpHead(gg);}lastGrp=g;}
+    }
+    var gTail='';
+    if(showGrp&&ci===cats.length-1){for(var g2=lastGrp+1;g2<=1;g2++)gTail+=grpHead(g2);}
+    var gNow=udxGrpRank(cat),vi=finExpenses.indexOf(cat);
+    var upOff=vi===0&&gNow===0,dnOff=vi===finExpenses.length-1&&gNow>=1;
+    var mvHtml='<span class="udx-mv"><button type="button" data-udx-mvcat="-1" data-cat="'+cat.id+'" title="Flyt boksen op"'+(upOff?' disabled':'')+'>↑</button><button type="button" data-udx-mvcat="1" data-cat="'+cat.id+'" title="Flyt boksen ned"'+(dnOff?' disabled':'')+'>↓</button>'
+      +(gNow!==0?'<button type="button" class="udx-gbtn" data-udx-setgrp="faste" data-cat="'+cat.id+'" title="Flyt boksen til Faste">→ Faste</button>':'')
+      +(gNow!==1?'<button type="button" class="udx-gbtn" data-udx-setgrp="variable" data-cat="'+cat.id+'" title="Flyt boksen til Variable">→ Variable</button>':'')+'</span>';
     var sum=udxCatSum(cat);
     var paid=cat.items.reduce(function(s,i){return s+(i.paid?(+i.amount||0):0);},0);
     var match=cat.items.filter(function(it){return finExpensePassesFilter({catId:cat.id,name:it.name,amount:+it.amount||0,paid:!!it.paid});});
@@ -27285,11 +27313,11 @@ function renderFinExpenseCardGrid(){
     var prevV=hasPrev?(+prev.byCategory[cat.id]||0):0;
     var deltaHtml=hasPrev&&prev.byCategory[cat.id]===undefined&&sum>0?'<span class="udx-mut">ny</span>':udxDelta(sum,prevV,hasPrev);
     var head='<div class="udx-crow" data-toggle="'+cat.id+'">'+
-      '<span class="udx-cname"><i>'+(isOpen?'▾':'▸')+'</i>'+esc(cat.name)+' <small>· '+nPost+(nPost===1?' post':' poster')+'</small>'+(finExpenseCatFilter||filtering?'':'<span class="udx-mv"><button type="button" data-udx-mvcat="-1" data-cat="'+cat.id+'" title="Flyt boksen op"'+(finExpenses[0]&&finExpenses[0].id===cat.id?' disabled':'')+'>↑</button><button type="button" data-udx-mvcat="1" data-cat="'+cat.id+'" title="Flyt boksen ned"'+(finExpenses.length&&finExpenses[finExpenses.length-1].id===cat.id?' disabled':'')+'>↓</button></span>')+'</span>'+
+      '<span class="udx-cname"><i>'+(isOpen?'▾':'▸')+'</i>'+esc(cat.name)+' <small>· '+nPost+(nPost===1?' post':' poster')+'</small>'+(showGrp?mvHtml:'')+'</span>'+
       '<div class="udx-bar"><b style="width:'+(max?Math.max(sum>0?2:0,Math.round(sum/max*100)):0)+'%"></b></div>'+
       '<span class="udx-mut">'+(sum>0?Math.round(paid/sum*100):0)+' %</span>'+
       '<span class="udx-camt">'+krFmt(sum)+'</span></div>';
-    if(!isOpen)return '<div class="udx-cat" data-catid="'+cat.id+'">'+head+'</div>';
+    if(!isOpen)return gHtml+'<div class="udx-cat" data-catid="'+cat.id+'">'+head+'</div>'+gTail;
     var moveOptionsHtml='<option value="">Flyt…</option><optgroup label="Anden måned">'+[-1,1,2,3,4,5,6].map(function(d){var mk=finExpenseAdjMonthKey(finExpenseMonth,d);return '<option value="m:'+mk+'">📅 '+esc(finExpenseMonthLabel(mk))+'</option>';}).join('')+'</optgroup><optgroup label="Anden boks">'+finExpenses.filter(function(c){return c.id!==cat.id;}).map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('')+'</optgroup>';
     var rowsHtml=items.length?items.map(function(it){
       if(it.kind==='overskrift'){
@@ -27317,22 +27345,37 @@ function renderFinExpenseCardGrid(){
         '</div>';
     }).join(''):'<div class="udx-empty">'+(filtering?'Ingen poster matcher.':'Ingen poster med beløb endnu.')+'</div>';
     var zeroLink=(udxHideZero&&zero.length&&!filtering)?'<button type="button" class="udx-link" data-udx-zero="'+cat.id+'">'+(udxShowZero[cat.id]?'Skjul ':'Vis ')+zero.length+(zero.length===1?' linje':' linjer')+' på 0 kr.</button>':'';
-    return '<div class="udx-cat" data-catid="'+cat.id+'">'+head+
+    return gHtml+'<div class="udx-cat" data-catid="'+cat.id+'">'+head+
       '<div class="udx-body">'+rowsHtml+
       '<div class="udg-quickadd-row"><input type="text" placeholder="+ Ny post i '+esc(cat.name)+'…" data-qa-name="'+cat.id+'"><input type="number" class="amt" placeholder="kr" data-qa-amt="'+cat.id+'"><button data-qa-btn="'+cat.id+'">Tilføj</button></div>'+
       '<div class="udx-foot"><button type="button" class="udx-link" data-udx-addhd="'+cat.id+'">+ Overskrift</button>'+zeroLink+'<span style="flex:1"></span><span>Boksens navn</span><input type="text" class="udg-cat-name" data-catid="'+cat.id+'" value="'+esc(cat.name)+'"><button type="button" class="udx-link danger" data-action="udg-del-cat" data-catid="'+cat.id+'">Slet boks</button></div>'+
-      '</div></div>';
+      '</div></div>'+gTail;
   }).join('');
   if(!finExpenses.length)html+='<div class="udx-empty" style="padding:18px 0">Ingen bokse endnu. Tryk "+ Ny boks" for at starte.</div>';
   el.innerHTML=html;
   // v3.57.0 (Martin: "rykke Container op eller ned") — pile på hver boks.
   el.querySelectorAll('[data-udx-mvcat]').forEach(function(b){b.addEventListener('click',async function(e){
     e.stopPropagation();e.preventDefault();
-    var i=finExpenses.findIndex(function(c){return String(c.id)===String(b.dataset.cat);}),k=i+(+b.dataset.udxMvcat);
-    if(i<0||k<0||k>=finExpenses.length)return;
-    var t=finExpenses[i];finExpenses[i]=finExpenses[k];finExpenses[k]=t;renderFinExpenseCardGrid();
-    var r=await api('/api/finance/expense-categories-reorder',{method:'PUT',body:JSON.stringify({ids:finExpenses.map(function(c){return c.id;})})});
-    if(!(r&&r.ok)){toast((r&&r.error)||'Kunne ikke gemme rækkefølgen','❌');renderFinExpenses();}
+    var dir=+b.dataset.udxMvcat,i=finExpenses.findIndex(function(c){return String(c.id)===String(b.dataset.cat);});
+    if(i<0)return;
+    var c=finExpenses[i],g=udxGrpRank(c),k=i+dir,groups=null;
+    if(k>=0&&k<finExpenses.length&&udxGrpRank(finExpenses[k])===g){finExpenses[i]=finExpenses[k];finExpenses[k]=c;}
+    else{ // i kanten af gruppen: boksen går over i nabogruppen
+      var ng=g+dir;if(ng<0||ng>1)return;
+      c.grp=UDX_GRP_KEYS[ng];groups={};groups[c.id]=c.grp;
+      finExpenses.splice(i,1);
+      var same=finExpenses.filter(function(x){return udxGrpRank(x)===ng;});
+      if(dir>0){var f=same[0];finExpenses.splice(f?finExpenses.indexOf(f):finExpenses.length,0,c);}
+      else{var l=same[same.length-1];finExpenses.splice(l?finExpenses.indexOf(l)+1:0,0,c);}
+    }
+    udxSaveCatOrder(groups);
+  });});
+  el.querySelectorAll('[data-udx-setgrp]').forEach(function(b){b.addEventListener('click',function(e){
+    e.stopPropagation();e.preventDefault();
+    var c=finExpenses.find(function(x){return String(x.id)===String(b.dataset.cat);});if(!c)return;
+    c.grp=b.dataset.udxSetgrp;var groups={};groups[c.id]=c.grp;
+    finExpenses.splice(finExpenses.indexOf(c),1);finExpenses.push(c); // lægges nederst i den nye gruppe
+    udxSaveCatOrder(groups);
   });});
   el.querySelectorAll('[data-toggle]').forEach(function(h){
     h.addEventListener('click',function(){
@@ -27442,6 +27485,14 @@ function renderFinExpenseCardGrid(){
 }
 // v3.56.0: træk en linje eller overskrift i prikkerne og slip den på en anden linje:
 // så lægges den lige over den linje (også i en anden boks).
+var UDX_GRP_KEYS=['faste','variable',''],UDX_GRP_NAMES=['Faste','Variable','Uden gruppe'];
+function udxGrpRank(c){return c&&c.grp==='faste'?0:c&&c.grp==='variable'?1:2;}
+async function udxSaveCatOrder(groups){
+  renderFinExpenseCardGrid();
+  var body={ids:finExpenses.map(function(c){return c.id;})};if(groups)body.groups=groups;
+  var r=await api('/api/finance/expense-categories-reorder',{method:'PUT',body:JSON.stringify(body)});
+  if(!(r&&r.ok)){toast((r&&r.error)||'Kunne ikke gemme rækkefølgen','❌');renderFinExpenses();}
+}
 function udxBindDrag(el,node,id){
   var grip=node.querySelector('.udx-grip');
   grip.addEventListener('dragstart',function(e){
