@@ -344,6 +344,7 @@ async function initSchema() {
     -- v3.56.0: rækkefølge i boksen (træk og slip) — kind='overskrift' er en overskrift-linje uden beløb.
     ALTER TABLE finance_expenses ADD COLUMN IF NOT EXISTS sort_order INTEGER;
     ALTER TABLE finance_expense_categories ADD COLUMN IF NOT EXISTS grp TEXT;
+    ALTER TABLE finance_expense_categories ADD COLUMN IF NOT EXISTS no_vat INTEGER DEFAULT 0;
     -- Alt der blev oprettet før månedsopdeling fandtes, mærkes med indeværende måned,
     -- så det ikke bare forsvinder fra visningen.
     UPDATE finance_expenses SET month_key=TO_CHAR(CURRENT_DATE,'YYYY-MM') WHERE month_key IS NULL;
@@ -24832,7 +24833,8 @@ app.get('/api/finance/expenses-by-month', auth, panelAccess('finance'), asyncRou
   const re = /^\d{4}-\d{2}$/;
   const from = String(req.query.from || ''), to = String(req.query.to || '');
   if (!re.test(from) || !re.test(to) || to < from) return res.status(400).json({ error: 'Ugyldig periode' });
-  const r = await pool.query("SELECT month_key, COALESCE(SUM(amount),0)::float AS total FROM finance_expenses WHERE month_key<=$1 AND COALESCE(kind,'')<>'overskrift' GROUP BY month_key ORDER BY month_key", [to]);
+  // v3.59.0 — vat_base = den del af udgifterne, der ligger i bokse med momsfradrag.
+  const r = await pool.query("SELECT e.month_key, COALESCE(SUM(e.amount),0)::float AS total, COALESCE(SUM(e.amount) FILTER (WHERE COALESCE(c.no_vat,0)=0),0)::float AS vat_base FROM finance_expenses e LEFT JOIN finance_expense_categories c ON c.id=e.category_id WHERE e.month_key<=$1 AND COALESCE(e.kind,'')<>'overskrift' GROUP BY e.month_key ORDER BY e.month_key", [to]);
   const have = r.rows;
   const months = {};
   let y = +from.slice(0, 4), m = +from.slice(5, 7);
@@ -24840,10 +24842,10 @@ app.get('/api/finance/expenses-by-month', auth, panelAccess('finance'), asyncRou
     const mk = y + '-' + String(m).padStart(2, '0');
     if (mk > to) break;
     const exact = have.find(x => x.month_key === mk);
-    if (exact) months[mk] = { total: exact.total, estimated: false };
+    if (exact) months[mk] = { total: exact.total, vatBase: exact.vat_base, estimated: false };
     else {
       const prev = have.filter(x => x.month_key < mk).pop();
-      months[mk] = prev ? { total: prev.total, estimated: true, from: prev.month_key } : { total: 0, estimated: true, from: null };
+      months[mk] = prev ? { total: prev.total, vatBase: prev.vat_base, estimated: true, from: prev.month_key } : { total: 0, vatBase: 0, estimated: true, from: null };
     }
     m++; if (m > 12) { m = 1; y++; }
   }
@@ -24873,6 +24875,12 @@ app.post('/api/finance/expenses/category', auth, panelAccess('finance'), asyncRo
   const maxOrder = await pgOne('SELECT COALESCE(MAX(sort_order),0)::int AS m FROM finance_expense_categories');
   const r = await pool.query('INSERT INTO finance_expense_categories (name, sort_order) VALUES ($1,$2) RETURNING id', [String(body.name).slice(0, 200), (maxOrder ? maxOrder.m : 0) + 1]);
   res.json({ ok: true, id: r.rows[0].id });
+}));
+// v3.59.0 — om boksens udgifter har momsfradrag (Løn og forsikringer har ikke).
+app.put('/api/finance/expense-categories/:id/vat', auth, panelAccess('finance'), asyncRoute(async (req, res) => {
+  const r = await pool.query('UPDATE finance_expense_categories SET no_vat=$1 WHERE id=$2', [(req.body || {}).no_vat ? 1 : 0, req.params.id]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Boksen findes ikke' });
+  res.json({ ok: true });
 }));
 // v3.57.0 — boksenes rækkefølge på Udgifter (gælder alle måneder).
 app.put('/api/finance/expense-categories-reorder', auth, panelAccess('finance'), asyncRoute(async (req, res) => {

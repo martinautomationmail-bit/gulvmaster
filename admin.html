@@ -1258,6 +1258,8 @@ input.bly-search-lg{padding:13px 16px 13px 40px;font-size:14px;background-size:1
 #page-finance #fintab-udgifter .udx-ghd span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#003509}
 #page-finance #fintab-udgifter .udx-ghd small{font-weight:500;letter-spacing:0;text-transform:none;color:#8A9A8E;margin-left:6px;font-size:12px}
 #page-finance #fintab-udgifter .udx-ghd b{font-size:15px;font-variant-numeric:tabular-nums}
+#page-finance #fintab-udgifter .udx-vat{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#5E6E62;cursor:pointer;margin-left:12px}
+#page-finance #fintab-udgifter .udx-vat input{accent-color:#003509;width:15px;height:15px}
 #page-finance #fintab-udgifter .udx-gempty{padding:12px 0;font-size:12.5px;color:#8A9A8E}
 @media(hover:none){#page-finance #fintab-udgifter .udx-mv{opacity:1}}
 #page-finance #fintab-udgifter .udg-exp-row.udg-sel{background:#EEF2FF!important;box-shadow:inset 0 0 0 1.5px var(--bly-accent)}
@@ -5956,6 +5958,8 @@ input[type="date"].tld-input,input[type="time"].tld-input{cursor:pointer}
 #fintab-tidslinje .ftx-frow.t>div{font-size:13.5px}
 #fintab-tidslinje .ftx-frow.e>div{color:#5E6E62}
 #fintab-tidslinje .ftx-frow.d>div{font-weight:700;font-size:13.5px}
+#fintab-tidslinje .ftx-frow.m{border-top:1px solid #ECEAE2;margin-top:6px;padding-top:9px}
+#fintab-tidslinje .ftx-frow.m>div{color:#3D4A41}
 #fintab-tidslinje .ftx-frow .up{color:#0E7A3B}#fintab-tidslinje .ftx-frow .dn{color:#B42318}#fintab-tidslinje .ftx-frow .na{color:#B9B4A6;font-weight:500}
 #fintab-tidslinje .ftx-frow small{display:block;font-size:10.5px;font-weight:500;color:#8A9A8E}
 #fintab-tidslinje .ftx-lg{display:inline-block;width:22px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-2px;font-style:normal;font-size:11px;line-height:12px;text-align:center}
@@ -7434,7 +7438,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.58.0 · 2026-12-31</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.59.0 · 2026-12-31</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -8815,7 +8819,7 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
       <button type="button" id="ftl-add-extra" class="ftx-btn primary">+ Ekstra indtægt</button>
     </div>
     <div class="ftx-sub">Viser det, der mangler at blive faktureret. Klik i et felt og skriv beløbet. Tab går til næste måned, Enter gemmer, Esc fortryder. Højreklik på en sag for flere valg.</div>
-    <div class="ftl-kpis" id="ftl-kpis"></div>
+    <div class="ftl-kpis" id="ftl-kpis" style="display:none"></div>
     <div class="ftl-tools"><div class="ftl-filters" id="ftl-filters"></div>
       <div class="ftl-opts"><span id="ftl-warn"></span><label class="ftl-tog"><input type="checkbox" id="ftl-open-only"><span>Kun sager der ikke er færdigfaktureret</span></label></div></div>
     <div class="ftl-card"><div id="ftl-grid" class="ftl-grid"></div></div>
@@ -23951,20 +23955,15 @@ function ftlRender(){
   var w=document.getElementById('ftl-warn');
   if(w)w.innerHTML=nSingle?'<button type="button" class="ftx-warn'+(ftlOnlySingle?' on':'')+'" id="ftl-warn-btn" title="Vis kun sager uden tidsplan. De står med hele beløbet i én måned.">⚠ '+nSingle+' sag'+(nSingle===1?'':'er')+' uden tidsplan</button>':'';
   // Totaler tæller alle sager i det valgte fag (også dem filteret skjuler), så tallet matcher Oversigt.
-  var tot={};M.forEach(function(mk){tot[mk]=0;});
-  d.jobs.filter(function(j){return !ftlFag||j.fag===ftlFag;}).forEach(function(j){var f=ftlF(j);Object.keys(j.months).forEach(function(mk){if(tot[mk]!==undefined)tot[mk]+=j.months[mk]*f;});});
+  var tot={},totInc={};M.forEach(function(mk){tot[mk]=0;totInc[mk]=0;});
+  d.jobs.filter(function(j){return !ftlFag||j.fag===ftlFag;}).forEach(function(j){var f=ftlF(j);Object.keys(j.months).forEach(function(mk){if(tot[mk]!==undefined){tot[mk]+=j.months[mk]*f;totInc[mk]+=j.months[mk];}});});
   var exp={};M.forEach(function(mk){exp[mk]=ftlExp&&ftlExp[mk]?ftlExp[mk]:null;});
   var hasExp=!!ftlExp&&!ftlFag;
   var nextMk=M[M.indexOf(cur)+1];
   var periodTot=M.reduce(function(s,mk){return s+tot[mk];},0);
   var holes=hasExp?M.filter(function(mk){return mk>cur&&exp[mk]&&tot[mk]<exp[mk].total;}):[];
-  function kpi(l,v,sub,cls){return '<div class="ftl-kpi'+(cls?' '+cls:'')+'"><small>'+l+'</small><b>'+v+'</b><span>'+sub+'</span></div>';}
-  function vs(mk){if(!hasExp||!exp[mk]||mk<=cur)return '';var df=tot[mk]-exp[mk].total;return ' · <span class="'+(df>=0?'up':'dn')+'">'+(df>=0?'+':'−')+ftlN(Math.abs(df))+' mod udgifterne</span>';}
-  document.getElementById('ftl-kpis').innerHTML=
-    (tot[cur]!==undefined?kpi('Denne måned',krFmt(tot[cur]),ftlMonLabel(cur,true).toLowerCase()+' · mangler at blive faktureret','main'):'')
-    +(nextMk&&tot[nextMk]!==undefined?kpi('Næste måned',krFmt(tot[nextMk]),ftlMonLabel(nextMk,true).toLowerCase()+vs(nextMk)):'')
-    +kpi('Hele perioden',krFmt(periodTot),M.length+' måneder · '+jobs.length+' sag'+(jobs.length===1?'':'er')+' · '+(ftlEx?'ekskl.':'inkl.')+' moms')
-    +(hasExp?kpi('Hul i planen',holes.length?holes.length+' måned'+(holes.length===1?'':'er'):'Ingen',holes.length?'<span class="dn">under udgifterne: '+holes.map(function(mk){return ftlMonLabel(mk);}).join(', ')+'</span>':'<span class="up">alle kommende måneder dækker udgifterne</span>'):'');
+  // v3.59.0 (Martin: "De giver ingen brugbar data") — de fire nøgletalsbokse er fjernet.
+  document.getElementById('ftl-kpis').innerHTML='';
   var cols='minmax(250px,1.7fr) repeat('+M.length+',minmax(84px,1fr)) minmax(104px,.9fr)';
   var h='<div class="ftl-row ftl-hrow" style="grid-template-columns:'+cols+'"><div class="ftl-name">Sag</div>'+M.map(function(mk){return '<div class="ftl-mh'+(mk===cur?' now':'')+'">'+ftlMonLabel(mk)+(mk===cur?' · nu':'')+'</div>';}).join('')+'<div>Sagen i alt</div></div>';
   if(!jobs.length)h+='<div class="ftl-empty">Ingen sager i perioden</div>';
@@ -24006,6 +24005,13 @@ function ftlRender(){
     h+='<div class="ftx-frow d" style="'+fc+'"><div>Over eller under</div>'+M.map(function(mk){var e=exp[mk];
       if(!e||mk<=cur)return '<div class="na" title="'+(mk<=cur?'Regnes ikke ud for denne måned, fordi det, der allerede er faktureret, ikke står på Tidslinjen':'')+'">–</div>';
       var df=tot[mk]-e.total;dt+=df;dn++;return '<div class="'+(df>=0?'up':'dn')+'">'+(df>=0?'+':'−')+ftlN(Math.abs(df))+'</div>';}).join('')+'<div class="'+(dn?(dt>=0?'up':'dn'):'na')+'">'+(dn?(dt>=0?'+':'−')+ftlN(Math.abs(dt)):'–')+'</div></div>';
+    // v3.59.0 (Martin: "en linje for forventet moms ... fjerner fra de udgifter der er moms
+    // berettiget") — salgsmoms af den forventede omsætning minus købsmoms af udgifterne i
+    // bokse med momsfradrag. Begge dele regnes som 20 % af beløbet inkl. moms.
+    var mt=0;
+    h+='<div class="ftx-frow m" style="'+fc+'"><div>Forventet moms <small style="display:inline;font-size:11.5px">salgsmoms minus købsmoms</small></div>'+M.map(function(mk){var e=exp[mk];
+      var sale=totInc[mk]*0.2,buy=e?(Number(e.vatBase)||0)*0.2:0,net=sale-buy;mt+=net;
+      return '<div title="Salgsmoms '+ftlN(sale)+' kr minus købsmoms '+ftlN(buy)+' kr'+(e&&e.estimated?' (udgifter fra sidste kendte måned)':'')+'">'+(net<0?'−':'')+ftlN(Math.abs(net))+'</div>';}).join('')+'<div>'+(mt<0?'−':'')+ftlN(Math.abs(mt))+'</div></div>';
     if(ftlEx)h+='<div style="font-size:11.5px;color:#8A9A8E;padding-top:6px">Omsætningen vises ekskl. moms. Udgifterne vises, som de er tastet på Udgifter-siden.</div>';
   }
   // Behold markøren (og det, der er ved at blive tastet) hen over en gentegning.
@@ -27313,7 +27319,7 @@ function renderFinExpenseCardGrid(){
     var prevV=hasPrev?(+prev.byCategory[cat.id]||0):0;
     var deltaHtml=hasPrev&&prev.byCategory[cat.id]===undefined&&sum>0?'<span class="udx-mut">ny</span>':udxDelta(sum,prevV,hasPrev);
     var head='<div class="udx-crow" data-toggle="'+cat.id+'">'+
-      '<span class="udx-cname"><i>'+(isOpen?'▾':'▸')+'</i>'+esc(cat.name)+' <small>· '+nPost+(nPost===1?' post':' poster')+'</small>'+(showGrp?mvHtml:'')+'</span>'+
+      '<span class="udx-cname"><i>'+(isOpen?'▾':'▸')+'</i>'+esc(cat.name)+' <small>· '+nPost+(nPost===1?' post':' poster')+(+cat.no_vat?' · uden moms':'')+'</small>'+(showGrp?mvHtml:'')+'</span>'+
       '<div class="udx-bar"><b style="width:'+(max?Math.max(sum>0?2:0,Math.round(sum/max*100)):0)+'%"></b></div>'+
       '<span class="udx-mut">'+(sum>0?Math.round(paid/sum*100):0)+' %</span>'+
       '<span class="udx-camt">'+krFmt(sum)+'</span></div>';
@@ -27348,7 +27354,7 @@ function renderFinExpenseCardGrid(){
     return gHtml+'<div class="udx-cat" data-catid="'+cat.id+'">'+head+
       '<div class="udx-body">'+rowsHtml+
       '<div class="udg-quickadd-row"><input type="text" placeholder="+ Ny post i '+esc(cat.name)+'…" data-qa-name="'+cat.id+'"><input type="number" class="amt" placeholder="kr" data-qa-amt="'+cat.id+'"><button data-qa-btn="'+cat.id+'">Tilføj</button></div>'+
-      '<div class="udx-foot"><button type="button" class="udx-link" data-udx-addhd="'+cat.id+'">+ Overskrift</button>'+zeroLink+'<span style="flex:1"></span><span>Boksens navn</span><input type="text" class="udg-cat-name" data-catid="'+cat.id+'" value="'+esc(cat.name)+'"><button type="button" class="udx-link danger" data-action="udg-del-cat" data-catid="'+cat.id+'">Slet boks</button></div>'+
+      '<div class="udx-foot"><button type="button" class="udx-link" data-udx-addhd="'+cat.id+'">+ Overskrift</button>'+zeroLink+'<label class="udx-vat" title="Sæt hak, hvis udgifterne i boksen ikke har momsfradrag, fx løn og forsikringer. Bruges til rækken Forventet moms på Tidslinjen."><input type="checkbox" data-udx-novat="'+cat.id+'"'+(+cat.no_vat?' checked':'')+'> Uden moms</label><span style="flex:1"></span><span>Boksens navn</span><input type="text" class="udg-cat-name" data-catid="'+cat.id+'" value="'+esc(cat.name)+'"><button type="button" class="udx-link danger" data-action="udg-del-cat" data-catid="'+cat.id+'">Slet boks</button></div>'+
       '</div></div>'+gTail;
   }).join('');
   if(!finExpenses.length)html+='<div class="udx-empty" style="padding:18px 0">Ingen bokse endnu. Tryk "+ Ny boks" for at starte.</div>';
@@ -27369,6 +27375,12 @@ function renderFinExpenseCardGrid(){
       else{var l=same[same.length-1];finExpenses.splice(l?finExpenses.indexOf(l)+1:0,0,c);}
     }
     udxSaveCatOrder(groups);
+  });});
+  el.querySelectorAll('[data-udx-novat]').forEach(function(cb){cb.addEventListener('change',async function(){
+    var c=finExpenses.find(function(x){return String(x.id)===String(cb.dataset.udxNovat);});if(!c)return;
+    var v=cb.checked?1:0;
+    var r=await api('/api/finance/expense-categories/'+c.id+'/vat',{method:'PUT',body:JSON.stringify({no_vat:!!v})});
+    if(r&&r.ok){c.no_vat=v;renderFinExpenseCardGrid();toast(v?c.name+' regnes uden moms':c.name+' regnes med moms','✓');}else{cb.checked=!cb.checked;toast((r&&r.error)||'Kunne ikke gemme','❌');}
   });});
   el.querySelectorAll('[data-udx-setgrp]').forEach(function(b){b.addEventListener('click',function(e){
     e.stopPropagation();e.preventDefault();
