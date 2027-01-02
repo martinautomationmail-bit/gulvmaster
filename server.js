@@ -32274,6 +32274,9 @@ app.get('/pm-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.t
 app.get('/team/:f', (req, res) => { const f = String(req.params.f); if (!/^[a-z]+\.jpg$/.test(f)) return res.status(404).end(); res.set('Cache-Control', 'public, max-age=86400'); res.sendFile(path.join(__dirname, 'team', f), (e) => { if (e && !res.headersSent) res.status(404).end(); }); });
 app.get('/pm-emp.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'pm-emp.js')); });
 app.get('/navb-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'navb-ui.js')); });
+// v3.61.0 — Videnscenter: værktøjsregister og produktviden (kbx.js / kbx-ui.js)
+const kbx = require('./kbx')(app, { pool, pgOne, auth, panelAccess, asyncRoute });
+app.get('/kbx-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'kbx-ui.js')); });
 app.get('/refimages-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'refimages-ui.js')); });
 app.get('/mailbox-ui.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/javascript').sendFile(path.join(__dirname, 'mailbox-ui.js')); });
 // ── Noter som hurtig mobil-app (/noter) ── se kommentaren i noter.html
@@ -33280,6 +33283,7 @@ async function start() {
   await notes.initSchema();
   notes.startJobs(cron);
   await refimages.initSchema();
+  await kbx.initSchema();
   await mailbox.initSchema();
   await supinv.initSchema();
   await marketing.initSchema();

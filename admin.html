@@ -7192,6 +7192,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="/mailbox-ui.js?v=1" defer></script>
 <script src="/refimages-ui.js?v=1" defer></script>
+<script src="/kbx-ui.js?v=1" defer></script>
 <script src="/navb-ui.js?v=9" defer></script>
 <script src="/supinv-ui.js?v=2" defer></script>
 <script src="/marketing-ui.js?v=17" defer></script>
@@ -7392,6 +7393,9 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
              #page-kb-notes. -->
         <a class="navdrop-item" href="#kb-notes" data-page="kb-notes">📝 Noter</a>
         <a class="navdrop-item" href="#kb-images" data-page="kb-images">🖼️ Referencebilleder</a>
+        <!-- v3.61.0 — Værktøjsregister og Produktviden (kbx-ui.js) -->
+        <a class="navdrop-item" href="#kb-products" data-page="kb-products">🪵 Produktviden</a>
+        <a class="navdrop-item" href="#kb-tools" data-page="kb-tools">🧰 Værktøjsregister</a>
       </div>
     </div>
   </nav>
@@ -7438,7 +7442,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.60.0 · 2027-01-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.61.0 · 2027-01-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -12495,6 +12499,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
 <section class="page" id="page-kb-notes"></section>
 <!-- v3.1.0 — Videnscenter › Referencebilleder (refimages-ui.js) -->
 <section class="page" id="page-kb-images"></section>
+<section class="page" id="page-kb-products"></section>
+<section class="page" id="page-kb-tools"></section>
 <!-- v3.4.0 — Tilbud & Faktura › Leverandørfakturaer (supinv-ui.js) -->
 <section class="page" id="page-supinv"></section>
 <!-- v3.34.0 — Marketing (marketing-ui.js) -->
@@ -14307,7 +14313,7 @@ function meHasSettingsPage(){return meHasPanelPage('notif-settings')||meHasPanel
 // sin egen fane (se applyTlTabsVisibility/applyTplTabsVisibility).
 function meHasTasklistPage(){return meHasPanelPage('tasklist')||meHasPanelPage('completed');}
 function meHasTemplatesPage(){return meHasPanelPage('templates')||meHasPanelPage('email-templates');}
-function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='mail-inbox')k='mail';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes'||k==='kb-images')k='knowledge';if(k==='testplan')k='plan';if(k==='supinv')k='finance';if(k&&k.indexOf('mkt')===0)k='marketing';if(k==='rework')k='plan';return k;}
+function panelItemKey(el){var k=el.dataset.page;if(k==='crmp')k=el.dataset.crmpPipelineType==='lead'?'crmp_leads':'crmp_sales';if(k==='crmp-tasks')k='crmp_tasks';if(k==='mail-inbox')k='mail';if(k==='kb-lists'||k==='kb-docs'||k==='kb-notes'||k==='kb-images'||k==='kb-products'||k==='kb-tools')k='knowledge';if(k==='testplan')k='plan';if(k==='supinv')k='finance';if(k&&k.indexOf('mkt')===0)k='marketing';if(k==='rework')k='plan';return k;}
 // Skjuler/viser hver enkelt sidebar-genvej efter den indloggede brugers samlede
 // panel_pages (rolle + evt. is_finance_admin-bundt + personlige undtagelser,
 // beregnet server-side i /api/auth/me). role==='admin' ser som altid alt.
@@ -30243,7 +30249,7 @@ if(window.ResizeObserver){
 // ('qz-invoices','qz-pending-invoicing','qz-products','qz-templates',
 // 'qz-timetrack') er nu ÆGTE selvstændige sider i stedet for interne faner
 // under 'quotes' — se HEADER_COMMENT-noten ved #page-quotes i HTML'en.
-var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','supinv','rework','mail','mkt','mkt-tragt','mkt-kamp','mkt-rapport','mkt-setup','pmboard'];
+var VALID_PAGES=['mail-inbox','dashboard','plan','capacity','timeline','availability','tasklist','requests','people','library','logs','templates','notif-settings','finance','quotes','qz-invoices','qz-pending-invoicing','qz-products','qz-templates','qz-timetrack','customers','customer-detail','projects','project-detail','crmp','crmp-detail','crmp-tasks','kundebesog','testplan','search-results','kb-lists','kb-docs','kb-notes','kb-images','kb-products','kb-tools','supinv','rework','mail','mkt','mkt-tragt','mkt-kamp','mkt-rapport','mkt-setup','pmboard'];
 // RUNDE P — de 6 sider Tilbud & Faktura-gruppen nu består af, brugt af
 // switchPage() nedenfor til at dispatche til initQuotesModule() m.fl. for alle
 // seks uden en lang if-kæde.
@@ -30447,6 +30453,7 @@ function switchPage(page,skipHash){
   if(page==='rework'){location.hash='#kundebesog';return;} // v3.9.0 — Fejl & mangler bor nu på Besøg-siden
   if(page==='mkt'||page==='mkt-tragt'||page==='mkt-kamp'||page==='mkt-rapport'||page==='mkt-setup'){if(guardPage('marketing','Marketing'))return;var mkRoot=document.getElementById('page-'+page),mkGo=function(){if(window.MKT)window.MKT.open(mkRoot,page);else setTimeout(mkGo,150);};mkGo();}
   if(page==='supinv'){if(guardPage('finance','Økonomi'))return;var siRoot=document.getElementById('page-supinv'),siGo=function(){if(window.SUPINV)window.SUPINV.open(siRoot);else setTimeout(siGo,150);};siGo();}
+  if(page==='kb-products'||page==='kb-tools'){if(guardPage('knowledge','Videnscenter'))return;var kxRoot=document.getElementById('page-'+page),kxGo=function(){if(window.KBX)window.KBX.open(kxRoot,page);else setTimeout(kxGo,150);};kxGo();}
   if(page==='kb-images'){if(guardPage('knowledge','Videnscenter'))return;var riRoot=document.getElementById('page-kb-images'),riGo=function(){if(window.REFIMG)window.REFIMG.open(riRoot);else setTimeout(riGo,150);};riGo();}
   // RUNDE CU — "Mails"-siden.
   if(page==='mail'){if(guardPage('mail','Mails'))return;mailInit();}
