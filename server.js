@@ -2988,6 +2988,8 @@ async function initSchema() {
     -- stadig kun kigger på den), og den nye flertals-liste her er den fulde
     -- sandhed fremover.
     ALTER TABLE project_materials ADD COLUMN IF NOT EXISTS receipt_photo_urls JSONB NOT NULL DEFAULT '[]';
+    -- v3.60.0 — medarbejderen vælger ved upload: 'faktura' eller 'kreditnota'.
+    ALTER TABLE project_materials ADD COLUMN IF NOT EXISTS doc_type TEXT NOT NULL DEFAULT 'faktura';
 
     -- ── KS-DAGBOG (RUNDE EB, Martin: "Yderliger vil jeg gerne have dig til at
     -- forbedre projekter også Her skal der under kvalitetskontrol laves en
@@ -20693,15 +20695,32 @@ app.post('/api/projects/:id/materials', auth, asyncRoute(async (req, res) => {
   if (!photoUrls.length) return res.status(400).json({ error: 'Upload et billede af regningen/fakturaen' });
   if (!price || price <= 0) return res.status(400).json({ error: 'Angiv prisen' });
   if (!store) return res.status(400).json({ error: 'Angiv hvilken butik/leverandør' });
+  const docType = b.doc_type === 'kreditnota' ? 'kreditnota' : 'faktura';
   const r = await pool.query(`
-    INSERT INTO project_materials (project_id,user_id,price,store,note,receipt_photo_url,receipt_photo_urls)
-    VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id
-  `, [req.params.id, req.user.id, price, store, b.note || null, photoUrls[0], JSON.stringify(photoUrls)]);
+    INSERT INTO project_materials (project_id,user_id,price,store,note,receipt_photo_url,receipt_photo_urls,doc_type)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
+  `, [req.params.id, req.user.id, price, store, b.note || null, photoUrls[0], JSON.stringify(photoUrls), docType]);
+  // v3.60.0 (Martin: "kreditnota ... så jeg kan følge op om vi får vores penge
+  // retur") — en kreditnota fra en medarbejder lægges også i Leverandørfakturaer
+  // som "Venter" med sagen foreslået, så den godkendes som alle andre og kan
+  // følges under Kreditnotaer. Prisen regnes som inkl. moms.
+  if (docType === 'kreditnota') {
+    try {
+      const un = ((await pgOne('SELECT name FROM users WHERE id=$1', [req.user.id])) || {}).name || 'medarbejder';
+      await pool.query(`INSERT INTO supplier_invoices (message_id, part_index, from_name, subject, received_at, doc_type, supplier, invoice_date, amount_ex, amount_incl, kind, description,
+          match_project_id, match_reason, match_level, status, source_material_id, photo_url, uploaded_by)
+        VALUES ($1,0,$2,$3,now(),'kreditnota',$4,to_char(now() AT TIME ZONE 'Europe/Copenhagen','YYYY-MM-DD'),$5,$6,'material',$7,$8,$9,3,'pending',$10,$11,$12)`,
+        ['material-' + r.rows[0].id, un, 'Kreditnota uploadet i appen', store.slice(0, 200), -Math.round(price / 1.25 * 100) / 100, -price,
+          String(b.note || 'Kreditnota fra ' + store).slice(0, 300), Number(req.params.id), 'Uploadet på sagen af ' + un, r.rows[0].id, photoUrls[0], req.user.id]);
+    } catch (e) { console.error('kreditnota -> leverandørfakturaer fejlede:', e.message); }
+  }
   res.json({ ok: true, id: r.rows[0].id });
 }));
 
 app.delete('/api/projects/:id/materials/:materialId', auth, panelAccess('projects'), asyncRoute(async (req, res) => {
   await pool.query('DELETE FROM project_materials WHERE id=$1 AND project_id=$2', [req.params.materialId, req.params.id]);
+  // v3.60.0 — en kreditnota, der ikke er behandlet endnu, forsvinder også fra Leverandørfakturaer.
+  await pool.query("DELETE FROM supplier_invoices WHERE source_material_id=$1 AND status='pending'", [req.params.materialId]).catch(() => {});
   res.json({ ok: true });
 }));
 

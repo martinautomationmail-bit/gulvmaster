@@ -51,6 +51,12 @@ module.exports = function (app, d) {
         UNIQUE (message_id, part_index)
       );
       CREATE INDEX IF NOT EXISTS supplier_invoices_status_idx ON supplier_invoices(status);
+      -- v3.60.0 — kreditnotaer: er pengene kommet retur, og hvem uploadede den.
+      ALTER TABLE supplier_invoices ADD COLUMN IF NOT EXISTS refund_received_at TIMESTAMPTZ;
+      ALTER TABLE supplier_invoices ADD COLUMN IF NOT EXISTS refund_received_by INTEGER;
+      ALTER TABLE supplier_invoices ADD COLUMN IF NOT EXISTS source_material_id INTEGER;
+      ALTER TABLE supplier_invoices ADD COLUMN IF NOT EXISTS photo_url TEXT;
+      ALTER TABLE supplier_invoices ADD COLUMN IF NOT EXISTS uploaded_by INTEGER;
     `);
   }
   async function getCats() {
@@ -160,6 +166,8 @@ module.exports = function (app, d) {
     let ex = num(x.amount_ex_vat), incl = num(x.amount_incl_vat);
     if (ex == null && incl != null) ex = num(incl / 1.25);
     const docType = x.doc_type || (aiErr ? null : 'andet');
+    // v3.60.0 — en kreditnota er penge retur, så den gemmes som minus.
+    if (docType === 'kreditnota') { if (ex != null) ex = -Math.abs(ex); if (incl != null) incl = -Math.abs(incl); }
     let status = 'pending', note = null;
     if (docType && !['faktura', 'kreditnota'].includes(docType)) { status = 'ignored'; note = 'Ikke en faktura (' + docType + ')'; }
     if (status === 'pending' && x.invoice_number && x.supplier) {
@@ -354,16 +362,48 @@ module.exports = function (app, d) {
   }));
   app.get('/api/supinv', auth, access, asyncRoute(async (req, res) => {
     const st = ['pending', 'approved', 'drift', 'ignored'].includes(req.query.status) ? req.query.status : 'pending';
+    // v3.60.0 — filter på type (faktura/kreditnota), dato og leverandør.
+    const type = ['faktura', 'kreditnota'].includes(req.query.type) ? req.query.type : '';
+    const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+    const DATE = "COALESCE(NULLIF(si.invoice_date,''), to_char(si.received_at AT TIME ZONE 'Europe/Copenhagen','YYYY-MM-DD'))";
+    const vals = [], wh = [];
+    if (type === 'kreditnota') wh.push("si.doc_type='kreditnota' AND si.status<>'ignored'");
+    else { vals.push(st); wh.push('si.status=$' + vals.length); if (type === 'faktura') wh.push("COALESCE(si.doc_type,'')<>'kreditnota'"); }
+    if (isDate(req.query.from)) { vals.push(req.query.from); wh.push(DATE + '>=$' + vals.length); }
+    if (isDate(req.query.to)) { vals.push(req.query.to); wh.push(DATE + '<=$' + vals.length); }
+    const sup = clip(req.query.supplier, 200).trim();
+    if (sup) { vals.push(sup.toLowerCase()); wh.push('lower(si.supplier)=$' + vals.length); }
+    const order = type === 'kreditnota' ? '(si.refund_received_at IS NOT NULL), ' + DATE + ' DESC' : st === 'pending' ? 'si.match_level DESC NULLS LAST, si.received_at DESC' : 'si.decided_at DESC NULLS LAST, si.received_at DESC';
     const r = await pool.query(`SELECT si.*, mp.job_number AS match_job_number, mp.name AS match_project_name, mp.customer_address AS match_address,
-        pp.job_number AS project_job_number, pp.name AS project_name, u.name AS decided_by_name
+        pp.job_number AS project_job_number, pp.name AS project_name, u.name AS decided_by_name, uu.name AS uploaded_by_name, ru.name AS refund_by_name
       FROM supplier_invoices si
       LEFT JOIN projects mp ON mp.id = si.match_project_id
       LEFT JOIN projects pp ON pp.id = si.project_id
       LEFT JOIN users u ON u.id = si.decided_by
-      WHERE si.status=$1 ORDER BY ${st === 'pending' ? 'si.match_level DESC NULLS LAST, si.received_at DESC' : 'si.decided_at DESC NULLS LAST, si.received_at DESC'} LIMIT 300`, [st]);
+      LEFT JOIN users uu ON uu.id = si.uploaded_by
+      LEFT JOIN users ru ON ru.id = si.refund_received_by
+      WHERE ${wh.join(' AND ')} ORDER BY ${order} LIMIT 300`, vals);
     const counts = (await pool.query(`SELECT status, COUNT(*)::int n FROM supplier_invoices GROUP BY status`)).rows.reduce((o, x) => { o[x.status] = x.n; return o; }, {});
+    const creditCount = (await pgOne(`SELECT COUNT(*)::int n FROM supplier_invoices WHERE doc_type='kreditnota' AND status<>'ignored' AND refund_received_at IS NULL`)).n;
+    const suppliers = (await pool.query(`SELECT supplier FROM supplier_invoices WHERE supplier IS NOT NULL AND supplier<>'' AND status<>'ignored' GROUP BY supplier ORDER BY COUNT(*) DESC, supplier LIMIT 80`)).rows.map(x => x.supplier);
     const acc = await pgOne('SELECT * FROM supinv_account WHERE id=1');
-    res.json({ items: r.rows.map(x => ({ ...x, ai: undefined, file_url: x.file_id ? storedFileUrl(x.file_id, x.file_name || 'faktura.pdf').replace(/^https?:\/\/[^/]+/, '') : null })), counts, account: accOut(acc), categories: await getCats() });
+    res.json({ items: r.rows.map(x => ({ ...x, ai: undefined, file_url: x.file_id ? storedFileUrl(x.file_id, x.file_name || 'faktura.pdf').replace(/^https?:\/\/[^/]+/, '') : (x.photo_url || null) })), counts, credit_open: creditCount, suppliers, account: accOut(acc), categories: await getCats() });
+  }));
+  // v3.60.0 — Martin: "så jeg kan følge op om vi får vores penge retur".
+  app.post('/api/supinv/:id/refund', auth, access, asyncRoute(async (req, res) => {
+    const on = !!(req.body && req.body.received);
+    const r = await pool.query(`UPDATE supplier_invoices SET refund_received_at=${on ? 'now()' : 'NULL'}, refund_received_by=$2 WHERE id=$1 AND doc_type='kreditnota'`, [req.params.id, on ? req.user.id : null]);
+    if (!r.rowCount) return res.status(400).json({ error: 'Kun kreditnotaer kan markeres' });
+    res.json({ ok: true });
+  }));
+  // Ret typen, hvis programmet eller medarbejderen har valgt forkert.
+  app.post('/api/supinv/:id/doctype', auth, access, asyncRoute(async (req, res) => {
+    const t = (req.body || {}).doc_type === 'kreditnota' ? 'kreditnota' : 'faktura';
+    const inv = await pgOne('SELECT * FROM supplier_invoices WHERE id=$1', [req.params.id]);
+    if (!inv || inv.status !== 'pending') return res.status(400).json({ error: 'Kun fakturaer der venter kan rettes' });
+    const sg = v => v == null ? null : (t === 'kreditnota' ? -Math.abs(Number(v)) : Math.abs(Number(v)));
+    await pool.query('UPDATE supplier_invoices SET doc_type=$2, amount_ex=$3, amount_incl=$4, allocations=NULL WHERE id=$1', [inv.id, t, sg(inv.amount_ex), sg(inv.amount_incl)]);
+    res.json({ ok: true });
   }));
   app.get('/api/supinv/projects', auth, access, asyncRoute(async (req, res) => {
     const q = clip(req.query.q, 80).trim();
