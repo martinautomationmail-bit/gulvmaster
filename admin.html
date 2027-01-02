@@ -7192,7 +7192,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="/mailbox-ui.js?v=1" defer></script>
 <script src="/refimages-ui.js?v=1" defer></script>
-<script src="/kbx-ui.js?v=1" defer></script>
+<script src="/kbx-ui.js?v=2" defer></script>
 <script src="/navb-ui.js?v=9" defer></script>
 <script src="/supinv-ui.js?v=2" defer></script>
 <script src="/marketing-ui.js?v=17" defer></script>
@@ -7442,7 +7442,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.62.0 · 2027-01-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.63.0 · 2027-01-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -42051,8 +42051,23 @@ document.addEventListener('contextmenu',function(e){
     (t&&t.phase_id?[{icon:'↩',text:'Fjern fra fase',onClick:function(){pdSetTaskPhase(id,null);}}]:[]),
     [{sep:true},
     {icon:'🔎',text:'Åbn opgave',onClick:function(){var x=lr&&lr.querySelector('[data-action="glr-open"]');if(x)x.click();}},
-    {icon:'🗑',text:'Slet',onClick:function(){var x=lr&&lr.querySelector('[data-action="glr-delete"]');if(x)x.click();}}]));
+    {icon:'🗑',text:(pdGanttSelected.has(String(id))&&pdGanttSelected.size>1)?'Slet de '+pdGanttSelected.size+' markerede':'Slet',danger:true,onClick:function(){pdDeleteTasks(id);}}]));
 });
+// v3.63.0 (Martin: "Når jeg masse markere opgaver og højre klikker sletter den kun en af
+// gangen") — er opgaven en del af en markering på flere, slettes alle de markerede efter
+// ét samlet spørgsmål. Ellers kun den ene, som før.
+async function pdDeleteTasks(taskId){
+  if(!pjCurrent)return;var ids=[String(taskId)];
+  if(pdGanttSelected.has(String(taskId))&&pdGanttSelected.size>1)ids=Array.from(pdGanttSelected).map(String);
+  if(!await gmConfirm(ids.length>1?'Slet de '+ids.length+' markerede opgaver? Deres bookinger i planen slettes også.':'Slet opgaven?'))return;
+  var failed=0;
+  for(var i=0;i<ids.length;i++){
+    try{var r=await api('/api/projects/'+pjCurrent.id+'/tasks/'+encodeURIComponent(ids[i]),{method:'DELETE'});if(r&&r.error)failed++;}catch(e){failed++;}
+  }
+  if(ids.length>1){pdGanttSelected.clear();updatePdGanttSelectionBar();
+    toast(failed?(ids.length-failed)+' af '+ids.length+' opgaver slettet':ids.length+' opgaver slettet',failed?'⚠️':'✓');}
+  reloadPdCurrent();
+}
 function renderPdGanttStrip(){pdGanttStripInner();pdDraftRenderBar();pdDraftDecorate();pdRenderKpi();}
 function pdGanttStripInner(){
   pdSyncDeadlineInput();
@@ -42246,11 +42261,7 @@ function pdGanttStripInner(){
       else toast((r&&r.error)||'Kunne ikke opdatere kæden','❌');
     });
     row.querySelector('[data-action="glr-open"]').addEventListener('click',function(){openPdTaskDetail(taskId);});
-    row.querySelector('[data-action="glr-delete"]').addEventListener('click',async function(){
-      if(!await gmConfirm('Slet opgaven?'))return;
-      await api('/api/projects/'+pjCurrent.id+'/tasks/'+taskId,{method:'DELETE'});
-      reloadPdCurrent();
-    });
+    row.querySelector('[data-action="glr-delete"]').addEventListener('click',function(){pdDeleteTasks(taskId);});
     // RUNDE BS — selve trækket håndteres af ÉN delegeret handler bundet på
     // #pd-gantt-strip (se makePdGanttDragHandler i initProjectsModule), da
     // renderPdGanttStrip() kalder innerHTML og dermed erstatter alle rækker

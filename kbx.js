@@ -165,6 +165,10 @@ module.exports = function (app, d) {
         created_by INTEGER, created_at TIMESTAMPTZ DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS kb_tools_user_idx ON kb_tools(user_id);
+      CREATE TABLE IF NOT EXISTS kb_tool_people (
+        user_id INTEGER PRIMARY KEY, car TEXT, fuel_card TEXT,
+        updated_by INTEGER, updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
       CREATE TABLE IF NOT EXISTS kb_products (
         id SERIAL PRIMARY KEY,
         name TEXT NOT NULL, category TEXT, supplier TEXT, image_url TEXT,
@@ -191,7 +195,7 @@ module.exports = function (app, d) {
   // ── Værktøjsregister ──────────────────────────────────────────────────────
   const edit = panelAccess('knowledge');
   app.get('/api/kbx/tools', auth, edit, asyncRoute(async (req, res) => {
-    const people = (await pool.query(`SELECT id, name, avatar_url FROM users WHERE active=1 AND COALESCE(worker_type,'employee')='employee' ORDER BY lower(name)`)).rows;
+    const people = (await pool.query(`SELECT u.id, u.name, u.avatar_url, k.car, k.fuel_card FROM users u LEFT JOIN kb_tool_people k ON k.user_id=u.id WHERE u.active=1 AND COALESCE(u.worker_type,'employee')='employee' ORDER BY lower(u.name)`)).rows;
     const tools = (await pool.query(`SELECT t.*, u.name AS user_name FROM kb_tools t LEFT JOIN users u ON u.id=t.user_id ORDER BY (t.status='afleveret'), t.handed_at NULLS LAST, t.id`)).rows;
     // Værktøj hos en medarbejder, der ikke længere er aktiv, skal stadig kunne ses.
     const known = new Set(people.map(p => p.id));
@@ -199,8 +203,35 @@ module.exports = function (app, d) {
     tools.forEach(t => { if (t.user_id && !known.has(t.user_id)) { known.add(t.user_id); gone.push({ id: t.user_id, name: t.user_name || 'Tidligere medarbejder', avatar_url: null, inactive: true }); } });
     res.json({ people: people.concat(gone), tools });
   }));
+  // v3.63.0 — bil og benzinkort pr. medarbejder (Martin: "skrive hvad Bil og benzin kort de har i toppen af hver medarbejder").
+  app.put('/api/kbx/people/:userId', auth, edit, asyncRoute(async (req, res) => {
+    const u = await pgOne('SELECT id FROM users WHERE id=$1', [req.params.userId]);
+    if (!u) return res.status(404).json({ error: 'Medarbejderen findes ikke' });
+    const b = req.body || {};
+    const old = (await pgOne('SELECT car, fuel_card FROM kb_tool_people WHERE user_id=$1', [u.id])) || {};
+    const car = 'car' in b ? (clip(b.car, 120) || null) : (old.car || null);
+    const fuel = 'fuel_card' in b ? (clip(b.fuel_card, 120) || null) : (old.fuel_card || null);
+    res.json(await pgOne(`INSERT INTO kb_tool_people (user_id, car, fuel_card, updated_by) VALUES ($1,$2,$3,$4)
+      ON CONFLICT (user_id) DO UPDATE SET car=EXCLUDED.car, fuel_card=EXCLUDED.fuel_card, updated_by=EXCLUDED.updated_by, updated_at=now() RETURNING user_id, car, fuel_card`, [u.id, car, fuel, req.user.id]));
+  }));
   app.get('/api/kbx/tools/mine', auth, asyncRoute(async (req, res) => {
-    res.json({ tools: (await pool.query(`SELECT id, name, model, serial, handed_at, value, condition, status, returned_at, photo_url FROM kb_tools WHERE user_id=$1 AND status<>'afleveret' ORDER BY handed_at NULLS LAST, id`, [req.user.id])).rows });
+    const me = (await pgOne('SELECT car, fuel_card FROM kb_tool_people WHERE user_id=$1', [req.user.id])) || {};
+    res.json({ car: me.car || null, fuel_card: me.fuel_card || null,
+      tools: (await pool.query(`SELECT id, name, model, serial, handed_at, value, condition, status, returned_at, photo_url, note, (created_by=user_id) AS self_added FROM kb_tools WHERE user_id=$1 AND status<>'afleveret' ORDER BY handed_at NULLS LAST, id`, [req.user.id])).rows });
+  }));
+  // v3.63.0 — medarbejderen kan selv skrive værktøj på sin egen liste (Martin: "ved en knap kan
+  // tilføje noget selv, han må dog ikke kunne slette"). Kun tilføje, altid på sig selv; ret og slet
+  // sker stadig kun fra kontoret.
+  app.post('/api/kbx/tools/mine', auth, asyncRoute(async (req, res) => {
+    const b = req.body || {};
+    const name = clip(b.name, 120);
+    if (!name) return res.status(400).json({ error: 'Skriv hvad det er for et værktøj' });
+    const n = (await pgOne(`SELECT count(*)::int AS n FROM kb_tools WHERE created_by=$1 AND user_id=$1 AND created_at > now() - interval '1 day'`, [req.user.id])).n;
+    if (n >= 50) return res.status(429).json({ error: 'Du har tilføjet mange ting i dag. Sig det til kontoret, hvis der mangler mere.' });
+    const photo = /^https:\/\//.test(String(b.photo_url || '')) ? clip(b.photo_url, 600) : null;
+    res.json(await pgOne(`INSERT INTO kb_tools (user_id,name,model,serial,handed_at,status,note,photo_url,created_by)
+      VALUES ($1,$2,$3,$4,$5,'udleveret',$6,$7,$1) RETURNING id, name, model, serial, handed_at, status, note, photo_url`,
+      [req.user.id, name, clip(b.model, 120) || null, clip(b.serial, 80) || null, new Date().toISOString().slice(0, 10), clip(b.note, 500) || null, photo]));
   }));
   function toolBody(b) {
     const value = b.value === '' || b.value == null ? null : Number(String(b.value).replace(/\./g, '').replace(',', '.'));
