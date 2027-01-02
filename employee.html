@@ -776,7 +776,7 @@ function pmRenderDetail(){
   `).join(''):'<p class="modal-empty" style="margin:8px 0;padding:14px">Du har ikke registreret tid på denne sag endnu.</p>';
   const myMaterials=(p.materials||[]).filter(m=>+m.user_id===+user.id).slice(0,8);
   const materialsHtml=myMaterials.length?myMaterials.map(m=>`
-    <div class="file-item"><div><span class="file-cat">${esc(fmtPmDate(m.created_at))}${m.store?' · '+esc(m.store):''}</span><br><span style="font-size:12px">${Math.round(Number(m.price)).toLocaleString('da-DK')} kr${m.note?' · '+esc(m.note):''}</span></div></div>
+    <div class="file-item"><div><span class="file-cat">${esc(fmtPmDate(m.created_at))}${m.store?' · '+esc(m.store):''}</span><br><span style="font-size:12px">${m.doc_type==='kreditnota'?'↩️ Kreditnota · −':''}${Math.round(Number(m.price)).toLocaleString('da-DK')} kr${m.note?' · '+esc(m.note):''}</span></div></div>
   `).join(''):'<p class="modal-empty" style="margin:8px 0;padding:14px">Du har ikke registreret nogen materialer på denne sag endnu.</p>';
   body.innerHTML=`
     <button class="small-btn" onclick="pmRenderList()" style="margin-bottom:12px">← Alle projekter</button>
@@ -809,17 +809,31 @@ function pmRenderDetail(){
 // En regning har ofte flere sider (for-/bagside, eller flere boner fra
 // samme tur), så flere filer pr. materialepost gemmes nu også reelt (se
 // project_materials.receipt_photo_urls i server.js).
-let pmmPhotoFiles=[],pmmPhotoPreviewUrls=[];
+let pmmPhotoFiles=[],pmmPhotoPreviewUrls=[],pmmDocType='faktura';
+// v3.60.0 (Martin: "vælge om det er en faktura eller kreditenote").
+function pmSetMaterialType(t){
+  pmmDocType=t==='kreditnota'?'kreditnota':'faktura';
+  document.querySelectorAll('[data-pmm-type]').forEach(function(b){var on=b.dataset.pmmType===pmmDocType;b.style.border='2px solid '+(on?'#003509':'transparent');b.style.outline=on?'none':'1px solid #D9D5C9';b.style.background=on?'#EEF3EC':'#fff';});
+  var kn=pmmDocType==='kreditnota';
+  document.getElementById('pmm-photo-label').textContent=(kn?'Billede(r) af kreditnotaen':'Billede(r)/video af regningen/fakturaen')+' — mindst ét er påkrævet';
+  document.getElementById('pmm-price-label').textContent=kn?'Beløb vi får retur (kr.)':'Pris (kr.)';
+  document.getElementById('pmm-submit').textContent=kn?'Gem kreditnota':'Gem materiale';
+}
 function pmOpenMaterialsForm(){
   pmState.view='materials-form';
-  pmmPhotoFiles=[];pmmPhotoPreviewUrls=[];
+  pmmPhotoFiles=[];pmmPhotoPreviewUrls=[];pmmDocType='faktura';
   document.getElementById('pm-title').textContent='🧾 Materialer';
   document.getElementById('pm-body').innerHTML=`
     <button class="small-btn" onclick="pmRenderDetail()" style="margin-bottom:12px">← Tilbage</button>
-    <label class="req-label">Billede(r)/video af regningen/fakturaen — mindst ét er påkrævet</label>
+    <label class="req-label">Hvad uploader du?</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px" id="pmm-type">
+      <button type="button" data-pmm-type="faktura" onclick="pmSetMaterialType('faktura')" style="border:2px solid #003509;background:#EEF3EC;border-radius:10px;padding:12px 8px;font:inherit;font-weight:700;cursor:pointer;color:inherit">🧾 Faktura<br><span style="font-weight:400;font-size:12px;opacity:.75">Vi har købt noget</span></button>
+      <button type="button" data-pmm-type="kreditnota" onclick="pmSetMaterialType('kreditnota')" style="border:2px solid transparent;outline:1px solid #D9D5C9;background:#fff;border-radius:10px;padding:12px 8px;font:inherit;font-weight:700;cursor:pointer;color:inherit">↩️ Kreditnota<br><span style="font-weight:400;font-size:12px;opacity:.75">Vi får penge retur</span></button>
+    </div>
+    <label class="req-label" id="pmm-photo-label">Billede(r)/video af regningen/fakturaen — mindst ét er påkrævet</label>
     <div id="pmm-photos-preview" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"></div>
     <label class="small-btn primary" style="cursor:pointer;display:inline-flex;margin-bottom:10px">+ Tilføj billede/video<input type="file" accept="image/*,video/*" multiple id="pmm-photo" style="display:none" onchange="pmAddMaterialPhoto(event)"></label>
-    <label class="req-label">Pris (kr.)</label>
+    <label class="req-label" id="pmm-price-label">Pris (kr.)</label>
     <input class="req-input" type="number" step="0.01" min="0" id="pmm-price" placeholder="Fx 340">
     <label class="req-label">Butik / leverandør</label>
     <input class="req-input" id="pmm-store" placeholder="Fx Bilka, Silvan, XL-Byg">
@@ -870,13 +884,13 @@ async function pmSubmitMaterials(){
     for(const f of pmmPhotoFiles){
       const dataUrl=await pmReadFileAsDataUrl(f);
       const up=await pmUploadPhoto(dataUrl,'projects/'+pmState.current.id);
-      if(!up||!up.ok){pmFeedback('pmm-feedback',(up&&up.data&&up.data.error)||'Kunne ikke uploade billedet/videoen',false);btn.disabled=false;btn.textContent='Gem materiale';return}
+      if(!up||!up.ok){pmFeedback('pmm-feedback',(up&&up.data&&up.data.error)||'Kunne ikke uploade billedet/videoen',false);btn.disabled=false;btn.textContent=pmmDocType==='kreditnota'?'Gem kreditnota':'Gem materiale';return}
       photoUrls.push(up.data.url);
     }
-    const r=await api('/api/projects/'+pmState.current.id+'/materials',{method:'POST',body:JSON.stringify({price,store,note:note||null,receipt_photo_urls:photoUrls})});
-    if(r&&r.ok){toast('Materiale gemt ✓');await pmOpenProject(pmState.current.id)}
-    else{pmFeedback('pmm-feedback',(r&&r.data&&r.data.error)||'Kunne ikke gemme',false);btn.disabled=false;btn.textContent='Gem materiale'}
-  }catch(e){pmFeedback('pmm-feedback',(e&&e.pmFriendly)?e.message:'Netværksfejl — prøv igen',false);btn.disabled=false;btn.textContent='Gem materiale'}
+    const r=await api('/api/projects/'+pmState.current.id+'/materials',{method:'POST',body:JSON.stringify({price,store,note:note||null,receipt_photo_urls:photoUrls,doc_type:pmmDocType})});
+    if(r&&r.ok){toast(pmmDocType==='kreditnota'?'Kreditnota gemt ✓':'Materiale gemt ✓');await pmOpenProject(pmState.current.id)}
+    else{pmFeedback('pmm-feedback',(r&&r.data&&r.data.error)||'Kunne ikke gemme',false);btn.disabled=false;btn.textContent=pmmDocType==='kreditnota'?'Gem kreditnota':'Gem materiale'}
+  }catch(e){pmFeedback('pmm-feedback',(e&&e.pmFriendly)?e.message:'Netværksfejl — prøv igen',false);btn.disabled=false;btn.textContent=pmmDocType==='kreditnota'?'Gem kreditnota':'Gem materiale'}
 }
 let pmtPhotoFiles=[],pmtPhotoPreviewUrls=[];
 // RUNDE H #30 — Martin har sat nogle medarbejdere til akkord (stykpris pr.

@@ -49,9 +49,15 @@ var CSS=''+
 '.si-pop{background:#fff;border:1px solid #E3E8E4;border-radius:14px;padding:14px;box-shadow:0 14px 34px rgba(19,33,26,.2);width:440px;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}.si-pop h4{margin:0 0 2px;width:100%;font:700 14px "DM Sans",system-ui,sans-serif;color:#13211A}'+
 '.si-pop input,.si-pop select{border:1px solid #D5DED7;border-radius:8px;padding:8px 10px;font:14px "DM Sans",system-ui,sans-serif;min-width:0;flex:1 1 200px}'+
 '.si.has-sel{padding-bottom:90px}'+
+// v3.60.0 — filter på type/dato/leverandør og opfølgning på kreditnotaer.
+'.si-filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.si-chip{border:1px solid #D5DED7;background:#fff;border-radius:999px;padding:7px 14px;font:500 13px "DM Sans",system-ui,sans-serif;color:#1F2A22;cursor:pointer}.si-chip:hover{border-color:#003509}.si-chip.on{background:#003509;border-color:#003509;color:#fff;font-weight:700}.si-chip span{opacity:.8;margin-left:4px}'+
+'.si-filt label{font-size:12px;color:#5E6E62;display:inline-flex;align-items:center;gap:6px}.si-filt input[type=date],.si-filt select{border:1px solid #D5DED7;border-radius:8px;padding:6px 9px;font:13px "DM Sans",system-ui,sans-serif;background:#fff;color:#1F2A22;max-width:190px}.si-filt .clr{background:none;border:0;color:#003509;font:600 12.5px "DM Sans",system-ui,sans-serif;text-decoration:underline;cursor:pointer}'+
+'.si-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.si-stat{background:#fff;border:1px solid #E3E8E4;border-radius:12px;padding:12px 14px}.si-stat.w{background:#FFF7E0;border-color:#F1E2B0}.si-stat.g{background:#EAF5EC;border-color:#CFE6D3}.si-stat u{display:block;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6B7C6F}.si-stat b{display:block;font:900 26px "Barlow Condensed","DM Sans",sans-serif;color:#13211A;margin:2px 0}.si-stat small{font-size:12px;color:#6B7C6F}'+
+'.si-row.kn{grid-template-columns:minmax(0,1.3fr) 110px minmax(0,1.1fr) minmax(0,.8fr) 120px minmax(0,1.5fr)}.si-rf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.si-tag.wt{background:#FFF1C9;color:#7A5B00;margin-left:0}.si-tag.ok{background:#E2F2E4;color:#1F6B2C;margin-left:0}'+
+'@media(max-width:900px){.si-stats{grid-template-columns:1fr}.si-row.kn{grid-template-columns:minmax(0,1fr) auto}.si-row.kn>.si-rf{grid-column:1/-1}}'+
 '@media(max-width:900px){.si-row{grid-template-columns:22px minmax(0,1fr) auto}.si-row.head{display:none}.si-row>.si-mc{grid-column:2/-1;order:3}.si-act{grid-column:2/-1;order:4;justify-content:flex-start}.si-bar .sum,.si-bar i{display:none}.si-bulk{left:12px;right:12px;bottom:12px;transform:none;animation:none;max-width:none;align-items:stretch}.si-bar{gap:8px;padding:10px 12px;justify-content:flex-start}.si-bar .x{margin-left:auto}.si-pop{width:auto}.si.has-sel{padding-bottom:150px}}';
 
-var S={root:null,tab:'pending',data:null,open:{},busy:false,sel:{},pop:'',last:null};
+var S={root:null,tab:'pending',data:null,open:{},busy:false,sel:{},pop:'',last:null,type:'',from:'',to:'',supplier:''};
 function cb(id){return '<label class="si-cb" title="Vælg"><input type="checkbox" data-sel="'+id+'"'+(S.sel[id]?' checked':'')+'><span></span></label>';}
 
 function accPill(a){
@@ -87,17 +93,43 @@ function rowPending(x){
   if(open==='case')pick='<div class="si-pick"><input data-q="'+x.id+'" placeholder="Søg sag — navn, sagsnr. eller adresse" autofocus><div class="si-res" data-res="'+x.id+'"></div></div>';
   if(open==='drift')pick='<div class="si-pick"><select data-cat="'+x.id+'"><option value="">Vælg kategori…</option>'+(S.data.categories||[]).map(function(c){return '<option>'+esc(c)+'</option>';}).join('')+'<option value="__new">+ Ny kategori…</option></select><input data-newcat="'+x.id+'" placeholder="Navn på ny kategori" style="display:none"><button class="si-btn pri sm" data-a="driftok" data-id="'+x.id+'">Bogfør som drift</button></div>';
   return '<div class="si-row'+(S.sel[x.id]?' on':'')+'" data-row="'+x.id+'">'+cb(x.id)+'<div><div class="si-sup">'+esc(x.supplier||x.from_name||'Ukendt leverandør')+(x.doc_type==='kreditnota'?'<span class="si-tag kn">Kreditnota</span>':'')+(x.kind==='sub'?'<span class="si-tag">Underleverandør</span>':'')+'</div>'+
-    '<div class="si-sub">'+[x.invoice_number?'Nr. '+esc(x.invoice_number):'',x.invoice_date?esc(dDate(x.invoice_date)):'',x.file_url?'<a href="'+esc(x.file_url)+'" target="_blank" rel="noopener">Se PDF</a>':''].filter(Boolean).join(' · ')+'</div>'+
+    '<div class="si-sub">'+[x.invoice_number?'Nr. '+esc(x.invoice_number):'',x.invoice_date?esc(dDate(x.invoice_date)):'',x.file_url?'<a href="'+esc(x.file_url)+'" target="_blank" rel="noopener">'+(x.file_id?'Se PDF':'Se billede')+'</a>':'',x.uploaded_by_name?'Uploadet af '+esc(x.uploaded_by_name):''].filter(Boolean).join(' · ')+'</div>'+
     (x.reference?'<div class="si-sub">Ref: "'+esc(x.reference)+'"</div>':'')+(x.ai_error?'<div class="si-sub" style="color:#A32D2D">AI kunne ikke læse den: '+esc(x.ai_error)+'</div>':'')+'</div>'+
    '<div class="si-mc">'+(has?'<div class="si-m">'+esc(x.match_job_number||'')+(x.match_job_number?' · ':'')+esc(x.match_project_name||'')+'</div>'+why:'<div class="si-none">Ingen sag fundet</div>'+(x.delivery_address?'<div class="si-sub">Levering: '+esc(x.delivery_address)+'</div>':''))+'</div>'+
    '<div class="si-amt">'+(x.amount_ex==null||Number(x.amount_ex)===0?'<input data-amt="'+x.id+'" placeholder="Beløb ekskl.">':kr(x.amount_ex)+'<small>'+(x.amount_incl!=null?kr(x.amount_incl)+' inkl. moms':'ekskl. moms')+'</small>')+'</div>'+
-   '<div class="si-act">'+(has?'<button class="si-btn pri sm" data-a="yes" data-id="'+x.id+'">Ja</button>':'')+'<button class="si-btn sm" data-a="case" data-id="'+x.id+'">'+(has?'Anden sag':'Vælg sag')+'</button><button class="si-btn sm" data-a="drift" data-id="'+x.id+'">Drift</button><button class="si-btn sm" data-a="ignore" data-id="'+x.id+'">Ikke relevant</button></div>'+pick+'</div>';
+   '<div class="si-act">'+(has?'<button class="si-btn pri sm" data-a="yes" data-id="'+x.id+'">Ja</button>':'')+'<button class="si-btn sm" data-a="case" data-id="'+x.id+'">'+(has?'Anden sag':'Vælg sag')+'</button><button class="si-btn sm" data-a="drift" data-id="'+x.id+'">Drift</button><button class="si-btn sm" data-a="ignore" data-id="'+x.id+'">Ikke relevant</button><button class="si-btn sm" data-a="'+(x.doc_type==='kreditnota'?'tofak':'tokn')+'" data-id="'+x.id+'" title="Ret typen, hvis den er forkert">'+(x.doc_type==='kreditnota'?'Er en faktura':'Er en kreditnota')+'</button></div>'+pick+'</div>';
 }
 function rowDone(x){
   var where=S.tab==='approved'?esc((x.project_job_number?x.project_job_number+' · ':'')+(x.project_name||'')):S.tab==='drift'?'Drift · '+esc(x.category||''):esc(x.note||'Ikke relevant');
   return '<div class="si-row'+(S.sel[x.id]?' on':'')+'" data-row="'+x.id+'">'+cb(x.id)+'<div><div class="si-sup">'+esc(x.supplier||x.from_name||'Ukendt')+(x.doc_type==='kreditnota'?'<span class="si-tag kn">Kreditnota</span>':'')+'</div><div class="si-sub">'+[x.invoice_number?'Nr. '+esc(x.invoice_number):'',x.invoice_date?esc(dDate(x.invoice_date)):'',x.file_url?'<a href="'+esc(x.file_url)+'" target="_blank" rel="noopener">Se PDF</a>':''].filter(Boolean).join(' · ')+'</div></div>'+
    '<div class="si-mc"><div class="si-m">'+where+'</div><div class="si-sub">'+(x.decided_by_name?esc(x.decided_by_name)+' · ':'')+esc(dDate(x.decided_at||x.received_at))+'</div></div>'+
    '<div class="si-amt">'+kr(x.amount_ex)+'<small>ekskl. moms</small></div><div class="si-act"><button class="si-btn sm" data-a="undo" data-id="'+x.id+'">'+(S.tab==='ignored'?'Tilbage til venter':'Fortryd')+'</button></div></div>';
+}
+function knAmt(x){var v=x.amount_ex!=null?Number(x.amount_ex):null;return v==null?'–':'−'+kr(Math.abs(v));}
+function dayDiff(s){var d=new Date(s);if(isNaN(d))return null;return Math.max(0,Math.floor((Date.now()-d.getTime())/86400000));}
+function rowCredit(x){
+  var where=x.status==='drift'?'Drift · '+esc(x.category||''):x.status==='approved'?esc((x.project_job_number?x.project_job_number+' · ':'')+(x.project_name||'')):esc((x.match_job_number?x.match_job_number+' · ':'')+(x.match_project_name||''))||'<span class="si-none">Ingen sag</span>';
+  var dt=x.invoice_date||x.received_at,days=dayDiff(dt);
+  var rf=x.refund_received_at?'<span class="si-tag ok">✓ Modtaget '+esc(dDate(x.refund_received_at))+'</span><button class="si-btn sm" data-a="refundoff" data-id="'+x.id+'">Fortryd</button>'
+    :'<span class="si-tag wt">Afventer'+(days!=null?' · '+days+(days===1?' dag':' dage'):'')+'</span><button class="si-btn sm" data-a="refundon" data-id="'+x.id+'">Markér modtaget</button>';
+  return '<div class="si-row kn" data-row="'+x.id+'"><div><div class="si-sup">'+esc(x.supplier||x.from_name||'Ukendt')+'<span class="si-tag kn">Kreditnota</span></div><div class="si-sub">'+[x.invoice_number?'Nr. '+esc(x.invoice_number):'',x.file_url?'<a href="'+esc(x.file_url)+'" target="_blank" rel="noopener">'+(x.file_id?'Se PDF':'Se billede')+'</a>':'',x.status==='pending'?'Venter på godkendelse':''].filter(Boolean).join(' · ')+'</div></div>'+
+   '<div class="si-sub" style="margin-top:0;font-size:13.5px;color:#13211A">'+esc(dDate(dt))+'</div><div class="si-mc"><div class="si-m">'+where+'</div></div><div class="si-sub" style="margin-top:0;font-size:13.5px">'+esc(x.uploaded_by_name||'Mail')+'</div>'+
+   '<div class="si-amt">'+knAmt(x)+'<small>ekskl. moms</small></div><div class="si-rf">'+rf+'</div></div>';
+}
+function filtHtml(d){
+  var kn=S.type==='kreditnota',has=S.from||S.to||S.supplier||S.type;
+  return '<div class="si-filt">'+[['','Alle'],['faktura','Fakturaer'],['kreditnota','Kreditnotaer']].map(function(t){return '<button class="si-chip'+(S.type===t[0]?' on':'')+'" data-type="'+t[0]+'">'+t[1]+(t[0]==='kreditnota'&&d.credit_open?'<span>'+d.credit_open+'</span>':'')+'</button>';}).join('')+
+    '<span style="flex:1"></span><label>Fra <input type="date" data-f="from" value="'+esc(S.from)+'"></label><label>Til <input type="date" data-f="to" value="'+esc(S.to)+'"></label>'+
+    '<select data-f="supplier"><option value="">Alle leverandører</option>'+(d.suppliers||[]).map(function(s){return '<option'+(S.supplier.toLowerCase()===String(s).toLowerCase()?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select>'+
+    (has?'<button class="clr" data-a="clearfilt">Nulstil</button>':'')+'</div>';
+}
+function creditStats(items){
+  var sum=function(a){return a.reduce(function(s,x){return s+Math.abs(Number(x.amount_ex)||0);},0);};
+  var open=items.filter(function(x){return !x.refund_received_at;}),got=items.filter(function(x){return x.refund_received_at;});
+  var oldest=open.reduce(function(m,x){var n=dayDiff(x.invoice_date||x.received_at);return n!=null&&n>m?n:m;},0);
+  return '<div class="si-stats"><div class="si-stat"><u>Kreditnotaer'+(S.from||S.to?' i perioden':'')+'</u><b>'+kr(sum(items))+'</b><small>'+items.length+' stk. · ekskl. moms</small></div>'+
+    '<div class="si-stat w"><u>Mangler at få retur</u><b>'+kr(sum(open))+'</b><small>'+open.length+' stk.'+(open.length?' · ældste '+oldest+(oldest===1?' dag':' dage'):'')+'</small></div>'+
+    '<div class="si-stat g"><u>Modtaget retur</u><b>'+kr(sum(got))+'</b><small>'+got.length+' stk.</small></div></div>';
 }
 function render(){
   var r=S.root;if(!r||!S.data)return;
@@ -108,10 +140,13 @@ function render(){
     (a&&a.has_password?'<button class="si-btn" data-a="sync">↻ Hent nu</button>':'')+'<button class="si-btn" data-a="upload">⬆ Upload PDF</button><button class="si-btn" data-a="setup">⚙ Opsætning</button>'+
     (withMatch?'<button class="si-btn pri" data-a="all">Godkend alle med sag ('+withMatch+')</button>':'')+'</div>'+
     (showSetup?setupHtml(a):'')+
+    filtHtml(d)+(S.type==='kreditnota'?creditStats(d.items)+
+      (d.items.length?'<div class="si-list"><div class="si-row kn head"><div>Leverandør</div><div>Dato</div><div>Sag</div><div>Uploadet af</div><div style="text-align:right">Beløb</div><div>Penge retur</div></div>'+d.items.map(rowCredit).join('')+'</div>'
+       :'<div class="si-list"><div class="si-empty"><b>Ingen kreditnotaer'+(S.from||S.to||S.supplier?' med det filter':' endnu')+'</b>Kreditnotaer på mail genkendes automatisk. Medarbejderne kan også uploade dem under Materialer på sagen.</div></div>')+'<div class="si-bulk" style="display:none"></div></div>':
     '<div class="si-tabs">'+[['pending','Venter'],['approved','Godkendt på sag'],['drift','Drift'],['ignored','Ikke relevant']].map(function(t){return '<button class="si-tab'+(S.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'<span>'+(c[t[0]]||0)+'</span></button>';}).join('')+'</div>'+
     (d.items.length?'<div class="si-list"><div class="si-row head"><label class="si-cb" title="Vælg alle"><input type="checkbox" data-selall><span></span></label><div>Faktura</div><div>Sag</div><div style="text-align:right">Beløb</div><div></div></div>'+d.items.map(S.tab==='pending'?rowPending:rowDone).join('')+'</div>'
      :'<div class="si-list"><div class="si-empty"><b>'+(S.tab==='pending'?'Ingen fakturaer venter':'Ingen her endnu')+'</b>'+(S.tab==='pending'?(a&&a.has_password?'Nye fakturaer til debitor@ hentes automatisk hvert 10. minut.':'Forbind debitor@gulvmaster.dk ovenfor, så hentes fakturaerne automatisk.'):'')+'</div></div>')+
-   '<div class="si-bulk" style="display:none"></div></div>';
+   '<div class="si-bulk" style="display:none"></div></div>');
   bind();renderBulk();
 }
 // ── Massevalg ──────────────────────────────────────────────────────────────
@@ -157,11 +192,14 @@ var B={
     if(!cat){toast('Vælg en kategori',true);return;}bulk('drift',{category:cat},'bogført som drift · '+cat);}
 };
 document.addEventListener('keydown',function(e){if(e.key!=='Escape'||e.defaultPrevented||!S.root||!S.root.offsetParent||!selIds().length)return;if(document.querySelector('.mo.open'))return;e.preventDefault();if(S.pop){S.pop='';}else clearSel();renderBulk();});
-async function load(){try{S.data=await api('/api/supinv?status='+S.tab);}catch(e){toast(e.message,true);S.data=S.data||{items:[],counts:{},categories:[]};}
+function qs(){var q='status='+S.tab;if(S.type)q+='&type='+S.type;if(S.from)q+='&from='+S.from;if(S.to)q+='&to='+S.to;if(S.supplier)q+='&supplier='+encodeURIComponent(S.supplier);return q;}
+async function load(){try{S.data=await api('/api/supinv?'+qs());}catch(e){toast(e.message,true);S.data=S.data||{items:[],counts:{},categories:[]};}
   var keep={};S.data.items.forEach(function(x){if(S.sel[x.id])keep[x.id]=true;});S.sel=keep;render();}
 async function act(fn,okMsg){if(S.busy)return;S.busy=true;try{var r=await fn();if(okMsg)toast(typeof okMsg==='function'?okMsg(r):okMsg);}catch(e){toast(e.message,true);}S.busy=false;await load();}
 function bind(){
   var r=S.root;
+  r.querySelectorAll('[data-type]').forEach(function(b){b.onclick=function(){S.type=b.dataset.type;S.open={};clearSel();load();};});
+  r.querySelectorAll('[data-f]').forEach(function(i){i.onchange=function(){S[i.dataset.f]=i.value;clearSel();load();};});
   r.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.open={};clearSel();load();};});
   // Flueben: klik vælger én; Shift+klik vælger hele stykket fra den sidst klikkede.
   r.querySelectorAll('[data-sel]').forEach(function(c){c.onclick=function(e){var id=Number(c.dataset.sel),ids=S.data.items.map(function(x){return x.id;});
@@ -195,6 +233,11 @@ var A={
   driftok:function(id){var sel=S.root.querySelector('[data-cat="'+id+'"]');var cat=sel.value==='__new'?S.root.querySelector('[data-newcat="'+id+'"]').value.trim():sel.value;
     if(!cat){toast('Vælg en kategori',true);return;}act(function(){return api('/api/supinv/'+id+'/drift',{method:'POST',body:{category:cat}});},'Bogført som drift · '+cat);},
   ignore:function(id){act(function(){return api('/api/supinv/'+id+'/ignore',{method:'POST',body:{}});},'Markeret som ikke relevant');},
+  refundon:function(id){act(function(){return api('/api/supinv/'+id+'/refund',{method:'POST',body:{received:true}});},'Markeret som modtaget');},
+  refundoff:function(id){act(function(){return api('/api/supinv/'+id+'/refund',{method:'POST',body:{received:false}});},'Står som afventer igen');},
+  clearfilt:function(){S.type='';S.from='';S.to='';S.supplier='';clearSel();load();},
+  tokn:function(id){act(function(){return api('/api/supinv/'+id+'/doctype',{method:'POST',body:{doc_type:'kreditnota'}});},'Ændret til kreditnota');},
+  tofak:function(id){act(function(){return api('/api/supinv/'+id+'/doctype',{method:'POST',body:{doc_type:'faktura'}});},'Ændret til faktura');},
   undo:function(id){act(function(){return api('/api/supinv/'+id+'/undo',{method:'POST'});},'Fortrudt — fakturaen venter igen');}
 };
 function injectCss(){if(document.getElementById('si-css'))return;var s=document.createElement('style');s.id='si-css';s.textContent=CSS;document.head.appendChild(s);}
