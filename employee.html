@@ -1319,19 +1319,46 @@ function closeRequestOnBackdrop(e){if(e.target===document.getElementById('reques
 let myHoursEntries=[], myHoursEditingId=null;
 // v3.62.0 — "Mit værktøj": det værktøj, der står på medarbejderen i Værktøjsregistret (kun visning).
 function closeMyTools(){document.getElementById('my-tools-modal').classList.remove('open')}
+let myToolsAdding=false;
 async function openMyTools(){
   document.getElementById('my-tools-modal').classList.add('open');
+  myToolsAdding=false;
+  await loadMyTools();
+}
+function myToolsAddForm(){
+  return '<div id="my-tools-form" style="border:1px solid var(--border,#E6E2D8);border-radius:10px;padding:12px;margin:0 0 12px;display:grid;gap:8px">'
+    +'<input id="mt-name" class="input" placeholder="Hvad er det? Fx Dyksav" maxlength="120" style="width:100%;padding:9px 10px;border:1px solid #D9D5C9;border-radius:8px;font-size:14px">'
+    +'<input id="mt-model" class="input" placeholder="Mærke / model (valgfrit)" maxlength="120" style="width:100%;padding:9px 10px;border:1px solid #D9D5C9;border-radius:8px;font-size:14px">'
+    +'<input id="mt-serial" class="input" placeholder="Serienr. (valgfrit)" maxlength="80" style="width:100%;padding:9px 10px;border:1px solid #D9D5C9;border-radius:8px;font-size:14px">'
+    +'<input id="mt-note" class="input" placeholder="Note (valgfrit)" maxlength="300" style="width:100%;padding:9px 10px;border:1px solid #D9D5C9;border-radius:8px;font-size:14px">'
+    +'<div style="display:flex;gap:8px"><button class="small-btn primary" id="mt-save" onclick="saveMyTool()" style="flex:1;padding:10px">Tilføj</button><button class="small-btn" style="padding:10px" onclick="myToolsAdding=false;loadMyTools()">Annullér</button></div>'
+    +'<p style="font-size:11px;color:var(--muted);margin:0">Du kan ikke selv slette eller rette bagefter. Det gør Martin eller Sophien.</p></div>';
+}
+async function saveMyTool(){
+  const name=document.getElementById('mt-name').value.trim();
+  if(!name){toast('Skriv hvad det er for et værktøj','⚠️');return}
+  const btn=document.getElementById('mt-save');btn.disabled=true;
+  try{
+    const r=await api('/api/kbx/tools/mine',{method:'POST',body:JSON.stringify({name,model:document.getElementById('mt-model').value,serial:document.getElementById('mt-serial').value,note:document.getElementById('mt-note').value})});
+    if(r&&r.ok){toast('Tilføjet til dit værktøj','✓');myToolsAdding=false;await loadMyTools()}
+    else{toast((r&&r.data&&r.data.error)||'Kunne ikke tilføje','❌');btn.disabled=false}
+  }catch(e){toast('Netværksfejl — prøv igen','❌');btn.disabled=false}
+}
+async function loadMyTools(){
   const body=document.getElementById('my-tools-body');
   body.innerHTML='<p style="color:var(--muted)">Henter…</p>';
   try{
     const r=await api('/api/kbx/tools/mine');
     const list=r&&r.ok&&r.data&&Array.isArray(r.data.tools)?r.data.tools:null;
     if(!list){body.innerHTML='<p class="modal-empty">Kunne ikke hente dit værktøj. Prøv igen.</p>';return}
-    if(!list.length){body.innerHTML='<p class="modal-empty">Der står ikke noget værktøj på dig endnu. Mangler der noget, så sig det til Martin eller Sophien.</p>';return}
+    const veh=(r.data.car||r.data.fuel_card)?'<div style="background:#F6F4EE;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px;display:grid;gap:4px">'+(r.data.car?'<div>🚐 <b>Bil:</b> '+esc(r.data.car)+'</div>':'')+(r.data.fuel_card?'<div>⛽ <b>Benzinkort:</b> '+esc(r.data.fuel_card)+'</div>':'')+'</div>':'';
+    const add=myToolsAdding?myToolsAddForm():'<button class="small-btn primary" style="width:100%;margin:0 0 12px;padding:10px" onclick="myToolsAdding=true;loadMyTools()">+ Tilføj værktøj</button>';
+    if(!list.length){body.innerHTML=veh+add+'<p class="modal-empty">Der står ikke noget værktøj på dig endnu. Har du fået noget udleveret, så skriv det ind med knappen.</p>';if(myToolsAdding)document.getElementById('mt-name').focus();return}
     const total=list.reduce((s,t)=>s+(Number(t.value)||0),0);
-    body.innerHTML='<p style="font-size:12px;color:var(--muted);margin:0 0 10px">'+list.length+' ting'+(total?' · samlet værdi '+Math.round(total).toLocaleString('da-DK')+' kr':'')+'. Værktøjet tilhører Gulv Master og afleveres igen, når du ikke bruger det mere.</p>'
-      +list.map(t=>`<div class="file-item"><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(t.name)}</b>${t.status==='mangler'?' <span style="background:#FFF3CD;color:#7A5B00;border-radius:999px;font-size:10px;font-weight:700;padding:2px 7px">Mangler</span>':''}<br><span class="file-cat">${esc([t.model,t.serial?'Serienr. '+t.serial:'',t.handed_at?'Udleveret '+fmtPmDate(t.handed_at):'',t.condition?'Stand: '+t.condition:''].filter(Boolean).join(' · '))||'–'}</span></div>${t.photo_url?`<a href="${esc(t.photo_url)}" target="_blank" rel="noopener" style="font-size:12px">📷 Se</a>`:''}</div>`).join('')
+    body.innerHTML=veh+add+'<p style="font-size:12px;color:var(--muted);margin:0 0 10px">'+list.length+' ting'+(total?' · samlet værdi '+Math.round(total).toLocaleString('da-DK')+' kr':'')+'. Værktøjet tilhører Gulv Master og afleveres igen, når du ikke bruger det mere.</p>'
+      +list.map(t=>`<div class="file-item"><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(t.name)}</b>${t.status==='mangler'?' <span style="background:#FFF3CD;color:#7A5B00;border-radius:999px;font-size:10px;font-weight:700;padding:2px 7px">Mangler</span>':''}${t.self_added?' <span style="background:#EEF3EC;color:#003509;border-radius:999px;font-size:10px;font-weight:700;padding:2px 7px">Tilføjet af dig</span>':''}<br><span class="file-cat">${esc([t.model,t.serial?'Serienr. '+t.serial:'',t.handed_at?'Udleveret '+fmtPmDate(t.handed_at):'',t.condition?'Stand: '+t.condition:'',t.note].filter(Boolean).join(' · '))||'–'}</span></div>${t.photo_url?`<a href="${esc(t.photo_url)}" target="_blank" rel="noopener" style="font-size:12px">📷 Se</a>`:''}</div>`).join('')
       +'<p style="font-size:11px;color:var(--muted);margin:10px 0 0">Er noget forkert eller gået i stykker? Sig det til Martin eller Sophien, så retter de listen.</p>';
+    if(myToolsAdding)document.getElementById('mt-name').focus();
   }catch(e){body.innerHTML='<p class="modal-empty">Netværksfejl — prøv igen.</p>'}
 }
 async function openMyHours(){
