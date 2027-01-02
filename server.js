@@ -10253,12 +10253,24 @@ app.get('/api/kb/documents', auth, asyncRoute(async (req, res) => {
     : await pool.query('SELECT * FROM kb_documents ORDER BY sort_order ASC, id DESC');
   res.json(rows.rows);
 }));
+// v3.65.0 (Martin: "Kan du gøre så man også kan uploade videoer her?") — en video er for stor til
+// at sende gennem serveren som base64 (grænsen er 40 MB JSON), så browseren sender den direkte
+// til Cloudinary med en underskrift herfra. Underskriften gælder kun mappen "videnscenter" og
+// udløber efter en time (Cloudinarys egen regel). API-nøglen er offentlig hos Cloudinary;
+// den hemmelige nøgle forlader aldrig serveren.
+app.post('/api/kb/video-upload-signature', auth, panelAccess('knowledge'), asyncRoute(async (req, res) => {
+  if (!cloudinaryConfigured()) return res.status(400).json({ error: 'Billedlager er ikke konfigureret på serveren endnu' });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = 'videnscenter';
+  const signature = crypto.createHash('sha1').update(`folder=${folder}&timestamp=${timestamp}` + process.env.CLOUDINARY_API_SECRET).digest('hex');
+  res.json({ ok: true, cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, timestamp, folder, signature });
+}));
 app.post('/api/kb/documents', auth, panelAccess('knowledge'), asyncRoute(async (req, res) => {
   const b = req.body || {};
   const title = String(b.title || '').trim();
   const url = String(b.url || '').trim();
   if (!title || !url) return res.status(400).json({ error: 'Titel og fil/link skal udfyldes' });
-  const fileType = ['pdf', 'image', 'link'].includes(b.file_type) ? b.file_type : 'link';
+  const fileType = ['pdf', 'image', 'link', 'video'].includes(b.file_type) ? b.file_type : 'link';
   const r = await pool.query(
     'INSERT INTO kb_documents (category_id, title, description, url, file_type, file_name, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
     [b.category_id ? Number(b.category_id) : null, title.slice(0, 200), b.description ? String(b.description).slice(0, 2000) : null, url, fileType, b.file_name ? String(b.file_name).slice(0, 200) : null, req.user.id]

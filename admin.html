@@ -7442,7 +7442,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.64.0 · 2027-01-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.65.0 · 2027-01-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -12542,8 +12542,8 @@ body.ai-has-reply #ai-fab{animation:ai-nudge 1.4s ease-in-out 3}
       </div>
     </div>
     <div class="form-group" id="kb-doc-file-wrap">
-      <input type="file" id="kb-doc-file-input" accept="image/*,.pdf" class="input">
-      <div class="sub" style="margin-top:4px;font-size:11px">Billeder eller PDF — andre filtyper: brug et link i stedet (fx til Google Drive).</div>
+      <input type="file" id="kb-doc-file-input" accept="image/*,.pdf,video/*,.mp4,.mov,.m4v,.webm" class="input">
+      <div class="sub" style="margin-top:4px;font-size:11px">Billeder, PDF eller video (op til 100 MB). Andre filtyper: brug et link i stedet (fx til Google Drive).</div>
       <div id="kb-doc-file-status" class="sub" style="margin-top:4px;font-size:12px"></div>
     </div>
     <div class="form-group" id="kb-doc-link-wrap" style="display:none">
@@ -28548,6 +28548,12 @@ function renderKbDocCatFilters(){
 // Kun Cloudinary-URL'er (dvs. file_type 'pdf'/'image') kan få en thumbnail
 // på denne måde — et eksternt link (file_type 'link') er ikke hostet hos os,
 // og får derfor fortsat det almindelige ikon-kort.
+// v3.65.0 — stillbillede fra en uploadet video (2 sekunder inde), samme idé som PDF'ens første side.
+function kbCloudinaryVideoThumb(url){
+  var m=/^(https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(.+?)(\.[a-z0-9]+)?$/i.exec(String(url||''));
+  if(!m)return null;
+  return m[1]+'w_400,h_260,c_fill,so_2,q_auto/'+m[2]+'.jpg';
+}
 function kbCloudinaryThumb(url,isPdf){
   var m=/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/.exec(String(url||''));
   if(!m)return null;
@@ -28558,11 +28564,11 @@ function renderKbDocGrid(){
   if(!el)return;
   var list=kbActiveDocCat==='all'?kbDocs:kbDocs.filter(function(d){return String(d.category_id)===String(kbActiveDocCat);});
   if(!list.length){el.innerHTML='<div class="kb-empty-state">Ingen dokumenter endnu — klik "+ Tilføj dokument" ovenfor.</div>';return;}
-  var typeIcon={pdf:'📄',image:'🖼️',link:'🔗'};
+  var typeIcon={pdf:'📄',image:'🖼️',link:'🔗',video:'🎬'};
   var catNameById={};
   kbDocCategories.forEach(function(c){catNameById[c.id]=c.name;});
   el.innerHTML=list.map(function(d){
-    var thumbUrl=(d.file_type==='pdf'||d.file_type==='image')?kbCloudinaryThumb(d.url,d.file_type==='pdf'):null;
+    var thumbUrl=d.file_type==='video'?kbCloudinaryVideoThumb(d.url):((d.file_type==='pdf'||d.file_type==='image')?kbCloudinaryThumb(d.url,d.file_type==='pdf'):null);
     // Lander vi på en fil Cloudinary (endnu) ikke kan levere en JPG af (fx en
     // sjælden PDF-variant), falder kortet automatisk tilbage til det almindelige
     // ikon — se den delegerede 'error'-lytter på .kb-doc-thumb-img nedenfor
@@ -28570,7 +28576,7 @@ function renderKbDocGrid(){
     var thumbInner=thumbUrl
       ?'<img class="kb-doc-thumb-img" src="'+esc(thumbUrl)+'" loading="lazy" alt="" data-fallback-icon="'+esc(typeIcon[d.file_type]||'📄')+'">'
       :'<span class="kb-doc-thumb-fallback-icon">'+(typeIcon[d.file_type]||'📄')+'</span>';
-    var badge=d.file_type==='pdf'?'PDF':(d.file_type==='link'?'Link':(d.file_name?(d.file_name.split('.').pop()||'').slice(0,4):'Billede'));
+    var badge=d.file_type==='video'?'▶ Video':d.file_type==='pdf'?'PDF':(d.file_type==='link'?'Link':(d.file_name?(d.file_name.split('.').pop()||'').slice(0,4):'Billede'));
     return '<div class="kb-doc-card">'
       +'<a class="kb-doc-thumb-link" href="'+esc(d.url)+'" target="_blank" rel="noopener" title="Åbn '+esc(d.title)+'">'
       +'<div class="kb-doc-thumb">'+thumbInner+(badge?'<span class="kb-doc-thumb-badge">'+esc(badge)+'</span>':'')+'</div>'
@@ -28636,6 +28642,35 @@ async function kbDocFileChange(e){
   kbDocUploadedUrl=null;kbDocUploadedFileName=null;kbDocUploadedFileType=null;
   if(!file){statusEl.textContent='';return;}
   statusEl.textContent='⏳ Uploader...';
+  // v3.65.0 — video sendes direkte til Cloudinary (se /api/kb/video-upload-signature).
+  var isVideo=(file.type&&file.type.indexOf('video/')===0)||/\.(mp4|mov|m4v|webm)$/i.test(file.name||'');
+  if(isVideo){
+    var saveBtn=document.getElementById('kb-doc-save');
+    try{
+      if(file.size>100*1024*1024)throw new Error('Videoen er '+Math.round(file.size/1048576)+' MB. Grænsen er 100 MB, så brug et link i stedet.');
+      var sg=await api('/api/kb/video-upload-signature',{method:'POST',body:'{}'});
+      if(!sg||!sg.ok)throw new Error((sg&&sg.error)||'Kunne ikke starte upload');
+      if(saveBtn)saveBtn.disabled=true;
+      var vurl=await new Promise(function(resolve,reject){
+        var fd=new FormData();fd.append('file',file);fd.append('api_key',sg.api_key);fd.append('timestamp',String(sg.timestamp));fd.append('signature',sg.signature);fd.append('folder',sg.folder);
+        var x=new XMLHttpRequest();x.open('POST','https://api.cloudinary.com/v1_1/'+encodeURIComponent(sg.cloud_name)+'/video/upload');
+        x.upload.onprogress=function(ev){if(ev.lengthComputable)statusEl.textContent='⏳ Uploader video… '+Math.round(ev.loaded/ev.total*100)+' %';};
+        x.onload=function(){var d=null;try{d=JSON.parse(x.responseText);}catch(_){}
+          if(x.status>=200&&x.status<300&&d&&d.secure_url)resolve(d.secure_url);else reject(new Error((d&&d.error&&d.error.message)||('Fejl '+x.status)));};
+        x.onerror=function(){reject(new Error('Forbindelsen blev afbrudt'));};
+        x.send(fd);
+      });
+      kbDocUploadedUrl=vurl;kbDocUploadedFileName=file.name;kbDocUploadedFileType='video';
+      statusEl.textContent='✓ '+file.name;
+      var ti=document.getElementById('kb-doc-title');if(ti&&!ti.value.trim())ti.value=file.name.replace(/\.[a-z0-9]+$/i,'');
+    }catch(err){
+      statusEl.textContent='';
+      toast('Kunne ikke uploade videoen: '+((err&&err.message)||''),'❌');
+      e.target.value='';
+    }
+    if(saveBtn)saveBtn.disabled=false;
+    return;
+  }
   try{
     var dataUrl=await fileToDataURL(file);
     var up=await api('/api/photos/upload',{method:'POST',body:JSON.stringify({image:dataUrl,folder:'videnscenter'})});
