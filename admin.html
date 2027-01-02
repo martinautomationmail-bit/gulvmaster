@@ -7442,7 +7442,7 @@ body.tp-dragging,body.tp-dragging *{cursor:grabbing!important}
        i browseren faktisk ER det nyeste deploy, eller om Render/GitHub bare
        ikke er nået at opdatere endnu — i stedet for at skulle gætte om en
        rettelse "stadig ikke virker" eller bare endnu ikke er live. -->
-  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.63.0 · 2027-01-02</span></div>
+  <div class="sidebar-foot"><span title="Build-version — brug denne til at bekræfte om nyt deploy er live">build v3.64.0 · 2027-01-02</span></div>
 </aside>
 <div class="app-content">
 <!-- RUNDE FB — AI-ASSISTENTEN (Martin: "en ai der er nede i venstre hjørne af
@@ -47025,10 +47025,17 @@ async function qeSaveCurrentAsTemplate(){
 async function qeApplyTemplate(id){
   var t=qzTemplates.find(function(x){return x.id===id;});
   if(!t)return;
-  if(qeState.lines.length&&!await gmConfirm('Dette erstatter de nuværende linjer med skabelonens linjer — fortsæt?'))return;
+  // v3.64.0 (Martin: "den behøver ikke erstatte de linjer der er men tilføje til det der er") —
+  // skabelonens linjer lægges nu EFTER de linjer, der allerede står i tilbuddet. Helt tomme
+  // linjer (de tre "Ny linje", et nyt tilbud starter med) fjernes, så de ikke står i vejen.
   qzOpenTemplateApplyPicker(id,function(lines){
-    qeState.lines=lines;
+    var keep=qeState.lines.filter(function(l){
+      return l.line_type==='text'?!!String(l.description||'').trim()
+        :!!(l.product_id||String(l.description||'').trim()||String(l.note||'').trim()||Number(l.sell_price)||Number(l.cost_price));
+    });
+    qeState.lines=keep.concat(lines);
     renderQeLines();qeRecalc();
+    toast(lines.length+(lines.length===1?' linje':' linjer')+' tilføjet'+(keep.length?' under de '+keep.length+', der stod i forvejen':''),'✓');
   });
 }
 // RUNDE T (Martins ønske: se qe-insert-template-btn ovenfor) — erstatter det
@@ -47051,18 +47058,57 @@ function qeOpenTemplateMenu(e){
   // currentTarget er kun gyldig UNDER selve hændelsens dispatch, og abDynTranslate()'s
   // callback nedenfor kører først efter et server-rundtur, hvor e.currentTarget ville
   // være blevet nulstillet af browseren.
-  var r=e.currentTarget.getBoundingClientRect();
-  function draw(){
-    // RUNDE DQ — skabelon-navnet i denne menu er samme fri tekst som renderQzTemplates,
-    // se abDisplay-kommentaren. Gentegner menuen på samme plads hvis en oversættelse lander.
-    var items=qzTemplates.map(function(t){
-      return {icon:'📥',text:abDisplay(t.name)+' ('+((t.lines||[]).length)+' linjer)',onClick:function(){qeApplyTemplate(t.id);}};
-    });
-    showCtxMenu(r.left,r.bottom+4,items);
-  }
-  draw();
-  if(abIsEnglish())abDynTranslate(qzTemplates.map(function(t){return t.name;}),function(hadNew){if(hadNew&&document.getElementById('ctx-menu').style.display==='block')draw();});
+  qeTplPanelOpen();
 }
+// v3.64.0 (Martin: "lave den til den der kommer fra siden og man lukker den enten ved at
+// trykke på krydset eller ESC") — skabelon-listen er nu et panel fra højre i stedet for en
+// kontekstmenu. Lukkes kun med krydset eller Esc (ikke ved klik udenfor), og bliver stående,
+// når en skabelon er indsat, så man kan indsætte flere efter hinanden.
+function qeTplPanelClose(){var p=document.getElementById('qe-tpl-panel');if(p){p.classList.remove('on');setTimeout(function(){if(!p.classList.contains('on'))p.remove();},220);}}
+function qeTplPanelOpen(){
+  var p=document.getElementById('qe-tpl-panel');
+  if(!p){
+    if(!document.getElementById('qe-tpl-css')){var st=document.createElement('style');st.id='qe-tpl-css';st.textContent=
+      '#qe-tpl-panel{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:94vw;background:#fff;border-left:1px solid #E6E2D8;box-shadow:-18px 0 50px rgba(0,53,9,.12);z-index:190;display:flex;flex-direction:column;transform:translateX(102%);transition:transform .2s ease;font-family:"DM Sans",system-ui,sans-serif;color:#1E2A22}'
+      +'#qe-tpl-panel.on{transform:none}'
+      +'#qe-tpl-panel .qtp-h{display:flex;align-items:center;gap:10px;padding:18px 20px 12px}'
+      +'#qe-tpl-panel .qtp-h b{flex:1;font:900 24px/1.1 "Barlow Condensed","DM Sans",sans-serif;color:#003509;text-transform:uppercase;letter-spacing:-.01em}'
+      +'#qe-tpl-panel .qtp-x{border:1px solid #D9D5C9;background:#fff;border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:#1E2A22}#qe-tpl-panel .qtp-x:hover{background:#F6F4EE}'
+      +'#qe-tpl-panel .qtp-s{margin:0 20px 10px;border:1px solid #D9D5C9;border-radius:8px;padding:10px 12px;font:500 14px "DM Sans",system-ui,sans-serif;outline:none}#qe-tpl-panel .qtp-s:focus{border-color:#003509}'
+      +'#qe-tpl-panel .qtp-l{flex:1;overflow:auto;padding:0 12px 12px}'
+      +'#qe-tpl-panel .qtp-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:11px 10px;cursor:pointer;font:600 14px/1.3 "DM Sans",system-ui,sans-serif;color:#1E2A22}'
+      +'#qe-tpl-panel .qtp-i:hover,#qe-tpl-panel .qtp-i:focus{background:#EEF3EC;outline:none}'
+      +'#qe-tpl-panel .qtp-i span{flex:1;min-width:0}#qe-tpl-panel .qtp-i small{flex:none;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#F6F4EE;color:#7A867D;white-space:nowrap}'
+      +'#qe-tpl-panel .qtp-e{padding:24px 10px;color:#7A867D;font-size:13px;text-align:center}'
+      +'#qe-tpl-panel .qtp-f{padding:10px 20px 14px;border-top:1px solid #F0EDE5;font-size:12px;color:#7A867D}';
+      document.head.appendChild(st);}
+    p=document.createElement('div');p.id='qe-tpl-panel';
+    p.innerHTML='<div class="qtp-h"><b>Indsæt skabelon</b><button type="button" class="qtp-x" title="Luk (Esc)">✕</button></div>'
+      +'<input class="qtp-s" type="search" placeholder="Søg skabelon…" autocomplete="off"><div class="qtp-l"></div>'
+      +'<div class="qtp-f">Tryk på en skabelon for at indsætte dens linjer i tilbuddet. Panelet bliver stående, så du kan indsætte flere. Luk med krydset eller Esc.</div>';
+    document.body.appendChild(p);
+    p.querySelector('.qtp-x').addEventListener('click',qeTplPanelClose);
+    p.querySelector('.qtp-s').addEventListener('input',qeTplPanelDraw);
+    p.querySelector('.qtp-l').addEventListener('click',function(e){var b=e.target.closest('[data-tpl]');if(!b)return;qeApplyTemplate(Number(b.getAttribute('data-tpl')));});
+    // Klik inde i panelet må ikke nå dokumentets "luk menuer"-lyttere.
+    p.addEventListener('click',function(e){e.stopPropagation();});
+  }
+  qeTplPanelDraw();
+  requestAnimationFrame(function(){p.classList.add('on');var i=p.querySelector('.qtp-s');if(i)i.focus();});
+  if(abIsEnglish())abDynTranslate(qzTemplates.map(function(t){return t.name;}),function(hadNew){if(hadNew&&document.getElementById('qe-tpl-panel'))qeTplPanelDraw();});
+}
+function qeTplPanelDraw(){
+  var p=document.getElementById('qe-tpl-panel');if(!p)return;
+  var q=(p.querySelector('.qtp-s').value||'').trim().toLowerCase();
+  var list=qzTemplates.filter(function(t){return !q||String(abDisplay(t.name)||'').toLowerCase().indexOf(q)>=0||String(t.name||'').toLowerCase().indexOf(q)>=0;});
+  p.querySelector('.qtp-l').innerHTML=list.length?list.map(function(t){var n=(t.lines||[]).length;
+    return '<button type="button" class="qtp-i" data-tpl="'+Number(t.id)+'"><span>'+esc(abDisplay(t.name))+'</span><small>'+n+(n===1?' linje':' linjer')+'</small></button>';}).join('')
+    :'<div class="qtp-e">Ingen skabeloner matcher "'+esc(q)+'".</div>';
+}
+// Forlader man tilbuddet, lukkes panelet også.
+window.addEventListener('hashchange',function(){if(document.getElementById('qe-tpl-panel'))qeTplPanelClose();});
+// Esc lukker panelet (i capture-fasen, så andre Esc-lyttere ikke også reagerer).
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var p=document.getElementById('qe-tpl-panel');if(!p||!p.classList.contains('on')||document.querySelector('.mo.open'))return;e.preventDefault();e.stopPropagation();qeTplPanelClose();},true);
 
 // ── FAKTURAER + DELBETALINGER ────────────────────────────────
 var qzDunInfo=null,qzDunSel=[];
